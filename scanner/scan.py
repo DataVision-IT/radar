@@ -766,6 +766,25 @@ def exit_review(row, j, today):
         except ValueError: pass
     return {"p": round(p, 2), "trail": trail, "reasons": [{"k": k, "lv": lv, "t": t} for k, lv, t in out]}
 
+def load_events():
+    try:
+        d = json.loads((Path(__file__).parent / "events.json").read_text(encoding="utf-8"))
+        return [e for e in d.get("events", []) if isinstance(e, dict) and e.get("d") and e.get("t")]
+    except (OSError, ValueError): return []
+
+def event_alerts(events, state, today):
+    """Avviso il giorno prima di un evento macro (il venerdì per quelli del lunedì). Una sola volta per evento."""
+    sent = state.setdefault("sent", {}); msgs = []
+    for e in events:
+        try: d = (datetime.fromisoformat(e["d"]).date() - today).days
+        except ValueError: continue
+        key = f"ev|{e['d']}|{e.get('k','')}"
+        if key in sent or not (d == 1 or (d == 3 and today.weekday() == 4)): continue
+        sent[key] = today.isoformat()
+        quando = "domani" if d == 1 else f"lunedì ({e['d'][8:10]}/{e['d'][5:7]})"
+        msgs.append(f"Calendario: {quando} - {e['t']}. {e.get('n','')} Prima dell'evento i prezzi possono muoversi bruscamente.")
+    return msgs
+
 def exit_alerts(exits, journal, state, today):
     """Un avviso per posizione e per motivo (alta e media importanza)."""
     sent = state.setdefault("sent", {}); msgs = []
@@ -865,11 +884,13 @@ def main():
         for room, lst in zip(rooms(), per_j):
             os.environ["ROOM_CODE"] = room
             st = cloud_get("alerts", "state") or {}
-            exit_msgs += exit_alerts(exits, lst, st, today); cloud_put("alerts", "state", st)
+            exit_msgs += exit_alerts(exits, lst, st, today); exit_msgs += event_alerts(load_events(), st, today); cloud_put("alerts", "state", st)
     finally:
         os.environ["ROOM_CODE"] = orig
     if exit_msgs: telegram("TradingRadar: verifica uscite\n\n" + "\n\n".join(exit_msgs))
     OUT.parent.mkdir(exist_ok=True)
+    try: (OUT.parent / "events.json").write_text((Path(__file__).parent / "events.json").read_text(encoding="utf-8"), encoding="utf-8")
+    except OSError as ex: print(f"[eventi] calendario non copiato: {ex}", file=sys.stderr)
     OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
                                "stats": {"universe": len(uni), "scanned": len(rows)}, "items": items}, separators=(",", ":")))
     msg = digest(items_all, prev_doc.get("items", []) + old_priv, watch, market, prev_doc.get("market"))

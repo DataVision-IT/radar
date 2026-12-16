@@ -1,0 +1,180 @@
+{
+ "source": "BCE (ecb.europa.eu), Federal Reserve (federalreserve.gov), BLS (bls.gov)",
+ "checked": "2026-12-16",
+ "events": [
+  {
+   "d": "2026-12-17",
+   "k": "BCE",
+   "t": "Riunione BCE: decisione sui tassi",
+   "n": "Muove i tassi in euro: contano per BTP, obbligazioni e fondi bilanciati come il LifeStrategy."
+  },
+  {
+   "d": "2027-01-13",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-01-27",
+   "k": "Fed",
+   "t": "Riunione Fed: decisione sui tassi (ore 20:00 italiane)",
+   "n": "Tassi USA: scuotono azioni e obbligazioni di tutto il mondo. Le date 2027 sono provvisorie fino alla conferma della Fed."
+  },
+  {
+   "d": "2027-02-04",
+   "k": "BCE",
+   "t": "Riunione BCE: decisione sui tassi",
+   "n": "Muove i tassi in euro: contano per BTP, obbligazioni e fondi bilanciati come il LifeStrategy."
+  },
+  {
+   "d": "2027-02-11",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-03-10",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-03-17",
+   "k": "Fed",
+   "t": "Riunione Fed: decisione sui tassi (ore 20:00 italiane)",
+   "n": "Tassi USA: scuotono azioni e obbligazioni di tutto il mondo. Le date 2027 sono provvisorie fino alla conferma della Fed."
+  },
+  {
+   "d": "2027-03-18",
+   "k": "BCE",
+   "t": "Riunione BCE: decisione sui tassi",
+   "n": "Muove i tassi in euro: contano per BTP, obbligazioni e fondi bilanciati come il LifeStrategy."
+  },
+  {
+   "d": "2027-04-13",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-04-28",
+   "k": "Fed",
+   "t": "Riunione Fed: decisione sui tassi (ore 20:00 italiane)",
+   "n": "Tassi USA: scuotono azioni e obbligazioni di tutto il mondo. Le date 2027 sono provvisorie fino alla conferma della Fed."
+  },
+  {
+   "d": "2027-04-29",
+   "k": "BCE",
+   "t": "Riunione BCE: decisione sui tassi",
+   "n": "Muove i tassi in euro: contano per BTP, obbligazioni e fondi bilanciati come il LifeStrategy."
+  },
+  {
+   "d": "2027-05-12",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-06-09",
+   "k": "Fed",
+   "t": "Riunione Fed: decisione sui tassi (ore 20:00 italiane)",
+   "n": "Tassi USA: scuotono azioni e obbligazioni di tutto il mondo. Le date 2027 sono provvisorie fino alla conferma della Fed."
+  },
+  {
+   "d": "2027-06-10",
+   "k": "BCE",
+   "t": "Riunione BCE: decisione sui tassi",
+   "n": "Muove i tassi in euro: contano per BTP, obbligazioni e fondi bilanciati come il LifeStrategy."
+  },
+  {
+   "d": "2027-06-10",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-07-14",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-07-22",
+   "k": "BCE",
+   "t": "Riunione BCE: decisione sui tassi",
+   "n": "Muove i tassi in euro: contano per BTP, obbligazioni e fondi bilanciati come il LifeStrategy."
+  },
+  {
+   "d": "2027-07-28",
+   "k": "Fed",
+   "t": "Riunione Fed: decisione sui tassi (ore 20:00 italiane)",
+   "n": "Tassi USA: scuotono azioni e obbligazioni di tutto il mondo. Le date 2027 sono provvisorie fino alla conferma della Fed."
+  },
+  {
+   "d": "2027-08-11",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-09-09",
+   "k": "BCE",
+   "t": "Riunione BCE: decisione sui tassi",
+   "n": "Muove i tassi in euro: contano per BTP, obbligazioni e fondi bilanciati come il LifeStrategy."
+  },
+  {
+   "d": "2027-09-14",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-09-15",
+   "k": "Fed",
+   "t": "Riunione Fed: decisione sui tassi (ore 20:00 italiane)",
+   "n": "Tassi USA: scuotono azioni e obbligazioni di tutto il mondo. Le date 2027 sono provvisorie fino alla conferma della Fed."
+  },
+  {
+   "d": "2027-10-14",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-10-27",
+   "k": "Fed",
+   "t": "Riunione Fed: decisione sui tassi (ore 20:00 italiane)",
+   "n": "Tassi USA: scuotono azioni e obbligazioni di tutto il mondo. Le date 2027 sono provvisorie fino alla conferma della Fed."
+  },
+  {
+   "d": "2027-10-28",
+   "k": "BCE",
+   "t": "Riunione BCE: decisione sui tassi",
+   "n": "Muove i tassi in euro: contano per BTP, obbligazioni e fondi bilanciati come il LifeStrategy."
+  },
+  {
+   "d": "2027-11-10",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-11-17",
+   "k": "Fed",
+   "t": "Riunione Fed: decisione sui tassi (ore 20:00 italiane)",
+   "n": "Tassi USA: scuotono azioni e obbligazioni di tutto il mondo. Le date 2027 sono provvisorie fino alla conferma della Fed."
+  },
+  {
+   "d": "2027-12-10",
+   "k": "Inflazione USA",
+   "t": "Dati sull'inflazione USA (CPI)",
+   "n": "Inflazione USA (CPI), ore 14:30 italiane: se è più alta del previsto i mercati possono scendere."
+  },
+  {
+   "d": "2027-12-16",
+   "k": "BCE",
+   "t": "Riunione BCE: decisione sui tassi",
+   "n": "Muove i tassi in euro: contano per BTP, obbligazioni e fondi bilanciati come il LifeStrategy."
+  }
+ ]
+}
