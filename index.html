@@ -107,7 +107,7 @@ body.locked>*:not(#lock){visibility:hidden}
 <!-- ============ PIANO ============ -->
 <section class="tab" id="t-plan">
   <div class="card">
-    <label for="pCap">Capitale (€)</label><input id="pCap" type="number" inputmode="decimal" value="4000">
+    <label for="pCap">Capitale (€)</label><input id="pCap" type="number" inputmode="decimal" value="1000">
     <div class="grid3" style="margin-top:10px">
       <div><label for="pCore">Core %</label><input id="pCore" type="number" inputmode="numeric" value="70"></div>
       <div><label for="pRes">Riserva %</label><input id="pRes" type="number" inputmode="numeric" value="20"></div>
@@ -156,7 +156,7 @@ body.locked>*:not(#lock){visibility:hidden}
 <section class="tab" id="t-calc">
   <div class="card">
     <div class="grid2">
-      <div><label for="cCap">Capitale totale (€)</label><input id="cCap" type="number" inputmode="decimal" value="4000"></div>
+      <div><label for="cCap">Capitale totale (€)</label><input id="cCap" type="number" inputmode="decimal" value="1000"></div>
       <div><label for="cRisk">Rischio per trade (%)</label><input id="cRisk" type="number" inputmode="decimal" step="0.1" value="1"></div>
     </div>
     <div class="grid3" style="margin-top:10px">
@@ -318,7 +318,7 @@ function wipeLocal(){try{Object.keys(localStorage).filter(k=>k.startsWith('ar_')
 if(Lock.on())document.body.classList.add('locked');
 const CHECKS=['Broker in regime amministrato scelto (es. Directa, Fineco) — le tasse sulle plusvalenze le gestisce lui','Commissioni verificate: profilo variabile (es. 0,19% con minimo) o PAC a zero commissioni sugli ETF','Regola personale: nessun ingresso per emotività o notizia social; ogni ingresso passa dal Calcolatore e ha stop-loss e tesi scritti nel Diario'];
 const state={data:null,items:[],market:null,q:'',sort:'score',shown:40,sector:'Tutti',
-  plan:Object.assign({capital:4000,core:70,res:20,sat:10,t1:false,t2:false,checks:[false,false,false]},lsGet('ar_plan',{})),
+  plan:Object.assign({capital:1000,core:70,res:20,sat:10,t1:false,t2:false,checks:[false,false,false]},lsGet('ar_plan',{})),
   journal:lsGet('ar_journal',[]),watch:lsGet('ar_watch',[]),db:null};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const safeId=s=>String(s).replace(/[^A-Za-z0-9]/g,'_');
