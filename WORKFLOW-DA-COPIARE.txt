@@ -1,0 +1,152 @@
+===== .github/workflows/scan.yml =====
+name: TradingRadar scan e pubblicazione
+
+on:
+  schedule:
+    - cron: "7 7,9,11,13,15,17,19,21 * * 1-5"   # ogni 2 ore nei giorni feriali (orario UTC, copre Milano e Wall Street)
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scanner/requirements.txt
+      - run: pip install -r scanner/requirements.txt
+
+      - name: Scarica i dati dell'ultima pubblicazione (servono per le novità e per la cache)
+        run: |
+          mkdir -p data
+          URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          for f in market.json insider.json; do curl -fsSL "$URL/data/$f" -o "data/$f" || rm -f "data/$f"; done
+
+      - name: Scansione
+        run: python scanner/scan.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ROOM_CODE: ${{ secrets.ROOM_CODE }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+
+      - name: Tiene vivo il repository (GitHub disattiva le schedule dopo 60 giorni senza attività)
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%d%H)" = "0107" ]; then
+            git config user.name "tradingradar-bot"; git config user.email "bot@users.noreply.github.com"
+            git commit --allow-empty -m "keepalive $(date -u +%F)" && git push
+          fi
+
+      - name: Prepara il sito
+        run: |
+          mkdir site
+          cp index.html manifest.webmanifest sw.js robots.txt icon.svg icon-180.png icon-192.png icon-512.png icon-maskable-512.png site/
+          cp -r data site/data
+          python tools/harden.py site/index.html   # CSP con impronte degli script, anti-iframe, niente referrer
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+===== .github/workflows/quick.yml =====
+name: TradingRadar controllo rapido
+
+# Ogni 15 minuti nelle ore di mercato (UTC) nei giorni feriali: prezzi di watchlist e posizioni aperte,
+# avvisi su Telegram quando si tocca uno stop o un target. GitHub può ritardare l'avvio di qualche minuto.
+on:
+  schedule:
+    - cron: "*/15 7-21 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quick
+  cancel-in-progress: false
+
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scanner/requirements.txt
+      - run: pip install -r scanner/requirements.txt
+      - name: Controllo rapido
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ROOM_CODE: ${{ secrets.ROOM_CODE }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+        run: python scanner/scan.py --quick
+
+===== .github/workflows/backtest.yml =====
+name: TradingRadar backtest
+
+# Una volta a settimana (domenica): rilegge 5 anni di storico, misura quanto hanno funzionato i setup e scrive il risultato su Supabase.
+on:
+  schedule:
+    - cron: "17 5 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backtest
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scanner/requirements.txt
+      - run: pip install -r scanner/requirements.txt
+      - name: Backtest
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ROOM_CODE: ${{ secrets.ROOM_CODE }}
+        run: python scanner/backtest.py
+

@@ -1,0 +1,733 @@
+#!/usr/bin/env python3
+"""TradingRadar scanner (tutto su piani gratuiti: Yahoo Finance, SEC EDGAR, GitHub Actions, Supabase).
+
+Imbuto:
+  1. universo ampio (S&P 500 + S&P 400 + Nasdaq-100 + temi di crescita + Europa/Milano + ETF + watchlist condivisa)
+  2. prezzi in blocco (yfinance), filtro di liquidità, indicatori, forza relativa (RS) tra tutti i titoli
+  3. fondamentali solo per i candidati (cache di 20 ore), score finale
+  4. segnali anticipati: base stretta vicino ai massimi, RS line sui massimi, acquisti degli insider (SEC), conti in arrivo
+  5. regime di mercato e ampiezza (quanti titoli sopra la media a 200 giorni)
+Scrive data/market.json e manda un solo riepilogo Telegram con le novità.
+La logica di score è identica a quella di index.html: se la cambi qui, cambiala anche lì."""
+import csv, io, json, math, os, re, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import insider as ins
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "market.json"
+INS = ROOT / "data" / "insider.json"
+FUND_MAX_AGE = timedelta(hours=20)
+UA_WEB = "Mozilla/5.0 (TradingRadar)"
+SP500_CSV = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
+WIKI = {"sp400": "https://en.wikipedia.org/wiki/List_of_S%26P_400_companies",
+        "ndx": "https://en.wikipedia.org/wiki/Nasdaq-100"}
+MIN_DOLLAR_VOL = 2_000_000   # volume medio 20 giorni in valuta (solo azioni)
+MIN_PRICE = 2.0              # niente penny stock (prezzo minimo, solo azioni)
+CANDIDATES_MAX = 240
+DOWNLOAD_BUDGET = 22 * 60    # secondi: oltre questo tempo si smette di scaricare liste extra (il job ha un limite di 45 minuti e servono ancora fondamentali e ISIN)
+WIDE = os.getenv("TR_WIDE", "1") != "0"   # 0 = solo gli indici principali (più veloce)
+
+# ---------- liste curate (i ticker inesistenti vengono semplicemente saltati) ----------
+THEMES = {  # crescita / mid e small cap / temi: AI, spazio, quantistico, biotech, mercati emergenti
+ "Tech/AI": "PLTR SNOW DDOG NET SHOP UBER TTD APP DUOL RDDT AFRM SOFI IONQ RGTI QBTS SOUN BBAI TEM CRWV NBIS VRT CLS ANET CELH HIMS ONON DOCS CFLT MDB ZS S OKTA TWLO PATH GLBE".split(),
+ "Semi": "ARM MRVL ONTO ACLS CAMT LSCC SITM ALAB CRDO AEHR POWI MPWR MTSI".split(),
+ "Pharma": "ARGX ALNY INSM MRNA BNTX NTRA EXAS TGTX KRYS CRSP BEAM VKTX SMMT MDGL RYTM CYTK PCVX LEGN GMAB ASND".split(),
+ "Emerging": "MELI SE NU PDD RKLB ASTS LUNR JOBY ACHR HOOD CPNG GRAB BABA JD BIDU TME INFY IBN HDB KSPI STNE PAGS".split(),
+ "Industria": "AXON GEV CEG VST OKLO SMR NNE PWR EME FIX STRL TDW".split(),
+}
+EUROPE = {  # Yahoo: .MI Milano, .DE Xetra, .PA Parigi, .AS Amsterdam, .SW Zurigo, .CO Copenaghen, .L Londra
+ "Milano": "RACE.MI PRY.MI MONC.MI REC.MI DIA.MI AMP.MI LDO.MI BAMI.MI UCG.MI ISP.MI G.MI ENEL.MI ENI.MI TEN.MI BC.MI STLAM.MI NEXI.MI IVG.MI TRN.MI SRG.MI PST.MI CPR.MI IP.MI BMED.MI FBK.MI".split(),
+ "Europa": "ASML.AS SAP.DE SIE.DE MC.PA RMS.PA OR.PA AIR.PA SU.PA SAF.PA ADYEN.AS NOVO-B.CO ROG.SW NOVN.SW ARGX.BR IFX.DE DSY.PA STM.PA BESI.AS ADS.DE RHM.DE".split(),
+}
+# ISIN verificati su justETF, Deutsche Börse e DWS. "dom" = domicilio del fondo: gli ETF USA non hanno il KID e un conto retail UE non li può comprare.
+ETF_META = {"SWDA.MI": {"isin": "IE00B4L5Y983", "dom": "IE"}, "CSSPX.MI": {"isin": "IE00B5BMR087", "dom": "IE"},
+            "EIMI.MI": {"isin": "IE00BKM4GZ66", "dom": "IE"}, "XEON.MI": {"isin": "LU0290358497", "dom": "LU"},
+            "VWCE.MI": {"isin": "IE00BK5BQT80", "dom": "IE"},
+            "SEGA.MI": {"isin": "IE00B4WXJJ64", "dom": "IE"}, "SGLN.MI": {"isin": "IE00B4ND3602", "dom": "IE"},
+            "IWDP.MI": {"isin": "IE00B1FZS350", "dom": "IE"}}
+# ISIN e codici di Borsa Italiana verificati sulle schede ufficiali: SEGA (Euro Govt Bond), SGLN (oro fisico, ETC), IWDP (immobiliare globale)
+for _t in ("SPY", "QQQ", "IWM", "SMH", "XBI", "XLK", "XLV", "XLE", "XLF", "EEM",
+           "TLT", "IEF", "SHY", "LQD", "HYG", "TIP", "AGG", "GLD", "SLV", "DBC", "USO", "VNQ"): ETF_META[_t] = {"dom": "US"}
+EU_INDEX = [("FTSE MIB", "https://en.wikipedia.org/wiki/FTSE_MIB", ".MI"), ("DAX", "https://en.wikipedia.org/wiki/DAX", ".DE"),
+            ("MDAX", "https://en.wikipedia.org/wiki/MDAX", ".DE"), ("CAC 40", "https://en.wikipedia.org/wiki/CAC_40", ".PA"),
+            ("AEX", "https://en.wikipedia.org/wiki/AEX_index", ".AS"), ("SMI", "https://en.wikipedia.org/wiki/Swiss_Market_Index", ".SW"),
+            ("IBEX 35", "https://en.wikipedia.org/wiki/IBEX_35", ".MC"), ("OMX Copenhagen 25", "https://en.wikipedia.org/wiki/OMX_Copenhagen_25", ".CO")]
+NASDAQ_TRADED = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt"
+SKIP_NAME = re.compile(r"\b(warrants?|rights?|units?|preferred|depositary|notes?|debentures?|subordinated|acquisition|fund|etn)\b|due \d{4}", re.I)
+ETFS = [("SPY","S&P 500 (USA)"),("QQQ","Nasdaq-100"),("IWM","Russell 2000 (small cap USA)"),("SMH","Semiconduttori"),("XBI","Biotech USA"),
+        ("XLK","Tecnologia USA"),("XLV","Sanità USA"),("XLE","Energia USA"),("XLF","Finanza USA"),("EEM","Mercati emergenti"),
+        ("SWDA.MI","iShares MSCI World (acc)"),("CSSPX.MI","iShares S&P 500 (acc)"),("EIMI.MI","iShares MSCI EM IMI"),
+        ("XEON.MI","Xtrackers EUR Overnight (monetario)"),("VWCE.MI","Vanguard FTSE All-World (acc)")]
+ETFS += [("TLT","Treasury USA 20+ anni"),("IEF","Treasury USA 7-10 anni"),("SHY","Treasury USA 1-3 anni"),("AGG","Obbligazioni USA aggregate"),
+         ("LQD","Corporate USA investment grade"),("HYG","Corporate USA high yield"),("TIP","Treasury USA legati all'inflazione"),
+         ("SEGA.MI","iShares Core Euro Govt Bond (dist)"),
+         ("GLD","Oro"),("SLV","Argento"),("DBC","Materie prime diversificate"),("USO","Petrolio"),("SGLN.MI","iShares Physical Gold (ETC)"),
+         ("VNQ","Immobiliare USA (REIT)"),("IWDP.MI","iShares Developed Markets Property Yield")]
+# classe di attivo: serve al Panorama (cosa è forte adesso) e al filtro dell'app; le azioni singole sono "Azioni"
+ETF_CLASS = {}
+for _c, _l in (("ETF azionari", "SPY QQQ IWM SMH XBI XLK XLV XLE XLF EEM SWDA.MI CSSPX.MI EIMI.MI VWCE.MI"),
+               ("Obbligazioni", "TLT IEF SHY AGG LQD HYG TIP SEGA.MI"),
+               ("Materie prime", "GLD SLV DBC USO SGLN.MI"),
+               ("Immobiliare", "VNQ IWDP.MI"),
+               ("Monetario", "XEON.MI")):
+    for _t in _l.split(): ETF_CLASS[_t] = _c
+ETF_T = {t for t, _ in ETFS} | {"^VIX"}
+GICS = {"Information Technology": "Tech/AI", "Communication Services": "Tech/AI", "Health Care": "Pharma", "Industrials": "Industria",
+        "Financials": "Finanza", "Consumer Discretionary": "Consumo", "Consumer Staples": "Consumo", "Energy": "Energia",
+        "Materials": "Altro", "Utilities": "Altro", "Real Estate": "Altro"}
+
+# ---------- indicatori (speculari a index.html) ----------
+def sma(a, n): return sum(a[-n:]) / n
+
+def rsi(c, n=14):
+    g = l = 0.0
+    for i in range(1, n + 1):
+        d = c[i] - c[i-1]
+        if d >= 0: g += d
+        else: l -= d
+    g /= n; l /= n
+    for i in range(n + 1, len(c)):
+        d = c[i] - c[i-1]
+        g = (g*(n-1) + max(d, 0)) / n
+        l = (l*(n-1) + max(-d, 0)) / n
+    return 100.0 if l == 0 else 100 - 100 / (1 + g / l)
+
+def atr(h, l, c, n=14):
+    s = 0.0
+    for i in range(len(c) - n, len(c)):
+        s += max(h[i]-l[i], abs(h[i]-c[i-1]), abs(l[i]-c[i-1]))
+    return s / n
+
+def metrics(s):
+    c, n = s["c"], len(s["c"])
+    return dict(price=c[-1], chg1d=(c[-1]/c[-2]-1)*100, sma20=sma(c, 20), sma50=sma(c, 50), sma200=sma(c, 200), rsi=rsi(c),
+                atr=atr(s["h"], s["l"], c), high20=max(c[n-21:n-1]), high52=max(c[-252:]),
+                volRatio=s["v"][-1] / (sum(s["v"][n-21:n-1]) / 20))
+
+def score(it, m):
+    cl = lambda x, a, b: min(b, max(a, x))
+    dist = (m["price"]/m["sma50"] - 1) * 100
+    up = m["price"] > m["sma200"]
+    breakout = up and m["price"] >= m["high20"] and m["volRatio"] >= 1.5
+    pullback = m["sma50"] > m["sma200"] and -3 <= dist <= 3 and 40 <= m["rsi"] <= 48
+    trend = (15 if m["price"] > m["sma200"] else 0) + (10 if m["sma50"] > m["sma200"] else 0) + (5 if m["price"] > m["sma50"] else 0)
+    setup = 20 if (breakout or pullback) else (6 if (up and 40 <= m["rsi"] <= 60 and abs(dist) <= 6) else 0)
+    r = m["rsi"]
+    mom = 10 if 40 <= r <= 65 else (5 if 65 < r <= 75 else (3 if 30 <= r < 40 else 0))
+    f = it.get("fund")
+    fund = None if not f else cl(f["rev"]/30, 0, 1)*18 + cl((f["gm"]-30)/40, 0, 1)*12 + (10 if f["cash"] else 0)
+    tech = trend + setup + mom
+    total = math.floor((tech/60*100 if fund is None else fund + tech) + 0.5)
+    signal = "NEUTRO"
+    if not up: signal = "EVITA"
+    elif (breakout or pullback) and total >= 70 and (fund is not None or it.get("s") == "ETF"): signal = "ENTRA"
+    elif total >= 55: signal = "WATCH"
+    return dict(total=total, signal=signal, breakout=breakout, pullback=pullback)
+
+def base_flag(c, m):
+    w = c[-20:]
+    return m["price"] > m["sma50"] > m["sma200"] and (max(w) - min(w)) / m["price"] <= 0.08 and m["price"] >= 0.92 * m["high52"]
+
+def vcp(c, h, l, v, m):
+    """Contrazione di volatilità (VCP): in trend, vicino ai massimi, tre tratti da 20 giorni con range sempre più stretti e volumi in secca."""
+    if len(c) < 120 or not (m["price"] > m["sma50"] > m["sma200"]) or m["price"] < 0.90 * m["high52"]: return False
+    rg = []
+    for k in (3, 2, 1):
+        a, b = len(c) - 20 * k, len(c) - 20 * (k - 1)
+        mid = (max(h[a:b]) + min(l[a:b])) / 2
+        if mid <= 0: return False
+        rg.append((max(h[a:b]) - min(l[a:b])) / mid)
+    dry = sum(v[-10:]) / 10 < 0.9 * sum(v[-50:]) / 50
+    return rg[0] > rg[1] > rg[2] and rg[2] <= 0.10 and dry
+
+def sector_strength(rows, min_n=8):
+    """RS mediana per settore (solo azioni). Restituisce la classifica e l'insieme dei primi tre."""
+    by = {}
+    for r in rows.values():
+        if r["s"] in ("ETF", "Altro") or "rs" not in r: continue
+        by.setdefault(r["s"], []).append((r["rs"], r["t"]))
+    out = []
+    for sec, lst in by.items():
+        if len(lst) < min_n: continue
+        lst.sort(reverse=True)
+        out.append({"s": sec, "rs": int(sorted(x[0] for x in lst)[len(lst) // 2]), "n": len(lst), "top": [t for _, t in lst[:3]]})
+    out.sort(key=lambda d: -d["rs"])
+    return out
+
+def class_panorama(rows):
+    """Forza per classe di attivo: rendimento mediano a 3 e 1 mese e quota di strumenti sopra la media a 200 giorni."""
+    by = {}
+    for r in rows.values():
+        if r["s"] == "ETF": cl = ETF_CLASS.get(r["t"])
+        elif r["s"] != "Altro": cl = "Azioni"
+        else: cl = None
+        if cl: by.setdefault(cl, []).append(r)
+    med = lambda a: sorted(a)[len(a) // 2]
+    out = []
+    for cl, lst in by.items():
+        r3 = [r["ser"]["c"][-1] / r["ser"]["c"][-64] - 1 for r in lst if len(r["ser"]["c"]) > 64]
+        r1 = [r["ser"]["c"][-1] / r["ser"]["c"][-22] - 1 for r in lst if len(r["ser"]["c"]) > 22]
+        if not r3 or (cl != "Azioni" and len(lst) < 1): continue
+        up = sum(1 for r in lst if r["m"]["price"] > r["m"]["sma200"]) / len(lst)
+        m3 = med(r3) * 100
+        state = "forte" if (up >= 0.6 and m3 > 2) else ("debole" if (up <= 0.4 or m3 < -2) else "neutra")
+        if cl == "Monetario": state = "neutra"   # il monetario sale sempre piano: è il punto di riferimento, non un segnale
+        best = sorted(lst, key=lambda r: -(r["ser"]["c"][-1] / r["ser"]["c"][-64] - 1)) if cl != "Azioni" else sorted(lst, key=lambda r: -r.get("rs", 0))
+        out.append({"c": cl, "n": len(lst), "up": round(up * 100), "r3": round(m3, 1), "r1": round(med(r1) * 100, 1) if r1 else 0,
+                    "st": state, "top": [r["t"] for r in best[:3]]})
+    out.sort(key=lambda d: -d["r3"])
+    return out
+
+def perf(c):
+    n = len(c); at = lambda k: c[max(0, n-1-k)]
+    return .4*(c[-1]/at(63)-1) + .3*(c[-1]/at(126)-1) + .3*(c[-1]/at(252)-1)
+
+def rs_rank(pairs):
+    s = sorted(pairs, key=lambda x: x[1]); N = len(s)
+    return {t: (50 if N < 2 else min(99, max(1, math.floor(i/(N-1)*98 + 1 + 0.5)))) for i, (t, _) in enumerate(s)}
+
+def rs_lead(dates, c, bdates, bc):
+    """RS line (prezzo / benchmark) sui massimi a 52 settimane mentre il prezzo è almeno 2% sotto i suoi: forza che anticipa il prezzo."""
+    bm = dict(zip(bdates, bc)); last = None; line = []
+    for d, p in zip(dates, c):
+        last = bm.get(d, last)
+        if last: line.append(p / last)
+    if len(line) < 200: return False
+    return line[-1] >= max(line[-252:]) * 0.999 and c[-1] <= max(c[-252:]) * 0.98
+
+# ---------- universo ----------
+def http_text(url, ua=UA_WEB, timeout=30):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": ua}), timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+def isin_ok(x):
+    """ISIN valido: formato e cifra di controllo (Luhn sulle cifre ottenute convertendo le lettere in 10-35)."""
+    if not isinstance(x, str) or not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", x): return False
+    tot = 0
+    for i, ch in enumerate(reversed("".join(str(int(c, 36)) for c in x))):
+        d = int(ch) * (2 if i % 2 else 1); tot += d - 9 if d > 9 else d
+    return tot % 10 == 0
+
+def get_isin(t):
+    try:
+        import yfinance as yf
+        v = yf.Ticker(t).isin
+        return v if isin_ok(v) else None
+    except Exception:
+        return None
+
+def yahoo_sym(s): return str(s).strip().upper().replace(".", "-")
+
+def parse_sp500_csv(text):
+    rd = csv.DictReader(io.StringIO(text)); out = []
+    for row in rd:
+        sym = row.get("Symbol") or row.get("symbol")
+        name = row.get("Security") or row.get("Name") or sym
+        sec = row.get("GICS Sector") or row.get("Sector") or ""
+        if sym: out.append((yahoo_sym(sym), name, GICS.get(sec, "Altro")))
+    return out
+
+def wiki_table(url, symcols=("Symbol", "Ticker"), min_rows=50, suffix=""):
+    import pandas as pd
+    tables = pd.read_html(io.StringIO(http_text(url)))
+    for t in tables:
+        cols = [str(c) for c in t.columns]
+        sc = next((c for c in cols if c in symcols), None)
+        if sc is None or len(t) < min_rows: continue
+        nc = next((c for c in cols if c in ("Security", "Company", "Name")), sc)
+        gc = next((c for c in cols if "Sector" in c), None)
+        sym = (lambda v: (str(v).strip().upper() if "." in str(v) else str(v).strip().upper() + suffix)) if suffix else yahoo_sym
+        return [(sym(r[sc]), str(r[nc]), GICS.get(str(r[gc]), "Altro") if gc else "Altro") for _, r in t.iterrows() if str(r[sc]).strip() not in ("", "nan")]
+    return []
+
+def parse_nasdaq_traded(text):
+    """Tutte le azioni quotate negli USA (Nasdaq, NYSE, NYSE American): niente ETF, test, warrant, diritti, unit, privilegiate, SPAC."""
+    out = []
+    for row in csv.DictReader(io.StringIO(text), delimiter="|"):
+        sym = (row.get("Symbol") or "").strip(); name = (row.get("Security Name") or "").strip()
+        if not sym or sym.startswith("File Creation") or "$" in sym or "^" in sym: continue
+        if row.get("ETF") == "Y" or row.get("Test Issue") == "Y" or row.get("Financial Status") not in ("N", "", None): continue
+        if SKIP_NAME.search(name) or len(sym) > 5 and "." not in sym: continue
+        out.append((yahoo_sym(sym), name.split(" - ")[0][:60], "Altro"))
+    return out
+
+CORE = set()    # ticker dell'universo prima delle liste extra (serve per il controllo di sicurezza sui dati scaricati)
+EXTRA = set()   # titoli aggiunti solo perché sono nella tua watchlist: restano privati (mai in market.json)
+
+def build_universe(watch):
+    uni = {}; EXTRA.clear()
+    def add(t, n, s):
+        if t and t not in uni: uni[t] = (t, n, s)
+    for src, fn in (("S&P 500", lambda: parse_sp500_csv(http_text(SP500_CSV))),
+                    ("S&P 500 (Wikipedia)", lambda: wiki_table("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")),
+                    ("S&P 400", lambda: wiki_table(WIKI["sp400"])), ("Nasdaq-100", lambda: wiki_table(WIKI["ndx"]))):
+        if src == "S&P 500 (Wikipedia)" and len(uni) >= 400: continue
+        try:
+            rows = fn(); [add(*r) for r in rows]; print(f"[universo] {src}: {len(rows)}", file=sys.stderr)
+        except Exception as e:
+            print(f"[universo] {src} non disponibile: {e}", file=sys.stderr)
+    for sec, tl in THEMES.items(): [add(t, t, sec) for t in tl]
+    for tl in EUROPE.values(): [add(t, t, "Milano" if t.endswith(".MI") else "Europa") for t in tl]
+    for t, n in ETFS: add(t, n, "ETF")
+    CORE.clear(); CORE.update(uni)
+    if WIDE:   # allarga il bacino: S&P 600, indici europei e tutte le azioni USA liquide (le liste che falliscono vengono saltate)
+        extra = [("S&P 600", lambda: wiki_table("https://en.wikipedia.org/wiki/List_of_S%26P_600_companies"))]
+        extra += [(n, (lambda u=u, sfx=sfx: wiki_table(u, min_rows=15, suffix=sfx))) for n, u, sfx in EU_INDEX]
+        extra += [("tutte le azioni USA", lambda: parse_nasdaq_traded(http_text(NASDAQ_TRADED, timeout=60)))]
+        for src, fn in extra:
+            try:
+                rows = fn(); before = len(uni)
+                for t, n, sec in rows: add(t, n, "Milano" if t.endswith(".MI") else ("Europa" if "." in t else sec))
+                print(f"[universo] {src}: {len(rows)} (nuovi {len(uni) - before})", file=sys.stderr)
+            except Exception as e:
+                print(f"[universo] {src} non disponibile: {e}", file=sys.stderr)
+    for w in watch:
+        t = str(w.get("t", "")).strip().upper()
+        if t and len(t) <= 12 and all(ch.isalnum() or ch in ".-=^" for ch in t):
+            if t not in uni: EXTRA.add(t)
+            add(t, t, "Altro")
+    return list(uni.values())
+
+# ---------- dati ----------
+def series_from_df(df, tickers):
+    import pandas as pd
+    multi = isinstance(df.columns, pd.MultiIndex); out = {}
+    for t in tickers:
+        try:
+            sub = df[t] if multi else df
+            sub = sub.dropna(subset=["Close", "High", "Low", "Volume"])
+            if len(sub) < 210: continue
+            sub = sub.tail(260)
+            if t not in ETF_T and (float(sub["Close"].iloc[-1]) < MIN_PRICE or
+                                   float((sub["Close"].tail(20) * sub["Volume"].tail(20)).mean()) < MIN_DOLLAR_VOL): continue   # scarta subito i titoli illiquidi: meno memoria
+            r2 = lambda s: [round(float(x), 2) for x in s]
+            out[t] = {"c": r2(sub["Close"]), "h": r2(sub["High"]), "l": r2(sub["Low"]), "v": [int(x) for x in sub["Volume"]],
+                      "d": [d.strftime("%Y-%m-%d") for d in sub.index]}
+        except Exception:
+            continue
+    return out
+
+def download_all(tickers, chunk=100):
+    import yfinance as yf
+    res = {}; t0 = time.time()
+    for i in range(0, len(tickers), chunk):
+        if time.time() - t0 > DOWNLOAD_BUDGET:
+            print(f"[prezzi] tempo massimo raggiunto: scaricati {i} titoli su {len(tickers)}, il resto alla prossima scansione", file=sys.stderr); break
+        part = tickers[i:i+chunk]
+        for attempt in range(2):
+            try:
+                df = yf.download(part, period="14mo", interval="1d", auto_adjust=True, group_by="ticker", threads=True, progress=False)
+                res.update(series_from_df(df, part)); break
+            except Exception as e:
+                print(f"[prezzi] blocco {i//chunk} tentativo {attempt+1}: {e}", file=sys.stderr); time.sleep(5)
+        time.sleep(1)
+    return res
+
+def get_fund(ticker):
+    try:
+        import yfinance as yf
+        info = yf.Ticker(ticker).info
+        rev, gm = info.get("revenueGrowth"), info.get("grossMargins")
+        cash, debt = info.get("totalCash") or 0, info.get("totalDebt") or 0
+        if rev is not None and gm is not None:
+            return {"rev": round(rev*100, 1), "gm": round(gm*100, 1), "cash": bool(cash > debt)}
+    except Exception as e:
+        print(f"[warn] fondamentali {ticker}: {e}", file=sys.stderr)
+    return None
+
+def next_earnings(ticker, days=14):
+    try:
+        import yfinance as yf
+        cal = yf.Ticker(ticker).calendar
+        dates = cal.get("Earnings Date") if isinstance(cal, dict) else None
+        today = datetime.now(timezone.utc).date()
+        for d in (dates or []):
+            dd = d if hasattr(d, "year") else datetime.fromisoformat(str(d)).date()
+            if 0 <= (dd - today).days <= days: return dd.isoformat()
+    except Exception:
+        pass
+    return None
+
+def load_json(p):
+    try: return json.loads(Path(p).read_text())
+    except Exception: return None
+
+def load_cloud(col):
+    url, key, room = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY"), os.getenv("ROOM_CODE")
+    if not (url and key and room): return []
+    q = f"{url.rstrip('/')}/rest/v1/ar_docs?select=data&col=eq.{urllib.parse.quote(col)}"
+    hdr = {"apikey": key, "x-room": room}
+    if key.startswith("eyJ"): hdr["Authorization"] = f"Bearer {key}"   # le chiavi "publishable" nuove non sono JWT
+    try:
+        with urllib.request.urlopen(urllib.request.Request(q, headers=hdr), timeout=20) as r:
+            return [row["data"] for row in json.load(r) if isinstance(row.get("data"), dict) and row["data"].get("t")]
+    except Exception as e:
+        print(f"[warn] {col} dal cloud non letto: {e}", file=sys.stderr); return []
+
+def cloud_hdr(extra=None):
+    key, room = os.getenv("SUPABASE_KEY"), os.getenv("ROOM_CODE")
+    h = {"apikey": key, "x-room": room, "Content-Type": "application/json"}
+    if key.startswith("eyJ"): h["Authorization"] = f"Bearer {key}"   # le chiavi "publishable" nuove non sono JWT
+    h.update(extra or {}); return h
+
+def cloud_ready(): return all(os.getenv(k) for k in ("SUPABASE_URL", "SUPABASE_KEY", "ROOM_CODE"))
+
+def cloud_get(col, id_):
+    """Un solo documento di ar_docs (non filtrato per 't')."""
+    if not cloud_ready(): return None
+    q = f"{os.getenv('SUPABASE_URL').rstrip('/')}/rest/v1/ar_docs?select=data&col=eq.{urllib.parse.quote(col)}&id=eq.{urllib.parse.quote(id_)}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(q, headers=cloud_hdr()), timeout=20) as r:
+            rows = json.load(r); return rows[0]["data"] if rows else None
+    except Exception as e:
+        print(f"[warn] {col}/{id_} non letto: {e}", file=sys.stderr); return None
+
+def cloud_put(col, id_, data):
+    if not cloud_ready(): return False
+    room = os.getenv("ROOM_CODE")
+    body = json.dumps([{"room": room, "col": col, "id": id_, "data": data, "updated_at": datetime.now(timezone.utc).isoformat()}]).encode()
+    try:
+        req = urllib.request.Request(f"{os.getenv('SUPABASE_URL').rstrip('/')}/rest/v1/ar_docs?on_conflict=room,col,id", data=body,
+                                     headers=cloud_hdr({"Prefer": "resolution=merge-duplicates,return=minimal"}), method="POST")
+        urllib.request.urlopen(req, timeout=20).read(); return True
+    except Exception as e:
+        print(f"[warn] {col}/{id_} non scritto: {e}", file=sys.stderr); return False
+
+def rooms(): return [r.strip() for r in os.getenv("ROOM_CODE", "").split(",") if r.strip()]
+
+def each_room(fn):
+    """Esegue fn() una volta per ogni codice stanza (ROOM_CODE può contenerne più d'uno, separati da virgola: un diario a testa)."""
+    orig = os.environ.get("ROOM_CODE", ""); out = []
+    try:
+        for r in rooms():
+            os.environ["ROOM_CODE"] = r; out.append(fn())
+    finally:
+        os.environ["ROOM_CODE"] = orig
+    return out
+
+def load_watch_one(): return load_cloud("watch")
+
+def load_watch():
+    seen, out = set(), []
+    for lst in each_room(lambda: load_cloud("watch")):
+        for w in lst:
+            k = str(w["t"]).upper()
+            if k not in seen: seen.add(k); out.append(w)
+    return out
+def load_journal(): return [j for j in load_cloud("journal") if j.get("status") == "open"]   # per stanza: vedi quick_main
+
+# ---------- analisi ----------
+def market_regime(spy, vix, breadth200, breadth50, highs, n):
+    m = metrics(spy)
+    regime = "rialzista" if m["price"] > m["sma50"] > m["sma200"] else ("cauto" if m["price"] > m["sma200"] else "ribassista")
+    return {"regime": regime, "spy": {k: round(m[k], 2) for k in ("price", "chg1d", "sma50", "sma200", "rsi")},
+            "vix": round(vix["c"][-1], 1) if vix else None, "breadth200": round(breadth200), "breadth50": round(breadth50),
+            "highs": highs, "n": n}
+
+def analyse(series, uni, prev, watch, insiders, args):
+    meta = {t: (n, s) for t, n, s in uni}
+    spy = series.get("SPY"); vix = series.get("^VIX")
+    rows = {}
+    for t, s in series.items():
+        if t not in meta or t == "^VIX": continue
+        n, sec = meta[t]
+        c = s["c"]
+        if sec != "ETF" and (c[-1] < MIN_PRICE or sum(a*b for a, b in zip(c[-20:], s["v"][-20:])) / 20 < MIN_DOLLAR_VOL): continue
+        m = metrics(s)
+        if m["sma200"] <= 0 or not math.isfinite(m["rsi"]): continue
+        rows[t] = {"t": t, "n": n, "s": sec, "fund": None, "m": m, "ser": s}
+    stocks = [t for t, r in rows.items() if r["s"] != "ETF"]
+    ranks = rs_rank([(t, perf(rows[t]["ser"]["c"])) for t in stocks])
+    for t in stocks: rows[t]["rs"] = ranks[t]
+    # candidati ai fondamentali: in trend e con buon punteggio tecnico
+    pre = {t: score({"s": rows[t]["s"]}, rows[t]["m"]) for t in rows}
+    watch_t = {str(w["t"]).upper() for w in watch}
+    cand = sorted([t for t in stocks if rows[t]["m"]["price"] > rows[t]["m"]["sma200"] and pre[t]["total"] >= 55], key=lambda t: -pre[t]["total"])[:CANDIDATES_MAX]
+    cand = list(dict.fromkeys(cand + [t for t in watch_t if t in rows and rows[t]["s"] != "ETF"]))
+    now = datetime.now(timezone.utc)
+    for t in cand:
+        old = prev.get(t)
+        if old and old.get("fundAt") and now - datetime.fromisoformat(old["fundAt"]) < FUND_MAX_AGE:
+            rows[t]["fund"], rows[t]["fundAt"] = old.get("fund"), old["fundAt"]
+        else:
+            f = args["get_fund"](t)
+            if f: rows[t]["fund"], rows[t]["fundAt"] = f, now.isoformat()
+            elif old: rows[t]["fund"], rows[t]["fundAt"] = old.get("fund"), old.get("fundAt")
+    bd, bc = (spy["d"], spy["c"]) if spy else ([], [])
+    for t, r in rows.items():
+        r["sc"] = score(r, r["m"])
+        x = {}
+        if r["s"] != "ETF":
+            if base_flag(r["ser"]["c"], r["m"]): x["base"] = 1
+            if vcp(r["ser"]["c"], r["ser"]["h"], r["ser"]["l"], r["ser"]["v"], r["m"]): x["vcp"] = 1
+            if spy and rs_lead(r["ser"]["d"], r["ser"]["c"], bd, bc): x["rsLead"] = 1
+            if t in insiders: x["ins"] = insiders[t]
+        r["x"] = x
+    # conti in arrivo: solo per i migliori
+    top = sorted(rows.values(), key=lambda r: -r["sc"]["total"])[:60]
+    for r in top:
+        if r["s"] != "ETF" and (r["sc"]["signal"] in ("ENTRA", "WATCH") or r["t"] in watch_t):
+            er = args["next_earnings"](r["t"])
+            if er: r["x"]["er"] = er
+    n_up200 = sum(1 for t in stocks if rows[t]["m"]["price"] > rows[t]["m"]["sma200"])
+    n_up50 = sum(1 for t in stocks if rows[t]["m"]["price"] > rows[t]["m"]["sma50"])
+    highs = sum(1 for t in stocks if rows[t]["m"]["price"] >= 0.98 * rows[t]["m"]["high52"])
+    N = max(1, len(stocks))
+    market = market_regime(spy, vix, 100*n_up200/N, 100*n_up50/N, highs, len(stocks)) if spy else None
+    secs = sector_strength(rows)
+    if market is not None:
+        market["sectors"] = secs[:8]
+        market["classes"] = class_panorama(rows)
+    lead = {d["s"] for d in secs[:3] if d["rs"] >= 55}
+    for r in rows.values():
+        if r["s"] in lead and r.get("rs", 0) >= 70 and r["m"]["price"] > r["m"]["sma200"]: r["x"]["sec"] = 1
+    return rows, market
+
+def pack(rows, watch_t):
+    """Abbina serie complete solo ai titoli più interessanti: tiene il file leggero."""
+    ranked = sorted(rows.values(), key=lambda r: -r["sc"]["total"])
+    full = {r["t"] for r in ranked[:80]} | {r["t"] for r in rows.values() if r["s"] == "ETF" or r["t"] in watch_t}
+    keep = [r for r in ranked if r["t"] in full or (r["m"]["price"] > r["m"]["sma200"] and r.get("rs", 0) >= 60) or r["x"]]
+    keep = keep[:420] + [r for r in keep[420:] if r["t"] in full]   # oltre 420 solo le serie complete (nessun doppione)
+    out = []
+    for r in keep:
+        it = {"t": r["t"], "n": r["n"], "s": r["s"], "fund": r["fund"], "m": {k: round(v, 4) for k, v in r["m"].items()}}
+        if r.get("fundAt"): it["fundAt"] = r["fundAt"]
+        if "rs" in r: it["rs"] = r["rs"]
+        if r["x"]: it["x"] = r["x"]
+        if r["t"] in ETF_META: it.update(ETF_META[r["t"]])
+        if r["t"] in ETF_CLASS: it["ac"] = ETF_CLASS[r["t"]]
+        s = r["ser"]
+        if r["t"] in full: it.update(c=s["c"], h=s["h"], l=s["l"], v=s["v"])
+        else: it["spark"] = s["c"][-60:]
+        out.append(it)
+    return out
+
+# ---------- avvisi ----------
+def telegram(text):
+    tok, chat = os.getenv("TG_TOKEN"), os.getenv("TG_CHAT")
+    if not (tok and chat):
+        # il log di un repository pubblico è pubblico: niente contenuti (ticker, posizioni), solo il fatto
+        print(f"[telegram non configurato] {len(text.splitlines())} righe di avviso non inviate"); return
+    data = urllib.parse.urlencode({"chat_id": chat, "text": text[:3900]}).encode()
+    try: urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/sendMessage", data, timeout=20)
+    except Exception as e: print(f"[warn] telegram: {str(e).replace(tok, '***')}", file=sys.stderr)
+
+def early(it):
+    x, m = it.get("x", {}), it["m"]
+    return it.get("rs", 0) >= 85 and (x.get("base") or x.get("rsLead") or x.get("vcp")) and m["price"] > m["sma200"] and m["price"] >= 0.95 * m["high52"]
+
+def digest(items, prev_items, watch, market, prev_market):
+    prev = {i["t"]: i for i in prev_items}; targets = {str(w["t"]).upper(): float(w.get("target") or 0) for w in watch}
+    sec = {"entra": [], "early": [], "ins": [], "tgt": [], "etf": []}
+    for it in items:
+        m, old = it["m"], prev.get(it["t"]); t = it["t"]
+        sc = score(it, m)
+        was = score(old, old["m"])["signal"] if old and old.get("m") else None
+        er = it.get("x", {}).get("er")
+        suffix = f" · conti il {er[8:10]}/{er[5:7]}" if er else ""
+        if sc["signal"] == "ENTRA" and was != "ENTRA":
+            kind = "breakout con volumi" if sc["breakout"] else "pullback sulla SMA50"
+            sec["entra"].append(f"{t} score {sc['total']}: {kind}, prezzo {m['price']:.2f}, stop indicativo {m['price'] - 2*m['atr']:.2f}{suffix}")
+        if early(it) and not (old and old.get("m") and early(old)):
+            sec["early"].append(f"{t} RS {it['rs']}: " + ("base stretta" if it["x"].get("base") else "RS line sui massimi") + f", prezzo {m['price']:.2f}{suffix}")
+        i = it.get("x", {}).get("ins"); oi = (old or {}).get("x", {}).get("ins")
+        if i and not oi:
+            sec["ins"].append(f"{t}: {i['n']} insider hanno comprato ${i['v']:,.0f} (ultimo {i['d']} gg fa{', ruolo di vertice' if i.get('top') else ''})")
+        tg = targets.get(t, 0)
+        if tg > 0 and m["price"] >= tg and (not old or not old.get("m") or old["m"]["price"] < tg): sec["tgt"].append(f"{t}: raggiunto il target {tg:.2f} (ora {m['price']:.2f})")
+        if it["s"] == "ETF" and it.get("c"):
+            dd = (m["price"]/max(it["c"][-252:]) - 1) * 100
+            if dd <= -5 and (not old or not old.get("m") or (old["m"]["price"]/old["m"]["high52"] - 1) * 100 > -5): sec["etf"].append(f"{t}: {dd:.1f}% dai massimi, valuta di anticipare la Tranche 2")
+    head = []
+    if market and prev_market and market["regime"] != prev_market.get("regime"):
+        head.append(f"Regime di mercato: {prev_market['regime']} -> {market['regime']}")
+    parts = [("SETUP D'INGRESSO", "entra"), ("LEADER PRECOCI", "early"), ("ACQUISTI INSIDER", "ins"), ("TARGET RAGGIUNTI", "tgt"), ("ETF", "etf")]
+    body = [f"{h}\n" + "\n".join(f"- {x}" for x in sec[k][:8]) + (f"\n- ... e altri {len(sec[k]) - 8}" if len(sec[k]) > 8 else "") for h, k in parts if sec[k]]
+    return "\n\n".join(head + body)
+
+# ---------- controllo rapido (ogni 15 minuti): solo watchlist e posizioni aperte ----------
+def quotes_from_df(df, tickers):
+    """Ultimo prezzo disponibile e chiusura del giorno precedente, da dati a 15 minuti."""
+    import pandas as pd
+    multi = isinstance(df.columns, pd.MultiIndex); out = {}
+    for t in tickers:
+        try:
+            sub = (df[t] if multi else df).dropna(subset=["Close"])
+            if sub.empty: continue
+            days = sorted({d.date() for d in sub.index}); last_day = days[-1]
+            prev = sub[[d.date() < last_day for d in sub.index]]
+            p = float(sub["Close"].iloc[-1])
+            out[t] = {"p": round(p, 2), "pc": round(float(prev["Close"].iloc[-1]), 2) if len(prev) else None, "at": sub.index[-1].isoformat()}
+        except Exception:
+            continue
+    return out
+
+def download_quotes(tickers):
+    import yfinance as yf
+    df = yf.download(tickers, period="5d", interval="15m", auto_adjust=True, group_by="ticker", threads=True, progress=False)
+    return quotes_from_df(df, tickers)
+
+def quick_alerts(quotes, watch, journal, state, today):
+    """Avvisi una sola volta per evento: stop e target delle posizioni aperte, target della watchlist."""
+    sent = state.setdefault("sent", {}); msgs = []
+    def once(key):
+        if key in sent: return False
+        sent[key] = today; return True
+    for j in journal:
+        q = quotes.get(str(j["t"]).upper())
+        if not q: continue
+        p, jid = q["p"], str(j.get("id", j["t"]))
+        stop, tgt = float(j.get("stop") or 0), float(j.get("target") or 0)
+        if stop > 0 and p <= stop and once(f"stop|{jid}"):
+            by = f" [{j['by']}]" if j.get("by") else ""
+            msgs.append(f"STOP raggiunto su {j['t']}{by}: prezzo {p:.2f}, stop {stop:.2f} (ingresso {float(j.get('entry') or 0):.2f}, {j.get('shares', '?')} az.). Valuta l'uscita come da piano.")
+        elif tgt > 0 and p >= tgt and once(f"tgt|{jid}"):
+            by = f" [{j['by']}]" if j.get("by") else ""
+            msgs.append(f"TARGET raggiunto su {j['t']}{by}: prezzo {p:.2f}, target {tgt:.2f}. Valuta di incassare o di alzare lo stop.")
+    for w in watch:
+        t = str(w["t"]).upper(); tg = float(w.get("target") or 0); q = quotes.get(t)
+        if q and tg > 0 and q["p"] >= tg and once(f"w|{t}|{tg}"):
+            msgs.append(f"{t} in watchlist ha raggiunto il target {tg:.2f} (ora {q['p']:.2f}).")
+    limit = (datetime.fromisoformat(today) - timedelta(days=45)).date().isoformat()
+    state["sent"] = {k: v for k, v in sent.items() if v >= limit}
+    return msgs
+
+EXIT_DAYS = 60   # stessa durata del backtest: oltre questo tempo senza target la tesi va rivalutata
+
+def exit_review(row, j, today):
+    """Segnali di uscita per una posizione aperta: stop mobile, trend rotto, conti in arrivo, tempo. Dicono di rivalutare, non di vendere per forza."""
+    m, ser = row["m"], row["ser"]; p = m["price"]
+    entry, stop, tgt = float(j.get("entry") or 0), float(j.get("stop") or 0), float(j.get("target") or 0)
+    opened = str(j.get("openedAt") or "")[:10]; out = []; trail = None
+    if opened and entry > stop > 0:
+        hs = [h for d, h in zip(ser["d"], ser["h"]) if d >= opened]
+        if hs and max(hs) >= entry + (entry - stop):     # almeno +1R toccato: da qui lo stop segue il prezzo
+            peak = max(hs); trail = round(peak - 2 * m["atr"], 2)
+            if p < trail:
+                out.append(("trail", "alta", f"ha restituito più di 2 volte la sua volatilità dal massimo ({peak:.2f}): stop mobile a {trail:.2f}, il prezzo è sotto"))
+    if p < m["sma200"]: out.append(("sma200", "alta", "il prezzo è sotto la media a 200 giorni: il trend di fondo è finito"))
+    elif p < m["sma50"]: out.append(("sma50", "media", "il prezzo è sotto la media a 50 giorni: il trend si sta indebolendo"))
+    er = (row.get("x") or {}).get("er")
+    if er:
+        try:
+            d = (datetime.fromisoformat(str(er)[:10]).date() - today).days
+            if 0 <= d <= 3: out.append(("er", "media", f"conti in arrivo tra {d} giorni: possibile gap in entrambe le direzioni"))
+        except ValueError: pass
+    if opened:
+        try:
+            age = (today - datetime.fromisoformat(opened).date()).days
+            if age > EXIT_DAYS and not (tgt > 0 and p >= tgt): out.append(("age", "bassa", f"aperta da {age} giorni senza arrivare al target: rivaluta la tesi"))
+        except ValueError: pass
+    return {"p": round(p, 2), "trail": trail, "reasons": [{"k": k, "lv": lv, "t": t} for k, lv, t in out]}
+
+def exit_alerts(exits, journal, state, today):
+    """Un avviso per posizione e per motivo (alta e media importanza)."""
+    sent = state.setdefault("sent", {}); msgs = []
+    for j in journal:
+        jid = str(j.get("id", j["t"])); info = exits.get(jid)
+        if not info: continue
+        for r in info["reasons"]:
+            key = f"exit|{jid}|{r['k']}"
+            if r["lv"] == "bassa" or key in sent: continue
+            sent[key] = today.isoformat()
+            msgs.append(f"Verifica uscita su {j['t']}: {r['t']}. Ingresso {float(j.get('entry') or 0):.2f}, ora {info['p']:.2f}, stop {float(j.get('stop') or 0):.2f}. È un segnale per rivalutare, la decisione resta tua.")
+    limit = (today - timedelta(days=45)).isoformat()
+    state["sent"] = {k: v for k, v in sent.items() if v >= limit}
+    return msgs
+
+def quick_main():
+    if not cloud_ready() or not rooms():
+        print("Controllo rapido: mancano SUPABASE_URL, SUPABASE_KEY o ROOM_CODE, niente da fare."); return
+    per = each_room(lambda: (load_watch_one(), load_journal()))
+    tickers = sorted({str(x["t"]).upper() for w, j in per for x in w + j})
+    now = datetime.now(timezone.utc)
+    quotes = {}
+    if tickers:
+        try: quotes = download_quotes(tickers)
+        except Exception as e: print(f"[rapido] prezzi non scaricati: {e}", file=sys.stderr)
+    msgs_all = []
+    orig = os.environ.get("ROOM_CODE", "")
+    try:
+        for room, (watch, journal) in zip(rooms(), per):
+            os.environ["ROOM_CODE"] = room
+            mine = sorted({str(x["t"]).upper() for x in watch + journal})
+            old = (cloud_get("quotes", "latest") or {}).get("q", {})
+            merged = {**{t: v for t, v in old.items() if t in mine}, **{t: v for t, v in quotes.items() if t in mine}}
+            cloud_put("quotes", "latest", {"updated": now.isoformat(), "q": merged})
+            state = cloud_get("alerts", "state") or {}
+            msgs_all += quick_alerts(merged, watch, journal, state, now.date().isoformat())
+            cloud_put("alerts", "state", state)
+    finally:
+        os.environ["ROOM_CODE"] = orig
+    if msgs_all: telegram("TradingRadar\n\n" + "\n\n".join(msgs_all))
+    print(f"OK rapido: {len(quotes)}/{len(tickers)} prezzi, {len(msgs_all)} avvisi, {len(rooms())} stanze")
+
+def main():
+    prev_doc = load_json(OUT) or {}
+    prev = {i["t"]: i for i in prev_doc.get("items", [])}
+    watch = load_watch()
+    per_j = each_room(load_journal)                     # posizioni aperte, una lista per stanza
+    watch_x = watch + [{"t": str(j["t"]).upper()} for lst in per_j for j in lst if j.get("t")]   # le tue posizioni vengono sempre analizzate
+    uni = build_universe(watch_x)
+    print(f"[universo] {len(uni)} titoli", file=sys.stderr)
+    series = download_all([t for t, _, _ in uni] + ["^VIX"])
+    core = CORE or {t for t, _, _ in uni}   # senza liste extra vale l'intero universo
+    got_core = sum(1 for t in series if t in core)
+    if got_core < max(30, len(core) // 4):
+        sys.exit(f"Troppi pochi dati ({got_core} su {len(core)} titoli principali): non sovrascrivo market.json")
+    insiders = {}
+    ua = os.getenv("SEC_USER_AGENT", "").strip()
+    if "@" in ua:
+        try:
+            cache = load_json(INS) or {}
+            cache = ins.update_cache(cache, ua)
+            INS.write_text(json.dumps(cache, separators=(",", ":")))
+            insiders = ins.clusters(cache)
+        except Exception as e:
+            print(f"[insider] saltato: {e}", file=sys.stderr)
+    else:
+        print("[insider] SEC_USER_AGENT non impostato (nome e email): salto gli acquisti degli insider", file=sys.stderr)
+    rows, market = analyse(series, uni, prev, watch_x, insiders, {"get_fund": get_fund, "next_earnings": next_earnings})
+    watch_t = {str(w["t"]).upper() for w in watch_x}
+    items_all = pack(rows, watch_t)
+    items = [i for i in pack(rows, set()) if i["t"] not in EXTRA]          # pubblico: nulla che riveli la tua watchlist
+    priv = [i for i in items_all if i["t"] in watch_t]                     # privato: solo su Supabase, nella tua stanza
+    old_priv = ((cloud_get("extras", "latest") or {}).get("items") or []) if cloud_ready() else []
+    cache = {i["t"]: i["isin"] for i in prev_doc.get("items", []) + old_priv if isin_ok(i.get("isin"))}
+    new, t_isin = 0, time.time()
+    for it in items_all:   # ISIN delle azioni con scheda completa: massimo 40 richieste nuove a giro, le altre dalla memoria
+        if it["s"] == "ETF" or "c" not in it or it["t"] in cache: continue
+        if new >= 40 or time.time() - t_isin > 120: break
+        new += 1; v = get_isin(it["t"])
+        if v: cache[it["t"]] = v
+    for L in (items_all, items, priv):
+        for it in L:
+            if it["t"] in cache and "isin" not in it: it["isin"] = cache[it["t"]]
+    today = datetime.now(timezone.utc).date(); exits = {}
+    for lst in per_j:
+        for j in lst:
+            r = rows.get(str(j.get("t", "")).upper())
+            if r: exits[str(j.get("id", j["t"]))] = exit_review(r, j, today)
+    if cloud_ready() and watch_t: cloud_put("extras", "latest", {"updated": datetime.now(timezone.utc).isoformat(), "items": priv, "exits": exits})
+    exit_msgs, orig = [], os.environ.get("ROOM_CODE", "")
+    try:
+        for room, lst in zip(rooms(), per_j):
+            os.environ["ROOM_CODE"] = room
+            st = cloud_get("alerts", "state") or {}
+            exit_msgs += exit_alerts(exits, lst, st, today); cloud_put("alerts", "state", st)
+    finally:
+        os.environ["ROOM_CODE"] = orig
+    if exit_msgs: telegram("TradingRadar: verifica uscite\n\n" + "\n\n".join(exit_msgs))
+    OUT.parent.mkdir(exist_ok=True)
+    OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
+                               "stats": {"universe": len(uni), "scanned": len(rows)}, "items": items}, separators=(",", ":")))
+    msg = digest(items_all, prev_doc.get("items", []) + old_priv, watch, market, prev_doc.get("market"))
+    if msg and prev_doc: telegram("TradingRadar\n\n" + msg)
+    print(f"OK: {len(items)} titoli in output, {len(rows)} analizzati su {len(uni)}; insider: {len(insiders)}")
+
+if __name__ == "__main__":
+    quick_main() if "--quick" in sys.argv else main()

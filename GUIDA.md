@@ -1,0 +1,529 @@
+# TradingRadar: guida passo passo
+
+## 0. Prima di iniziare (2 min)
+
+Tempo totale la prima volta: circa 40 minuti. Costo: zero, nessuna carta di credito. Meglio farlo da computer, tenendo il telefono accanto.
+
+### 0.1 Cosa ti serve
+
+- Un indirizzo email che controlli (GitHub e Supabase mandano un codice di conferma)
+- Il file **TradingRadar.zip** che ti ho mandato in chat, scaricato sul computer
+- Un appunto (Note, un file di testo) dove incollare tre valori che raccoglierai strada facendo: **URL Supabase**, **chiave Supabase**, **codice personale**
+
+### 0.2 Come funziona, in due righe
+
+GitHub ospita l'app e ogni 2 ore, nei giorni di mercato, esegue lo scanner che aggiorna i dati. Supabase è la tua memoria online: watchlist, diario e piano restano al sicuro e li ritrovi su qualsiasi dispositivo. Telegram (facoltativo) ti avvisa sul telefono.
+
+## 1. GitHub: la casa dell'app (10 min)
+
+GitHub è gratuito per progetti pubblici. Qui metti i file e accendi il sito.
+
+### 1.1 Crea l'account (salta se ce l'hai)
+
+Vai su **github.com** › **Sign up**. Inserisci email, password e un nome utente: apparirà nell'indirizzo del tuo sito, quindi scegline uno neutro. Conferma l'email con il codice che ti arriva.
+
+### 1.2 Decomprimi il file
+
+Su Mac fai doppio clic su **TradingRadar.zip**. Su Windows tasto destro › **Estrai tutto**. Ottieni una cartella chiamata **tradingradar**: ti serve il suo **contenuto**, non la cartella stessa.
+
+### 1.3 Crea il repository
+
+In alto a destra clicca **+** › **New repository**.
+
+- **Repository name**: `tradingradar`
+- **Public** (serve per avere le pagine gratis. Nel repository finiscono solo prezzi pubblici: note e diario stanno su Supabase)
+- Non spuntare "Add a README"
+
+Poi **Create repository**.
+
+### 1.4 Carica i file
+
+Nella pagina vuota che si apre clicca il link **uploading an existing file**. Apri la cartella decompressa, seleziona **tutto il contenuto** (Ctrl+A / Cmd+A) e trascinalo nella finestra del browser. Aspetta che finisca il caricamento, poi in basso clicca **Commit changes**.
+
+Su Mac la cartella `.github` è nascosta: premi **Cmd+Maiusc+.** nel Finder per vederla. Se non la carichi, nessun problema: la creiamo al prossimo passaggio.
+
+### 1.5 Controlla i file dei workflow
+
+Nella scheda **Code** del repository apri `.github` › `workflows`. Se vedi `scan.yml`, `quick.yml` e `backtest.yml` passa oltre. Se la cartella non c'è: **Add file** › **Create new file**, nel campo del nome scrivi esattamente `.github/workflows/scan.yml` (scrivendo le barre GitHub crea le cartelle), incolla questo testo e premi **Commit changes**.
+
+Testo di scan.yml:
+
+```
+name: TradingRadar scan e pubblicazione
+
+on:
+  schedule:
+    - cron: "7 7,9,11,13,15,17,19,21 * * 1-5"   # ogni 2 ore nei giorni feriali (orario UTC, copre Milano e Wall Street)
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scanner/requirements.txt
+      - run: pip install -r scanner/requirements.txt
+
+      - name: Scarica i dati dell'ultima pubblicazione (servono per le novità e per la cache)
+        run: |
+          mkdir -p data
+          URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          for f in market.json insider.json; do curl -fsSL "$URL/data/$f" -o "data/$f" || rm -f "data/$f"; done
+
+      - name: Scansione
+        run: python scanner/scan.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ROOM_CODE: ${{ secrets.ROOM_CODE }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+
+      - name: Tiene vivo il repository (GitHub disattiva le schedule dopo 60 giorni senza attività)
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%d%H)" = "0107" ]; then
+            git config user.name "tradingradar-bot"; git config user.email "bot@users.noreply.github.com"
+            git commit --allow-empty -m "keepalive $(date -u +%F)" && git push
+          fi
+
+      - name: Prepara il sito
+        run: |
+          mkdir site
+          cp index.html manifest.webmanifest sw.js robots.txt icon.svg icon-180.png icon-192.png icon-512.png icon-maskable-512.png site/
+          cp -r data site/data
+          python tools/harden.py site/index.html   # CSP con impronte degli script, anti-iframe, niente referrer
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+```
+
+### 1.6 Solo se mancava la cartella: altri due file
+
+Ripeti lo stesso procedimento (Add file › Create new file) per `.github/workflows/quick.yml` e per `.github/workflows/backtest.yml`, incollando i due testi qui sotto. Servono per il controllo dei prezzi ogni 15 minuti e per il backtest settimanale. Se la cartella `.github` era stata caricata, salta questo passaggio.
+
+Testo di quick.yml:
+
+```
+name: TradingRadar controllo rapido
+
+# Ogni 15 minuti nelle ore di mercato (UTC) nei giorni feriali: prezzi di watchlist e posizioni aperte,
+# avvisi su Telegram quando si tocca uno stop o un target. GitHub può ritardare l'avvio di qualche minuto.
+on:
+  schedule:
+    - cron: "*/15 7-21 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quick
+  cancel-in-progress: false
+
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scanner/requirements.txt
+      - run: pip install -r scanner/requirements.txt
+      - name: Controllo rapido
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ROOM_CODE: ${{ secrets.ROOM_CODE }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+        run: python scanner/scan.py --quick
+```
+
+### 1.7 Testo di backtest.yml
+
+Questo è il secondo dei due file del passaggio precedente (`.github/workflows/backtest.yml`). Salta anche questo se la cartella c'era già.
+
+Testo di backtest.yml:
+
+```
+name: TradingRadar backtest
+
+# Una volta a settimana (domenica): rilegge 5 anni di storico, misura quanto hanno funzionato i setup e scrive il risultato su Supabase.
+on:
+  schedule:
+    - cron: "17 5 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backtest
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scanner/requirements.txt
+      - run: pip install -r scanner/requirements.txt
+      - name: Backtest
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ROOM_CODE: ${{ secrets.ROOM_CODE }}
+        run: python scanner/backtest.py
+```
+
+### 1.8 Accendi le pagine web
+
+Nel repository clicca **Settings** (scheda in alto) › nel menu a sinistra **Pages** › sotto **Build and deployment**, alla voce **Source** scegli **GitHub Actions**. Non c'è altro da premere: si salva da solo.
+
+## 2. Supabase: la memoria condivisa (10 min)
+
+Supabase è un database gratuito (500 MB, più che sufficienti). Qui stanno watchlist, diario e piano, visibili solo a te.
+
+### 2.1 Crea l'account
+
+Vai su **supabase.com** › **Start your project** › **Continue with GitHub** e autorizza.
+
+### 2.2 Crea il progetto
+
+**New project**. Compila:
+
+- **Name**: `tradingradar`
+- **Database password**: premi **Generate a password** e salvala nell'appunto (non ti servirà nell'app, ma non si può rivedere)
+- **Region**: West EU (Ireland) o Central EU (Frankfurt)
+- Piano: Free
+
+Clicca **Create new project** e aspetta 1-2 minuti, finché compare la dashboard.
+
+### 2.3 Crea la tabella
+
+Menu a sinistra **SQL Editor** › **New query**. Incolla il testo qui sotto e premi **Run** (o Ctrl+Invio). Deve comparire **Success. No rows returned**. Se Supabase chiede una conferma perché la query contiene "drop policy", scegli **Run this query**: è normale.
+
+Testo SQL:
+
+```
+-- TradingRadar: tabella personale. Da incollare in Supabase > SQL Editor > Run (si può rilanciare senza danni).
+create table if not exists public.ar_docs (
+  room text not null,
+  col  text not null,
+  id   text not null,
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (room, col, id)
+);
+
+-- Limiti di forma: anche con il codice giusto si possono scrivere solo le raccolte previste, di dimensione ragionevole.
+alter table public.ar_docs drop constraint if exists ar_docs_shape;
+alter table public.ar_docs add constraint ar_docs_shape check (
+  col in ('journal','watch','settings','quotes','alerts','backtest','extras')
+  and length(room) between 20 and 200
+  and length(id) between 1 and 80
+  and octet_length(data::text) <= 1500000
+) not valid;
+
+alter table public.ar_docs enable row level security;
+
+-- Il "codice personale" (room) viaggia nell'intestazione x-room: chi non lo conosce non legge e non scrive nulla.
+drop policy if exists "room access" on public.ar_docs;
+create policy "room access" on public.ar_docs
+  for all to anon
+  using      (length(room) >= 20 and room = coalesce((current_setting('request.headers', true)::json)->>'x-room', ''))
+  with check (length(room) >= 20 and room = coalesce((current_setting('request.headers', true)::json)->>'x-room', ''));
+
+-- Permessi minimi: solo il ruolo anon (la chiave pubblica dell'app) e solo sulle operazioni che servono.
+revoke all on public.ar_docs from anon, authenticated, public;
+grant select, insert, update, delete on public.ar_docs to anon;
+```
+
+### 2.4 Copia indirizzo e chiave
+
+Clicca l'ingranaggio **Project Settings** (in basso a sinistra) › **API Keys** (nelle versioni più vecchie solo **API**). Copia nell'appunto:
+
+- **Project URL**: tipo `https://abcdefgh.supabase.co` (nelle versioni nuove sta anche in **Data API**)
+- la chiave **anon public** (scheda "Legacy API keys") oppure la **Publishable key**, che inizia con `sb_publishable_`
+
+**Non copiare mai** la chiave **service_role** o **secret**: è quella segreta e non va incollata da nessuna parte.
+
+I nomi dei menu cambiano ogni tanto: se non trovi una voce, cerca quella più simile o scrivimi cosa vedi.
+
+## 3. Segreti su GitHub (6 min)
+
+I segreti sono valori che lo scanner può leggere ma che nessuno vede nel repository. Servono per leggere la tua watchlist e per parlare con la SEC.
+
+### 3.1 Genera il codice personale
+
+È la password dei tuoi dati: chi ce l'ha può leggerli e scriverli, quindi non condividerlo. Premi il pulsante, copialo e **salvalo nell'appunto**. Lo userai due volte: qui sotto e nell'app.
+
+Il codice personale è una stringa casuale di almeno 20 caratteri (lettere minuscole e numeri). Puoi generarlo nella pagina interattiva della guida.
+
+### 3.2 Apri la pagina dei segreti
+
+Nel repository: **Settings** › menu a sinistra **Secrets and variables** › **Actions** › **New repository secret**.
+
+### 3.3 Crea questi segreti, uno alla volta
+
+Per ognuno: scrivi il **Name** esattamente come sotto (maiuscole e trattini bassi), incolla il valore in **Secret** e premi **Add secret**.
+
+| Name | Secret (valore) |
+|---|---|
+| SUPABASE_URL | il Project URL del passo 2.4 |
+| SUPABASE_KEY | la chiave anon public / publishable del passo 2.4 |
+| ROOM_CODE | il codice personale appena generato |
+| SEC_USER_AGENT | TradingRadar Nome Cognome tua@email.it (con i tuoi dati veri) |
+La SEC, l'autorità americana che pubblica gli acquisti degli insider, per regola vuole sapere chi scarica i dati: per questo serve nome ed email. Senza questo segreto il resto funziona, ma non vedrai il segnale "Insider".
+
+## 4. Prima accensione (15-25 min (di attesa))
+
+Ora avvii lo scanner a mano per la prima volta. Dopo, va da solo.
+
+### 4.1 Avvia lo scanner
+
+Scheda **Actions** del repository. Se compare un avviso giallo, clicca **I understand my workflows, go ahead and enable them**. A sinistra scegli **TradingRadar scan e pubblicazione** › a destra **Run workflow** › il pulsante verde **Run workflow**.
+
+### 4.2 Aspetta
+
+La prima volta ci vogliono 10-25 minuti (scarica circa mille titoli). Pallino giallo = in corso, spunta verde = fatto, X rossa = errore. Il lavoro è in due blocchi, **build** e **deploy**: devono diventare verdi entrambi. Puoi chiudere la pagina e tornare dopo.
+
+Se vedi la X rossa: clicca sulla riga › **build** › apri il passaggio con la X › copia le ultime righe di testo e incollale a me in chat. Se l'errore è un blocco temporaneo di Yahoo, di solito basta rilanciare dopo un'ora.
+
+### 4.3 Avvia anche il backtest (una volta)
+
+Sempre in **Actions**, a sinistra scegli **TradingRadar backtest** › **Run workflow**. Dura 10-20 minuti e riempie nell'app la scheda **Quanto hanno funzionato i segnali**. Poi si aggiorna da solo ogni domenica. Il **controllo rapido** (prezzi di watchlist e posizioni ogni 15 minuti, con avvisi su stop e target) parte da solo nei giorni di mercato: se vuoi provarlo subito, lancialo a mano allo stesso modo.
+
+Il controllo rapido e il backtest usano Supabase: funzionano solo dopo aver creato i segreti della fase 3.
+
+### 4.4 Apri il tuo sito
+
+Torna in **Settings** › **Pages**: in alto c'è la scritta **Your site is live at** seguita dall'indirizzo, tipo `https://tuonome.github.io/tradingradar/`. Aprilo: in alto a destra deve esserci **Live** in verde al posto di "Dati demo". Salva l'indirizzo nell'appunto.
+
+## 5. Telefono e computer (8 min)
+
+Qui installi l'app sul telefono e, se vuoi, la colleghi al tuo computer.
+
+### 5.1 Installa l'app sul telefono
+
+**iPhone**: apri l'indirizzo in Safari › pulsante Condividi › **Aggiungi alla schermata Home**.
+**Android**: apri l'indirizzo in Chrome › menu ⋮ › **Installa app** (o **Aggiungi a schermata Home**).
+
+### 5.2 Collega la sincronizzazione
+
+Apri TradingRadar › ingranaggio in alto a destra. Incolla i tre valori dell'appunto: **URL Supabase**, **chiave**, **codice personale** (lo stesso di prima, non generarne un altro). Premi **Collega**. Deve comparire **Collegato e sincronizzato**.
+
+### 5.3 Altri dispositivi (facoltativo)
+
+Per avere lo stesso diario anche sul computer o su un secondo telefono: nelle impostazioni premi **Copia link per un altro dispositivo**, aprilo lì, controlla che l'indirizzo del progetto sia il tuo e premi **Collega**. Il link contiene chiave e codice: non condividerlo e non pubblicarlo.
+
+### 5.4 Prova che funzioni
+
+Nel Diario aggiungi un titolo alla watchlist: lo stato in alto deve dire **Sincronizzato**. Se hai collegato un secondo dispositivo, dopo pochi secondi la voce compare anche lì. Se non succede, vai alla sezione "Se qualcosa non va".
+
+## 6. Telegram (facoltativo) (10 min)
+
+Avvisi sul telefono: nuovo setup d'ingresso, leader precoce, acquisti degli insider, prezzo target raggiunto, ETF in calo del 5%. Un solo messaggio riassuntivo per scansione, solo se c'è una novità. Il primo giro non invia nulla perché non ha un "prima" da confrontare.
+
+### 6.1 Crea il bot
+
+In Telegram cerca **@BotFather** (quello con la spunta blu) › scrivi `/newbot` › dai un nome (es. TradingRadar) › scegli uno username che finisca con `bot`. BotFather risponde con un **token**, una stringa lunga con i due punti: copialo nell'appunto.
+
+### 6.2 Scrivi al bot
+
+Cerca il bot per username, aprilo, premi **Avvia** (Start) e scrivi un messaggio qualsiasi. Senza questo passaggio il bot non può scriverti.
+
+### 6.3 Trova il tuo id
+
+Nel browser apri l'indirizzo seguente, sostituendo `IL_TUO_TOKEN` con il token (resta la parola `bot` davanti):
+
+`https://api.telegram.org/botIL_TUO_TOKEN/getUpdates`
+
+Cerca `"chat":{"id":123456789`: quel numero (nelle chat private è positivo) è il tuo id. Se vedi `{"result":[]}` scrivi un altro messaggio al bot e ricarica.
+
+### 6.4 Aggiungi i due segreti
+
+Come al passo 3: crea `TG_TOKEN` (il token) e `TG_CHAT` (il tuo id).
+
+## 7. Come si usa ogni giorno (3 minuti)
+
+Una routine semplice, che tiene insieme tutto.
+
+### 7.1 La routine
+
+- **Regime di mercato** in cima al Radar. Se è **Ribassista**: le regole del piano dicono di evitare nuovi ingressi. Se è **Cauto**: valuta di dimezzare il rischio per trade.
+- Nel **Diario** i prezzi di watchlist e posizioni si aggiornano ogni 15 minuti circa (c'è scritto quanti minuti fa). Se uno stop o un target viene toccato arriva l'avviso su Telegram e compare il segno rosso o verde sulla posizione.
+- Tocca **Precoci**: sono titoli con forza relativa alta e almeno uno tra base stretta, RS sui massimi o acquisti degli insider. Mettili in watchlist: sono quelli da seguire prima che partano.
+- Tocca **Segnali** e cerca **ENTRA**. Apri la scheda, guarda se compare **Conti tra X giorni** (meglio aspettare dopo il bilancio), leggi le notizie su un sito serio e poi **Calcola la posizione**.
+- Prima di dare l'ordine al broker, nel **Diario** scrivi tesi e stop-loss e premi **Registra operazione**: niente stop scritto, niente ingresso. Dopo una perdita chiusa l'app ti ricorda di aspettare 24 ore.
+
+### 7.2 Il diario che impara
+
+Ogni operazione registra il setup e il regime di mercato del giorno. Quando ne hai chiuse alcune, nel Diario compare la scheda **Cosa insegnano i tuoi trade**: R medio e percentuale di vinti per setup e per mercato, uscite sotto lo stop e confronto tra le operazioni aperte subito dopo una perdita e le altre. Con meno di 30 operazioni sono indizi, non conclusioni.
+
+### 7.3 Cosa significano i segnali precoci
+
+- **RS (forza relativa)**: da 1 a 99, quanto il titolo ha fatto meglio degli altri negli ultimi 3-12 mesi. Sopra 85 sono i leader.
+- **Base stretta**: ultimi 20 giorni in un range di al massimo l'8%, vicino ai massimi, in trend rialzista. Spesso precede uno strappo.
+- **RS sui massimi**: rispetto all'indice il titolo è già ai massimi, anche se il prezzo non lo è ancora. La forza si vede prima del prezzo.
+- **VCP**: tre tratti da 20 giorni con oscillazioni sempre più strette e volumi in calo, vicino ai massimi: i venditori si esauriscono.
+- **Settore forte**: il titolo appartiene a uno dei tre settori più forti del momento (la riga dei settori è sopra la lista).
+- **Insider**: dirigenti e amministratori hanno comprato azioni proprie sul mercato (dati SEC). Pesano di più se sono più persone o se c'è il CEO o il CFO.
+
+Nessuno di questi è una garanzia: sono motivi per guardare un titolo per primo, non per comprarlo ad occhi chiusi.
+
+## 8. Dal segnale all'ordine, ISIN e simulazioni
+
+Come passi da un titolo del Radar a un ordine nell'app della tua banca, e cosa puoi simulare prima.
+
+### 8.1 Dal segnale all'ordine (e perché il conto non è collegato)
+
+- Radar › tocca il titolo › **Calcola la posizione**: ti dà quantità, rischio reale e R:R.
+- Tocca **Copia scheda ordine**: ticker, ISIN, quantità, prezzo limite, stop e target.
+- Apri l'app della banca, cerca il titolo per **ISIN** (o ticker) e controlla che il nome coincida.
+- Inserisci tu un **ordine limite** e, se la banca lo permette, lo stop.
+- Torna nel Diario e registra l'operazione con tesi e stop.
+
+**Perché non c'è il collegamento diretto al conto.** Le interfacce aperte delle banche europee (PSD2) servono a leggere i conti e a ordinare bonifici, non a inviare ordini di borsa: per Intesa Sanpaolo ho trovato quelle per i bonifici, nessuna per gli ordini di borsa. Esistono broker con interfacce per gli ordini, ma servirebbe tenere nell'app una chiave che può muovere soldi: un rischio che non vale la comodità, e che andrebbe contro la protezione di tutto il resto. Con Satispay o con la tua banca l'ordine resta un gesto tuo.
+
+### 8.2 ISIN e KID
+
+- **ISIN**: è l'identificativo internazionale del titolo e lo stesso che vedi nella tua app. Per gli ETF principali (SWDA, CSSPX, EIMI, XEON, VWCE) è già inserito e controllato; per le azioni lo aggiunge lo scanner quando Yahoo lo fornisce, altrimenti nella scheda trovi l'avviso di cercarlo tu.
+- **KID**: il documento sintetico di costi, rischio e orizzonte, obbligatorio per ETF e fondi, **non per le azioni**. Dalla scheda di un ETF il link porta a justETF, dove trovi anche il KID.
+- **ETF americani (SPY, QQQ e simili)**: senza KID i broker europei non li fanno comprare ai privati. Nel Radar servono come riferimento; per investire usa l'equivalente UCITS.
+
+### 8.3 Il simulatore del Satellite
+
+Nel Piano trovi **Simulazione del Satellite**. Rimescola migliaia di volte i risultati dei segnali (dal backtest settimanale, oppure uno scenario che scrivi tu) per mostrare un caso tipico, uno brutto, uno buono, il calo massimo e le serie di perdite. Cambia i **costi a operazione**: con importi piccoli le commissioni possono bastare da sole a rendere il piano in perdita. Non è una previsione: il backtest non include fallimenti, costi reali e tasse.
+
+### 8.4 Quanti titoli guarda lo scanner
+
+- Indici principali (S&P 500, 400 e 600, Nasdaq-100), indici europei (FTSE MIB, DAX, MDAX, CAC 40, AEX, SMI, IBEX 35, OMX Copenhagen 25) e **tutte le azioni quotate negli USA**, escluse quelle con prezzo sotto 2 o con meno di 2 milioni di scambi al giorno.
+- Le quotate da meno di 210 giorni di borsa non hanno abbastanza storia e vengono saltate. Le liste europee da Wikipedia sono "al meglio": se una pagina cambia forma, quell'indice viene saltato e lo vedi nel log.
+- La scansione ora può durare 15-25 minuti. Se vuoi tornare alla versione leggera, nel file `scan.yml`, sotto `env:` del passaggio Scansione, aggiungi `TR_WIDE: "0"`.
+
+## 9. Sicurezza e note legali (10 min)
+
+Fatto una volta sola. Sono le difese che l'app non può mettere al posto tuo.
+
+### 9.1 Proteggi i tre account
+
+- **GitHub**: Settings › Password and authentication › attiva la verifica in due passaggi, meglio con una **passkey**. Salva i codici di recupero.
+- **Supabase**: account (in alto a destra) › Preferences/Security › attiva la verifica in due passaggi.
+- **La tua email**: attiva lì la verifica in due passaggi, perché chi la controlla può reimpostare gli altri accessi.
+
+È la difesa più efficace: la maggior parte dei furti di account passa da password riusate.
+
+### 9.2 Chiudi le porte in Supabase
+
+- Authentication › Sign In / Providers › spegni **Allow new users to sign up**: nessuno deve poter creare utenti sul tuo progetto.
+- Usa solo la chiave **anon** (o "publishable"). La chiave **service_role** (o "secret") non va mai incollata da nessuna parte, nemmeno qui.
+- Il testo SQL che hai eseguito già limita le raccolte ammesse, la dimensione dei dati e i permessi.
+
+### 9.3 Chiudi le porte in GitHub
+
+- Settings › Actions › General: lascia **Fork pull request workflows** con l'approvazione richiesta e non aggiungere collaboratori.
+- I segreti (`ROOM_CODE`, token) sono solo in Settings › Secrets: non scriverli mai in file, issue o commenti.
+- Il repository è pubblico: vedono codice e log, ma non la tua watchlist né le tue operazioni.
+
+### 9.4 Proteggi il telefono e il PC
+
+- Tieni attivo il blocco schermo del dispositivo.
+- In TradingRadar › Impostazioni › **Sicurezza di questo dispositivo** attiva il PIN (da 4 a 12 cifre) e scegli dopo quanto tempo richiederlo. Il PIN nasconde l'app; non cifra i dati, quindi non sostituisce il blocco schermo.
+- Il **link di collegamento** per un altro tuo dispositivo contiene chiave e codice personale: aprilo solo sul tuo dispositivo e non incollarlo in chat o email.
+
+### 9.5 Se qualcosa trapela
+
+| Cosa | Cosa fare |
+|---|---|
+| Codice personale visto da altri | Genera un nuovo codice, cambia il segreto ROOM_CODE e riscollega i dispositivi. Per portare i dati: SQL Editor › update ar_docs set room='NUOVO' where room='VECCHIO'; |
+| Token Telegram | BotFather › /revoke, poi aggiorna TG_TOKEN. |
+| Chiave Supabase | Settings › API Keys: rigenera e aggiorna app e segreti. |
+| Telefono perso | Blocca il dispositivo e cambia il codice personale come sopra. |
+Tutti i dettagli e i limiti onesti sono nel file `SECURITY.md`.
+
+### 9.6 Note legali e fiscali, in breve
+
+- **Non è consulenza finanziaria.** TradingRadar è uno strumento personale di studio: l'app lo ricorda con un avviso al primo avvio. Se mai ne darai l'accesso ad altri, i segnali presentati come raccomandazioni di investimento possono rientrare in attività regolate (consulenza in materia di investimenti): in quel caso serve un parere professionale prima.
+- **Dati e licenze.** I prezzi di Yahoo Finance via yfinance sono per uso personale e di ricerca: non rivendere i dati e non condividere l'indirizzo del sito. Lo scanner dichiara il tuo contatto alla SEC (`SEC_USER_AGENT`), come richiede.
+- **Tasse.** Con il regime amministrato (la tua banca) l'intermediario calcola e versa l'imposta; con il regime dichiarativo (ad esempio Satispay) la dichiarazione è tua. Plusvalenze e minusvalenze di ETF e azioni si compensano con regole particolari: chiedi a un commercialista o a un CAF.
+- **Dati personali.** Per uso solo tuo il GDPR non si applica; se un domani l'app tratta dati di altre persone, serviranno informativa e basi giuridiche.
+- **Segni di rischio.** Investi solo ciò che puoi permetterti di perdere e controlla costi e tasse reali sul tuo broker prima di operare.
+
+## 10. Se qualcosa non va
+
+I problemi più probabili, in ordine.
+
+### 10.1 Tabella dei problemi
+
+| Cosa vedi | Cosa fare |
+|---|---|
+| Ancora "Dati demo" | La scansione non è finita o è fallita: guarda la scheda Actions. Controlla anche che in Settings › Pages la Source sia "GitHub Actions" e di aprire l'indirizzo completo, con /tradingradar/ alla fine. |
+| Pagina 404 su github.io | Pages non è attivo: rifai il passo 1.8 e rilancia lo scanner. |
+| X rossa in Actions | Apri la riga › build › il passaggio con la X e mandami le ultime righe. Se è Yahoo che limita le richieste, rilancia dopo un'ora. |
+| "Cloud non raggiungibile" nell'app | URL o chiave sbagliati, oppure il testo SQL non è stato eseguito (rifai 2.3). Se il progetto Supabase è in pausa (dopo 7 giorni di inattività) apri la dashboard e premi Resume project. |
+| Nessun segnale "Insider" | Manca SEC_USER_AGENT oppure è presto: servono 2-4 scansioni per scaricare gli ultimi giorni. |
+| Telegram non scrive | Devi aver premuto Avvia nella chat con il bot, TG_CHAT deve essere il tuo id numerico e il primo giro non invia nulla. |
+| Dopo due mesi non si aggiorna più | GitHub spegne le attività programmate dopo 60 giorni senza attività nel repository. Il workflow principale fa da solo un piccolo commit al mese per evitarlo (vale anche per gli altri due); se capita lo stesso: Actions › il workflow › Enable workflow. |
+
+## 11. Fonti e repository
+
+Cosa c'è dietro e dove allargare ancora, sempre su piani gratuiti.
+
+### 11.1 Già in uso
+
+- **Yahoo Finance** tramite **yfinance** (github.com/ranaroussi/yfinance): prezzi, bilanci, date dei conti. Gratuito ma non ufficiale, quindi con ritardi e qualche buco.
+- **SEC EDGAR** (sec.gov): acquisti degli insider dai Form 4. Ufficiale, gratuito, massimo 10 richieste al secondo e nome ed email obbligatori.
+- **datasets/s-and-p-500-companies** (GitHub) e Wikipedia per le liste S&P 500, S&P 400 e Nasdaq-100.
+- **GitHub Pages + Actions** per ospitare e far girare tutto, **Supabase** per la memoria condivisa (piano gratuito: 500 MB, pausa dopo 7 giorni senza attività).
+
+### 11.2 Da aggiungere dopo, se vuoi allargare
+
+- **edgartools** (github.com/dgunning/edgartools): bilanci strutturati e dichiarazioni dei grandi fondi (13F) dalla SEC.
+- **Finnhub** (finnhub.io): piano gratuito con circa 60 chiamate al minuto, calendario dei conti e notizie.
+- **FinanceToolkit** (github.com/JerBouma/FinanceToolkit) e **OpenBB** (github.com/OpenBB-finance/OpenBB): molti indici di bilancio e fonti dati in un solo pacchetto.
+- **ClinicalTrials.gov** (API ufficiale gratuita): fasi e date degli studi clinici, utile per i catalizzatori nel biotech.
+- Altre API a limite basso: Alpha Vantage (circa 25 richieste al giorno), Financial Modeling Prep (circa 250 al giorno), Twelve Data (circa 800 al giorno, dati ritardati). I limiti dei piani gratuiti cambiano spesso: controlla prima di dipenderne.
+
+### 11.3 Una nota onesta
+
+Più segnali non significano più certezze. Il radar riduce il rumore e ti porta prima sui titoli giusti, ma non prevede il futuro e non è una consulenza finanziaria personalizzata. Il capitale che decidi di rischiare è tuo: lo stop-loss serve proprio a questo.

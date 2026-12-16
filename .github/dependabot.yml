@@ -1,0 +1,7 @@
+# Tiene aggiornate le azioni GitHub usate dai workflow (correzioni di sicurezza incluse): apre una proposta al mese.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
