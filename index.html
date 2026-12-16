@@ -241,8 +241,9 @@ body.locked>*:not(#lock){visibility:hidden}
   <div class="card">
     <div class="grid2">
       <div><label for="wTk">Ticker</label><input id="wTk" placeholder="NVDA" autocapitalize="characters" maxlength="12"></div>
-      <div><label for="wTg">Prezzo target (avviso)</label><input id="wTg" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="wTg">Prezzo di avviso</label><input id="wTg" type="number" inputmode="decimal" step="any"></div>
     </div>
+    <div style="margin-top:10px"><label for="wDir">Avvisami quando il prezzo</label><select id="wDir"><option value="up">sale fino a quel livello</option><option value="down">scende fino a quel livello</option></select></div>
     <div style="margin-top:10px"><label for="wNote">Nota</label><input id="wNote" placeholder="Perché la teniamo d'occhio" maxlength="140"></div>
     <button class="btn" style="margin-top:10px" id="wAdd">Aggiungi</button>
   </div>
@@ -737,9 +738,9 @@ function renderInsights(closed){const el=$('insights');if(!el)return;if(!closed.
   <p class="note" style="margin-top:8px">R = guadagno in multipli del rischio iniziale. ${few?'Con meno di 30 operazioni sono indizi, non conclusioni: una striscia di fortuna o sfortuna può bastare a ribaltare tutto.':'Con più di 30 operazioni il quadro comincia a essere significativo, ma restano pochi casi per gruppo.'}</p></details>`}
 function renderDiary(){
   const W=state.watch.slice().sort((a,b)=>(b.addedAt||'').localeCompare(a.addedAt||''));
-  $('watchList').innerHTML=W.length?W.map(w=>{const p=priceOf(w.t),hit=p!=null&&w.target>0&&p>=w.target;
-    return`<div class="card"><div class="row between"><div class="grow"><span class="tk">${esc(w.t)}</span> ${p!=null?`<span class="num note">${f2(p)}${quoteAge(w.t)?' · '+quoteAge(w.t):''}</span>`:(state.data&&state.data.source!=='demo'?'<span class="note">in attesa del prossimo scan</span>':'')} ${hit?'<span class="badge b-ENTRA">TARGET RAGGIUNTO</span>':''}</div><button class="btn red sm" data-wdel="${esc(w.t)}" aria-label="Rimuovi ${esc(w.t)}">Rimuovi</button></div>
-    ${w.target?`<div class="note num">Target ${f2(w.target)}</div>`:''}${w.note?`<div style="margin-top:4px">${esc(w.note)}</div>`:''}<div class="note" style="margin-top:4px">${w.addedAt?new Date(w.addedAt).toLocaleDateString('it-IT'):''}</div></div>`}).join(''):'<div class="empty">Watchlist vuota. Aggiungi titoli dal Radar o qui sopra.</div>';
+  $('watchList').innerHTML=W.length?W.map(w=>{const p=priceOf(w.t),dn=w.dir==='down',hit=p!=null&&w.target>0&&(dn?p<=w.target:p>=w.target);
+    return`<div class="card"><div class="row between"><div class="grow"><span class="tk">${esc(w.t)}</span> ${p!=null?`<span class="num note">${f2(p)}${quoteAge(w.t)?' · '+quoteAge(w.t):''}</span>`:(state.data&&state.data.source!=='demo'?'<span class="note">in attesa del prossimo scan</span>':'')} ${hit?'<span class="badge b-ENTRA">'+(dn?'LIVELLO RAGGIUNTO':'TARGET RAGGIUNTO')+'</span>':''}</div><button class="btn red sm" data-wdel="${esc(w.t)}" aria-label="Rimuovi ${esc(w.t)}">Rimuovi</button></div>
+    ${w.target?`<div class="note num">${dn?'Avviso se scende a ':'Target '}${f2(w.target)}</div>`:''}${w.note?`<div style="margin-top:4px">${esc(w.note)}</div>`:''}<div class="note" style="margin-top:4px">${w.addedAt?new Date(w.addedAt).toLocaleDateString('it-IT'):''}</div></div>`}).join(''):'<div class="empty">Watchlist vuota. Aggiungi titoli dal Radar o qui sopra.</div>';
   const J=state.journal.slice().sort((a,b)=>(b.openedAt||'').localeCompare(a.openedAt||'')),closed=J.filter(j=>j.status==='closed');
   if(closed.length){const pl=closed.map(j=>(j.exit-j.entry)*j.shares),tot=pl.reduce((a,b)=>a+b,0),wins=pl.filter(x=>x>0).length;
     $('stats').innerHTML=`<div class="card kv num"><span>Operazioni chiuse</span><span>${closed.length}</span><span>Win rate</span><span>${Math.round(wins/closed.length*100)}%</span><span>Risultato (valuta del titolo)</span><span class="${tot>=0?'good':'bad'}">${tot>=0?'+':'−'}${f2(Math.abs(tot))}</span></div>`}else $('stats').innerHTML='';
@@ -849,8 +850,8 @@ document.addEventListener('click',e=>{const sv=e.target.closest('#btpSave');if(s
 $('btpPre').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const [p,c,m]=b.dataset.p.split('|');$('bPrice').value=p;$('bCpn').value=c;$('bMat').value=m;[...$('btpPre').children].forEach(x=>x.classList.toggle('on',x===b));renderBtp()});
 $('cEntry').addEventListener('input',()=>{state.calcT='';state.calcIsin=''});   // cambi prezzo a mano: la scheda ordine non riporta più il ticker di prima
 $('wAdd').addEventListener('click',()=>{const t=$('wTk').value.trim().toUpperCase();if(!t){$('wTk').focus();return}
-  const w={t,note:$('wNote').value.trim(),target:+$('wTg').value||0,addedAt:new Date().toISOString()};
-  state.watch=state.watch.filter(x=>x.t!==t).concat(w);persist();dbSet('watch/'+safeId(t),w);['wTk','wNote','wTg'].forEach(i=>$(i).value='');renderDiary()});
+  const w={t,note:$('wNote').value.trim(),target:+$('wTg').value||0,dir:$('wDir').value==='down'?'down':'up',addedAt:new Date().toISOString()};
+  state.watch=state.watch.filter(x=>x.t!==t).concat(w);persist();dbSet('watch/'+safeId(t),w);['wTk','wNote','wTg'].forEach(i=>$(i).value='');$('wDir').value='up';renderDiary()});
 function detectSetup(t){const x=state.items.find(i=>i.t===t);if(!x)return'altro';const e=x.x||{};
   return x.sc.breakout?'breakout':x.sc.pullback?'pullback':(e.vcp||e.base)?'vcp':(e.rsLead||e.ins||(x.rs||0)>=85)?'rs':'altro'}
 function recentLoss(){const lim=Date.now()-864e5;return state.journal.some(j=>j.status==='closed'&&j.exit<j.entry&&j.closedAt&&new Date(j.closedAt).getTime()>lim)}

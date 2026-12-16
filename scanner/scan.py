@@ -639,8 +639,12 @@ def early(it):
     x, m = it.get("x", {}), it["m"]
     return it.get("rs", 0) >= 85 and (x.get("base") or x.get("rsLead") or x.get("vcp")) and m["price"] > m["sma200"] and m["price"] >= 0.95 * m["high52"]
 
+def watch_hit(price, tg, d):
+    """Target della watchlist: 'down' scatta quando il prezzo scende fino al livello, altrimenti quando ci sale."""
+    return tg > 0 and (price <= tg if d == "down" else price >= tg)
+
 def digest(items, prev_items, watch, market, prev_market):
-    prev = {i["t"]: i for i in prev_items}; targets = {str(w["t"]).upper(): float(w.get("target") or 0) for w in watch}
+    prev = {i["t"]: i for i in prev_items}; targets = {str(w["t"]).upper(): (float(w.get("target") or 0), "down" if w.get("dir") == "down" else "up") for w in watch}
     sec = {"entra": [], "early": [], "ins": [], "tgt": [], "etf": []}
     for it in items:
         m, old = it["m"], prev.get(it["t"]); t = it["t"]
@@ -656,8 +660,8 @@ def digest(items, prev_items, watch, market, prev_market):
         i = it.get("x", {}).get("ins"); oi = (old or {}).get("x", {}).get("ins")
         if i and not oi:
             sec["ins"].append(f"{t}: {i['n']} insider hanno comprato ${i['v']:,.0f} (ultimo {i['d']} gg fa{', ruolo di vertice' if i.get('top') else ''})")
-        tg = targets.get(t, 0)
-        if tg > 0 and m["price"] >= tg and (not old or not old.get("m") or old["m"]["price"] < tg): sec["tgt"].append(f"{t}: raggiunto il target {tg:.2f} (ora {m['price']:.2f})")
+        tg, wd = targets.get(t, (0, "up"))
+        if watch_hit(m["price"], tg, wd) and (not old or not old.get("m") or not watch_hit(old["m"]["price"], tg, wd)): sec["tgt"].append(f"{t}: {'sceso al' if wd == 'down' else 'raggiunto il'} livello {tg:.2f} (ora {m['price']:.2f})")
         if it["s"] == "ETF" and it.get("c"):
             dd = (m["price"]/max(it["c"][-252:]) - 1) * 100
             if dd <= -5 and (not old or not old.get("m") or (old["m"]["price"]/old["m"]["high52"] - 1) * 100 > -5): sec["etf"].append(f"{t}: {dd:.1f}% dai massimi, valuta di anticipare la Tranche 2")
@@ -709,8 +713,9 @@ def quick_alerts(quotes, watch, journal, state, today):
             msgs.append(f"TARGET raggiunto su {j['t']}{by}: prezzo {p:.2f}, target {tgt:.2f}. Valuta di incassare o di alzare lo stop.")
     for w in watch:
         t = str(w["t"]).upper(); tg = float(w.get("target") or 0); q = quotes.get(t)
-        if q and tg > 0 and q["p"] >= tg and once(f"w|{t}|{tg}"):
-            msgs.append(f"{t} in watchlist ha raggiunto il target {tg:.2f} (ora {q['p']:.2f}).")
+        wd = "down" if w.get("dir") == "down" else "up"
+        if q and watch_hit(q["p"], tg, wd) and once(f"w|{t}|{tg}|{wd}"):
+            msgs.append(f"{t} in watchlist è sceso al livello {tg:.2f} (ora {q['p']:.2f}): valuta la seconda tranche." if wd == "down" else f"{t} in watchlist ha raggiunto il target {tg:.2f} (ora {q['p']:.2f}).")
     limit = (datetime.fromisoformat(today) - timedelta(days=45)).date().isoformat()
     state["sent"] = {k: v for k, v in sent.items() if v >= limit}
     return msgs
