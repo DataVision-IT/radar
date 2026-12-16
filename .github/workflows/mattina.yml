@@ -1,0 +1,47 @@
+name: TradingRadar riepilogo del mattino
+
+# Riepilogo su Telegram alle 8:00 ora di Roma nei giorni feriali. GitHub usa l'ora UTC: si parte sia alle 6 che alle 7 UTC
+# (ora legale e solare) e lo script invia solo quando a Roma è davvero l'ora 8, una volta al giorno.
+on:
+  schedule:
+    - cron: "11 6,7 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      forza:
+        description: "Invia subito, senza aspettare le 8 (prova)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mattina
+  cancel-in-progress: false
+
+jobs:
+  mattina:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Scarica i dati pubblicati (regime, segnali, BTP)
+        run: |
+          mkdir -p data
+          URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          for f in market.json signals.json btp.json; do curl -fsSL "$URL/data/$f" -o "data/$f" || rm -f "data/$f"; done
+      - name: Riepilogo
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ROOM_CODE: ${{ secrets.ROOM_CODE }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          FORZA: ${{ github.event.inputs.forza }}
+        run: |
+          if [ "$FORZA" = "true" ]; then python scanner/scan.py --mattina --force; else python scanner/scan.py --mattina; fi

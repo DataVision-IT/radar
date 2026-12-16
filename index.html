@@ -41,6 +41,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .tk{font:700 15px var(--mono);letter-spacing:.02em}.nm{font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{font:700 10.5px var(--mono);padding:2px 7px;border-radius:3px;letter-spacing:.08em;border:1.5px solid currentColor;background:transparent!important}
 .b-ENTRA{background:color-mix(in srgb,var(--up) 20%,transparent);color:var(--up)}
+.trow{padding:9px 0;border-top:1px solid var(--bd)}.tsec .trow:first-of-type{border-top:0}
 .b-WATCH{background:color-mix(in srgb,var(--wn) 20%,transparent);color:var(--wn)}
 .b-EVITA{background:color-mix(in srgb,var(--dn) 18%,transparent);color:var(--dn)}
 .b-NEUTRO{background:var(--s2);color:var(--mu)}
@@ -135,6 +136,7 @@ body.locked>*:not(#lock){visibility:hidden}
 <section class="tab on" id="t-radar">
   <div class="banner" id="legalBar" hidden><b>Prima di usarla.</b> Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare. <button class="btn sm" data-ack style="margin-top:8px">Ho capito</button></div>
   <div class="banner" id="demoBanner"><b>Modalità demo.</b> Prezzi e fondamentali sono <b>simulati</b> per mostrarti come funziona il radar: non sono quotazioni reali e non indicano cosa comprare. I dati veri arrivano dallo scanner Python (vedi README).</div>
+  <div id="todayCard"></div>
   <div id="mktCard"></div>
   <div id="btCard"></div>
   <div id="evCard"></div>
@@ -184,6 +186,18 @@ body.locked>*:not(#lock){visibility:hidden}
       <div><label for="simRL">Perdita (R)</label><input id="simRL" type="number" inputmode="decimal" step="0.1" value="1"></div></div>
     <p class="note" style="margin-top:8px">Costi da verificare: su Intesa Sanpaolo, a Borsa Italiana, circa 6 € per ordine (0,24% con minimo 3,50 € più 2,50 €), quindi 12 € andata e ritorno; sui mercati esteri il minimo è 11 € per ordine.</p>
     <div id="simOut" style="margin-top:10px"></div>
+  </div>
+
+  <h3>Prova di stress</h3>
+  <div class="card" id="stressBox">
+    <p class="note" style="margin:0 0 8px">Quanto perderebbe il portafoglio se i mercati scendessero di colpo. Scrivi quanto hai (o vuoi avere) in ogni blocco: se non hai ancora toccato nulla, parto dal tuo piano. Sono stime semplificate, non previsioni.</p>
+    <div class="grid2"><div><label for="stAz">Azioni ed ETF azionari (€)</label><input id="stAz" type="number" inputmode="decimal" min="0"></div><div><label for="stBil">Fondo bilanciato 60/40 (€)</label><input id="stBil" type="number" inputmode="decimal" min="0"></div></div>
+    <div class="grid2" style="margin-top:10px"><div><label for="stBtp">BTP e obbligazioni (€)</label><input id="stBtp" type="number" inputmode="decimal" min="0"></div><div><label for="stLiq">Monetario e liquidità (€)</label><input id="stLiq" type="number" inputmode="decimal" min="0"></div></div>
+    <div class="grid2" style="margin-top:10px"><div><label for="stSing">Singole azioni (€)</label><input id="stSing" type="number" inputmode="decimal" min="0"></div><div></div></div>
+    <details style="margin-top:10px"><summary class="note" style="cursor:pointer">Ipotesi usate (puoi cambiarle)</summary>
+      <div class="grid3" style="margin-top:8px"><div><label for="stMult">Singole azioni: calo × </label><input id="stMult" type="number" inputmode="decimal" step="0.1" min="0.5" max="3"></div><div><label for="stDur">Durata BTP (anni)</label><input id="stDur" type="number" inputmode="decimal" step="0.1" min="0" max="30"></div><div><label for="stDurB">Durata obblig. del 60/40</label><input id="stDurB" type="number" inputmode="decimal" step="0.1" min="0" max="30"></div></div>
+      <p class="note" style="margin-top:8px">Il calo delle singole azioni è in genere più forte di quello dell'indice: qui lo moltiplico per questo numero. La durata finanziaria dice di quanto scende il prezzo di un'obbligazione se i tassi salgono di un punto (con durata 3, circa −3%).</p></details>
+    <div id="stressOut" style="margin-top:12px"></div>
   </div>
 
   <h3>Da verificare con il broker</h3>
@@ -418,6 +432,7 @@ const CHECKS=['Broker in regime amministrato scelto (es. Directa, Fineco) — le
 const state={data:null,items:[],market:null,q:'',sort:'score',shown:40,sector:'Tutti',
   plan:Object.assign({capital:1000,core:70,res:20,sat:10,t1:false,t2:false,checks:[false,false,false]},lsGet('ar_plan',{})),
   journal:lsGet('ar_journal',[]),watch:lsGet('ar_watch',[]),db:null};
+state.stress=stressClean(lsGet('ar_stress',null));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const safeId=s=>String(s).replace(/[^A-Za-z0-9]/g,'_');
 
@@ -502,7 +517,7 @@ async function loadData(){
   $('srcChip').className='chip '+(live&&!stale?'live':'demo');
   $('srcTxt').textContent=live?((stale?'Dati vecchi · ':'Live · ')+new Date(state.data.updated).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'Dati demo';
   $('demoBanner').style.display=live?'none':'block';
-  mergeExtras();renderMarket();renderRadar();renderLive();renderEvents();renderBtpDiary();applyLiveBtp();syncSetButtons();
+  mergeExtras();renderMarket();renderRadar();renderLive();renderEvents();renderToday();renderBtpDiary();applyLiveBtp();renderStress();syncSetButtons();
 }
 const kfmt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln':Math.round(v/1e3)+'k';
 const daysTo=iso=>Math.max(0,Math.ceil((new Date(iso+'T12:00:00')-Date.now())/864e5));
@@ -700,7 +715,34 @@ const closeSheet=()=>$('sheet').classList.remove('on');
 
 /* ============ PIANO ============ */
 function syncPlanInputs(){const p=state.plan;[['pCap','capital'],['pCore','core'],['pRes','res'],['pSat','sat']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=p[k]})}
+// ---- Prova di stress: perdita stimata in scenari di calo azionario e di rialzo dei tassi ----
+const STRESS_K=['az','bil','btp','liq','sing','mult','dur','durB'];
+function stressClean(o){if(!o||typeof o!=='object')return null;const out={},lim={az:1e9,bil:1e9,btp:1e9,liq:1e9,sing:1e9,mult:3,dur:30,durB:30};
+  for(const k in lim){const v=num(o[k]);if(v===v&&v>=0)out[k]=Math.min(v,lim[k])}   // campo non valido: si usa il valore di partenza
+  if(out.mult!=null)out.mult=Math.max(.5,out.mult);return out}
+function stressDefaults(){const p=state.plan,cap=Math.max(0,+p.capital||0),v=btpLive('IT0005716839');
+  return{az:Math.round(cap*(+p.core||0)/100),bil:0,btp:0,liq:Math.round(cap*(+p.res||0)/100),sing:Math.round(cap*(+p.sat||0)/100),mult:1.5,dur:v&&+v.md>0?Math.round(v.md*10)/10:3,durB:6}}
+function stressVals(){return state.stress?Object.assign(stressDefaults(),state.stress):stressDefaults()}
+// perdita per ogni scenario: E = variazione azionaria (negativa), R = rialzo dei tassi in punti (0.01 = 1 punto)
+function stressCalc(v,E,R){
+  const bondHit=D=>-D*R;                                   // prezzo obbligazioni: -durata × rialzo tassi
+  const l=v.az*E+v.bil*(0.6*E+0.4*bondHit(v.durB))+v.sing*Math.max(-1,E*v.mult)+v.btp*bondHit(v.dur);
+  const tot=v.az+v.bil+v.btp+v.liq+v.sing;return{tot,loss:Math.min(tot,Math.max(0,-l))}}
+const STRESS_SC=[['Azioni −10%',-.10,0],['Azioni −20%',-.20,0],['Azioni −30%',-.30,0],['Tassi +1 punto',0,.01],['Azioni −30% e tassi +1',-.30,.01]];
+function syncStressInputs(){if(!$('stAz'))return;const v=stressVals();[['stAz','az'],['stBil','bil'],['stBtp','btp'],['stLiq','liq'],['stSing','sing'],['stMult','mult'],['stDur','dur'],['stDurB','durB']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=v[k]})}
+function renderStress(){const el=$('stressOut');if(!el)return;syncStressInputs();const v=stressVals(),tot=v.az+v.bil+v.btp+v.liq+v.sing;
+  if(!(tot>0)){el.innerHTML='<p class="note">Inserisci almeno un importo.</p>';return}
+  const rows=STRESS_SC.map(([n,E,R])=>{const r=stressCalc(v,E,R),L=r.loss/r.tot,rec=L>0&&L<1?L/(1-L)*100:null;
+    return`<tr><td>${esc(n)}</td><td class="num bad">${r.loss>0?'−':''}${esc(eur(r.loss))}</td><td class="num">${r.loss>0?'−':''}${nfmt(L*100,1)}%</td><td class="num">${rec==null?'–':'+'+nfmt(rec,1)+'%'}</td></tr>`}).join('');
+  const bt=v.btp>0?'<p class="note" style="margin-top:8px">I BTP tenuti fino alla scadenza rimborsano 100 comunque: la perdita sul prezzo c\'è solo se vendi prima.</p>':'';
+  el.innerHTML=`<p class="note" style="margin:0 0 6px">Totale considerato: <b class="num">${esc(eur(tot))}</b></p>
+  <div style="overflow:auto"><table class="bt"><tr><th>Scenario</th><th>Perdita</th><th>Sul totale</th><th>Per rientrare</th></tr>${rows}</table></div>
+  ${bt}<p class="note" style="margin-top:8px">«Per rientrare» è il guadagno che serve dopo il calo per tornare al punto di partenza. Il 60/40 conta il 60% azionario e il 40% obbligazionario; monetario e liquidità sono considerati fermi. Nel 2022 azioni e obbligazioni sono scese insieme: è l'ultima riga.</p>`}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#stressBox'))return;
+  const o={};[['stAz','az'],['stBil','bil'],['stBtp','btp'],['stLiq','liq'],['stSing','sing'],['stMult','mult'],['stDur','dur'],['stDurB','durB']].forEach(([id,k])=>o[k]=$(id).value);
+  state.stress=stressClean(o);lsSet('ar_stress',state.stress);renderStress()});
 function renderPlan(){
+  try{renderStress()}catch(e){}
   const p=state.plan,cap=Math.max(0,+p.capital||0),sum=(+p.core||0)+(+p.res||0)+(+p.sat||0);
   $('planWarn').textContent=sum===100?'':`Le percentuali sommano ${sum}%: devono fare 100%.`;
   const parts=[['Core ETF azionario globale',p.core,'var(--ac)','SWDA.MI (MSCI World) oppure CSSPX.MI (S&P 500), ad accumulazione'],['Riserva remunerata',p.res,'var(--wn)','ETF monetario europeo (es. XEON.MI): le "munizioni" in attesa'],['Satellite growth',p.sat,'var(--up)','1-2 titoli dal Radar, solo con segnale pulito e stop-loss']];
@@ -852,6 +894,42 @@ function renderSim(){const el=$('simOut');if(!el)return;const p=state.plan,b=sta
   <p class="note" style="margin-top:10px">Non è una previsione. Rimescola a caso risultati passati: ${manual?'qui valgono solo le ipotesi che hai scritto tu.':'il backtest non include fallimenti, costi reali e tasse, quindi tende a essere ottimistico.'} Serve a vedere quanto può oscillare il Satellite e se il piano regge una serie di perdite.</p></div>`}
 
 /* ============ DIARIO ============ */
+// ---- Oggi in un colpo d'occhio: tutto ciò che richiede attenzione, in una scheda sola in cima al Radar ----
+function renderToday(){const el=$('todayCard');if(!el)return;
+  const sg=v=>v>0?'+':v<0?'−':'',pc=(a,b)=>b>0&&a!=null?(a/b-1)*100:null,P=v=>v==null?'–':sg(v)+nfmt(Math.abs(v),1)+'%';
+  const open=t=>state.items&&state.items.some(i=>i.t===t)?' data-today-t="'+esc(t)+'" style="cursor:pointer"':'';
+  const row=(badge,cls,main,sub,t)=>`<div class="trow"${t?open(t):''}><div class="row between"><span class="tk" style="font-size:14px;${t?'word-break:break-all':''}">${main}</span><span class="badge ${cls}">${esc(badge)}</span></div>${sub?`<div class="note num" style="margin-top:2px">${sub}</div>`:''}</div>`;
+  const sec=(title,rows)=>rows.length?`<div class="tsec"><div class="note" style="font-weight:700;margin:12px 0 2px">${esc(title)}</div>${rows.join('')}</div>`:'';
+  // eventi nei prossimi 3 giorni
+  const t0=new Date();t0.setHours(12,0,0,0);
+  const evs=(Array.isArray(state.events)?state.events:[]).map(e=>({e,n:Math.round((Date.parse(e.d+'T12:00:00')-t0.getTime())/864e5)})).filter(x=>x.n>=0&&x.n<=3).slice(0,3);
+  const evRows=evs.map(({e,n})=>row(n===0?'OGGI':n===1?'DOMANI':'tra '+n+' gg',n<=1?'b-EVITA':'b-WATCH',esc(e.t),esc(e.n||'')));
+  // posizioni aperte
+  let urgent=0;
+  const jRows=(state.journal||[]).filter(j=>j&&j.status==='open').slice(0,8).map(j=>{
+    const p=priceOf(j.t),en=+j.entry,st=+j.stop,tg=+j.target,ex=state.extras&&state.extras.exits&&state.extras.exits[j.id],rs=ex&&Array.isArray(ex.reasons)?ex.reasons.filter(r=>r&&(r.lv==='alta'||r.lv==='media')):[];
+    let b='in linea',c='b-NEUTRO';
+    if(p!=null&&st>0&&p<=st){b='STOP';c='b-EVITA';urgent++}else if(p!=null&&tg>0&&p>=tg){b='TARGET';c='b-ENTRA';urgent++}else if(rs.length){b='verifica';c=rs.some(r=>r.lv==='alta')?'b-EVITA':'b-WATCH';urgent++}
+    const parts=[p==null?'prezzo non disponibile':f2(p)+' ('+P(pc(p,en))+' dall\'ingresso)'];
+    if(p!=null&&st>0)parts.push('stop a '+P(pc(st,p)));if(p!=null&&tg>0)parts.push('target a '+P(pc(tg,p)));
+    const why=rs.length?'<br>'+esc(String(rs[0].t||'').replace(/^./,x=>x.toUpperCase()))+'.':'';
+    return row(b,c,esc(j.t),parts.map(esc).join(' · ')+why,j.t)});
+  // watchlist: livello scattato o vicino (entro 3%)
+  const wl=[];(state.watch||[]).forEach(w=>{const p=priceOf(w.t),tg=+w.target;if(p==null||!(tg>0))return;const dn=w.dir==='down',hit=dn?p<=tg:p>=tg,d=pc(tg,p),near=!hit&&Math.abs(d)<=3;
+    if(hit){urgent++;wl.push([0,row('SCATTATO','b-ENTRA',esc(w.t),esc(f2(p)+' · livello '+f2(tg)+(dn?' (scende a)':' (sale a)')),w.t)])}
+    else if(near)wl.push([1,row('vicino','b-WATCH',esc(w.t),esc(f2(p)+' · livello '+f2(tg)+' ('+P(d)+')'),w.t)])});
+  const wRows=wl.sort((a,b)=>a[0]-b[0]).slice(0,6).map(x=>x[1]);
+  // nuovi segnali ENTRA dell'ultima giornata registrata (non più vecchia di 4 giorni)
+  let sRows=[];const g=state.sig;
+  if(g&&Array.isArray(g.log)&&g.log.length){const D=g.log.reduce((m,e)=>e&&e.d>m?e.d:m,'');if(D&&(Date.now()-Date.parse(D+'T12:00:00'))/864e5<=4){
+    const nm=t=>{const x=state.items.find(i=>i.t===t);return x&&x.n?x.n:''};
+    sRows=g.log.filter(e=>e&&e.d===D).sort((a,b)=>(+b.sc||0)-(+a.sc||0)).slice(0,5).map(e=>row('ENTRA','b-ENTRA',esc(e.t)+(nm(e.t)?' <span class="note">'+esc(String(nm(e.t)).slice(0,28))+'</span>':''),'punteggio '+esc(e.sc)+' · segnale del '+esc(String(e.d).slice(5).split('-').reverse().join('/')),e.t))}}
+  const body=sec('Eventi vicini',evRows)+sec('Le tue posizioni',jRows)+sec('Watchlist',wRows)+sec('Nuovi segnali',sRows);
+  const rg=state.market&&state.market.regime?`<span class="badge b-NEUTRO">${esc(state.market.regime)}</span>`:'';
+  const dt=new Date().toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
+  el.innerHTML=`<div class="card" id="todayBox"><div class="row between"><b>Oggi <span class="note">${esc(dt)}</span></b>${rg}</div>
+  ${body||'<p class="note" style="margin:10px 0 0">Niente di urgente: nessun evento vicino, nessuna posizione da guardare, nessun livello scattato.</p>'}
+  ${urgent?`<p class="note" style="margin:10px 0 0;color:var(--wn)">${urgent} ${urgent===1?'cosa richiede':'cose richiedono'} attenzione. Sono segnali per rivalutare, la decisione resta tua.</p>`:''}</div>`}
 function priceOf(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t],x=state.items.find(i=>i.t===t);
   if(q&&q.p>0&&Date.now()-new Date(q.at||0).getTime()<4*864e5)return q.p
   return x?x.m.price:null}
@@ -872,7 +950,7 @@ function renderInsights(closed){const el=$('insights');if(!el)return;if(!closed.
   ${notes.length?'<div style="margin:8px 0">'+notes.map(n=>`<p style="margin:6px 0;font-size:14px">${n}</p>`).join('')+'</div>':'<p class="note" style="margin:8px 0">Servono almeno 3 operazioni per gruppo per dire qualcosa.</p>'}
   <div style="overflow:auto">${tbl(by,'Setup')}</div><div style="overflow:auto;margin-top:8px">${tbl(reg,'Mercato')}</div>
   <p class="note" style="margin-top:8px">R = guadagno in multipli del rischio iniziale. ${few?'Con meno di 30 operazioni sono indizi, non conclusioni: una striscia di fortuna o sfortuna può bastare a ribaltare tutto.':'Con più di 30 operazioni il quadro comincia a essere significativo, ma restano pochi casi per gruppo.'}</p></details>`}
-function renderDiary(){syncSetButtons();
+function renderDiary(){syncSetButtons();try{renderToday()}catch(e){}
   const W=state.watch.slice().sort((a,b)=>(b.addedAt||'').localeCompare(a.addedAt||''));
   $('watchList').innerHTML=W.length?W.map(w=>{const p=priceOf(w.t),dn=w.dir==='down',hit=p!=null&&w.target>0&&(dn?p<=w.target:p>=w.target);
     return`<div class="card"><div class="row between"><div class="grow"><span class="tk">${esc(w.t)}</span> ${p!=null?`<span class="num note">${f2(p)}${quoteAge(w.t)?' · '+quoteAge(w.t):''}</span>`:(state.data&&state.data.source!=='demo'?'<span class="note">in attesa del prossimo scan</span>':'')} ${hit?'<span class="badge b-ENTRA">'+(dn?'LIVELLO RAGGIUNTO':'TARGET RAGGIUNTO')+'</span>':''}</div><button class="btn red sm" data-wdel="${esc(w.t)}" aria-label="Rimuovi ${esc(w.t)}">Rimuovi</button></div>
@@ -953,6 +1031,7 @@ document.addEventListener('click',e=>{
   if(g('#moreBtn')){state.shown+=40;return renderRadar()}
   if(g('[data-close]')||e.target===$('sheet'))return closeSheet();
   if(el=g('.item[data-t]'))return openSheet(el.dataset.t);
+  if(el=g('[data-today-t]'))return openSheet(el.dataset.todayT);
   if(el=g('[data-calc]')){const x=state.items.find(i=>i.t===el.dataset.calc),m=x.m,r=2*m.atr;
     $('cEntry').value=m.price.toFixed(2);$('cStop').value=(m.price-r).toFixed(2);$('cTarget').value=(m.price+2*r).toFixed(2);$('cFx').value=x.t.endsWith('.MI')?1:$('cFx').value;state.calcT=x.t;state.calcIsin=ISIN_RE.test(x.isin||'')?x.isin:'';closeSheet();renderCalc();return goTab('calc')}
   if(el=g('[data-copy]')){const b=el,txt=b.dataset.copy,old=b.textContent;const done=()=>{b.textContent='Copiato';setTimeout(()=>b.textContent=old,1500)};

@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import insider as ins
 import btp as btpmod
+import mattina as mattinamod
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
@@ -954,5 +955,52 @@ def main():
     if msg and prev_doc: telegram("TradingRadar\n\n" + msg)
     print(f"OK: {len(items)} titoli in output, {len(rows)} analizzati su {len(uni)}; insider: {len(insiders)}")
 
+def mattina_main():
+    """Riepilogo delle 8 (ora di Roma) su Telegram, uno per stanza. Il workflow parte sia alle 6 che alle 7 UTC per seguire l'ora legale:
+    qui si controlla l'ora vera di Roma e si invia una sola volta al giorno. Con --force si salta il controllo (prove a mano)."""
+    from zoneinfo import ZoneInfo
+    force = "--force" in sys.argv
+    now = datetime.now(ZoneInfo("Europe/Rome")); today = now.date()
+    if not force and now.hour != 8:
+        print(f"Riepilogo del mattino: a Roma sono le {now:%H:%M}, si invia alle 8. Niente da fare."); return
+    if not cloud_ready() or not rooms():
+        print("Riepilogo del mattino: mancano SUPABASE_URL, SUPABASE_KEY o ROOM_CODE, niente da fare."); return
+    market = load_json(OUT) or {}; sig = load_json(SIG) or {}; btp = (load_json(BTPF) or {}).get("items") or {}
+    regime = (market.get("market") or {}).get("regime") if isinstance(market.get("market"), dict) else None
+    log = [e for e in sig.get("log", []) if isinstance(e, dict) and e.get("t") and e.get("d")]
+    new_sigs = []
+    if log:
+        D = max(e["d"] for e in log)
+        try: fresh = (today - datetime.fromisoformat(str(D)[:10]).date()).days <= 4
+        except ValueError: fresh = False
+        if fresh: new_sigs = sorted(((str(e["t"]), e.get("sc", 0)) for e in log if e["d"] == D), key=lambda x: -(x[1] if isinstance(x[1], (int, float)) else 0))
+    events = load_events(); sent_n = 0; orig = os.environ.get("ROOM_CODE", "")
+    try:
+        for room in rooms():
+            os.environ["ROOM_CODE"] = room
+            state = cloud_get("alerts", "state") or {}; key = f"mattina|{today.isoformat()}"
+            if key in state.get("sent", {}) and not force:
+                print("Riepilogo del mattino: già inviato oggi per questa stanza."); continue
+            q = cloud_get("quotes", "latest") or {}; ex = (cloud_get("extras", "latest") or {}).get("exits") or {}
+            plan = cloud_get("settings", "plan") or {}
+            btp_lines = []
+            for b in (plan.get("btp") or []):
+                if not isinstance(b, dict): continue
+                m = re.search(r"\bIT\d{10}\b", (str(b.get("isin") or "") + " " + str(b.get("name") or "")).upper()); v = btp.get(m.group(0)) if m else None
+                if v and v.get("p"):
+                    when = str(v.get("d") or "")[:10]; when = f"{when[8:10]}/{when[5:7]}" if len(when) == 10 else "?"
+                    y = f", rendimento lordo {mattinamod.n(float(v['y']))}%" if isinstance(v.get("y"), (int, float)) else ""
+                    btp_lines.append(f"{mattinamod.clip(b.get('name') or m.group(0), 34)}: {mattinamod.n(float(v['p']))}{y} (dato del {when})")
+            at = ""
+            try:
+                u = datetime.fromisoformat(str(q.get("updated"))).astimezone(ZoneInfo("Europe/Rome")); at = f"ultimo controllo il {u:%d/%m} alle {u:%H:%M}"
+            except (ValueError, TypeError): pass
+            text = mattinamod.build(today, regime, events, new_sigs, load_journal(), load_watch_one(), q.get("q") or {}, ex, btp_lines, at)
+            telegram(text); sent_n += 1
+            state.setdefault("sent", {})[key] = today.isoformat(); cloud_put("alerts", "state", state)
+    finally:
+        os.environ["ROOM_CODE"] = orig
+    print(f"OK riepilogo del mattino: {sent_n} messaggi")
+
 if __name__ == "__main__":
-    quick_main() if "--quick" in sys.argv else main()
+    mattina_main() if "--mattina" in sys.argv else quick_main() if "--quick" in sys.argv else main()

@@ -396,6 +396,12 @@ Una routine semplice, che tiene insieme tutto.
 - Tocca **Segnali** e cerca **ENTRA**. Apri la scheda, guarda se compare **Conti tra X giorni** (meglio aspettare dopo il bilancio), leggi le notizie su un sito serio e poi **Calcola la posizione**.
 - Prima di dare l'ordine al broker, nel **Diario** scrivi tesi e stop-loss e premi **Registra operazione**: niente stop scritto, niente ingresso. Dopo una perdita chiusa l'app ti ricorda di aspettare 24 ore.
 
+### 7.1 bis Oggi, riepilogo delle 8 e prova di stress
+
+- **Oggi**: la scheda in cima al Radar mette insieme quello che chiede attenzione: eventi dei prossimi 3 giorni, le tue posizioni aperte (stop o target raggiunti, segnali di uscita), i livelli della watchlist scattati o vicini (entro il 3%) e gli ultimi segnali ENTRA. Tocca una riga per aprire la scheda del titolo. Se non c'è nulla, lo dice.
+- **Riepilogo delle 8 su Telegram**: nei giorni feriali, alle 8:00 ora di Roma, arriva un messaggio con le stesse cose. Il workflow «TradingRadar riepilogo del mattino» parte alle 6 e alle 7 UTC per seguire l'ora legale e invia una sola volta al giorno. Per provarlo subito: Actions, riepilogo del mattino, Run workflow, spunta «Invia subito».
+- **Prova di stress** (scheda Piano): scrivi quanto hai in azioni/ETF, fondo bilanciato, BTP, monetario e singole azioni. L'app stima la perdita con azioni −10/−20/−30%, tassi +1 punto e i due insieme (come nel 2022), e il guadagno necessario per rientrare. Le ipotesi (calo delle singole azioni ×1,5, durata dei BTP e dell'area obbligazionaria del 60/40) si cambiano sotto «Ipotesi usate». Sono stime semplificate, non previsioni. I numeri restano sul tuo dispositivo.
+
 ### 7.2 Il diario che impara
 
 Ogni operazione registra il setup e il regime di mercato del giorno. Quando ne hai chiuse alcune, nel Diario compare la scheda **Cosa insegnano i tuoi trade**: R medio e percentuale di vinti per setup e per mercato, uscite sotto lo stop e confronto tra le operazioni aperte subito dopo una perdita e le altre. Con meno di 30 operazioni sono indizi, non conclusioni.
