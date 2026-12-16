@@ -21,6 +21,10 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
 INS = ROOT / "data" / "insider.json"
 BTPF = ROOT / "data" / "btp.json"
+# Titoli che l'app deve sempre avere nei dati (i pulsanti "set" del Diario li cercano): ETF di confronto e azioni di Milano a costi bassi
+PIN_NAMES = {"DIA.MI": "Diasorin", "RACE.MI": "Ferrari", "LDO.MI": "Leonardo", "ISP.MI": "Intesa Sanpaolo", "UCG.MI": "UniCredit",
+             "ENEL.MI": "Enel", "ENI.MI": "Eni"}
+PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VWCE.MI"}
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
 FUND_MAX_AGE = timedelta(hours=20)
@@ -553,7 +557,7 @@ def analyse(series, uni, prev, watch, insiders, args):
 def pack(rows, watch_t):
     """Abbina serie complete solo ai titoli più interessanti: tiene il file leggero."""
     ranked = sorted(rows.values(), key=lambda r: -r["sc"]["total"])
-    full = {r["t"] for r in ranked[:80]} | {r["t"] for r in rows.values() if r["s"] == "ETF" or r["t"] in watch_t}
+    full = {r["t"] for r in ranked[:80]} | {r["t"] for r in rows.values() if r["s"] == "ETF" or r["t"] in watch_t or r["t"] in PINNED}
     keep = [r for r in ranked if r["t"] in full or (r["m"]["price"] > r["m"]["sma200"] and r.get("rs", 0) >= 60) or r["x"]]
     keep = keep[:420] + [r for r in keep[420:] if r["t"] in full]   # oltre 420 solo le serie complete (nessun doppione)
     out = []
@@ -561,7 +565,7 @@ def pack(rows, watch_t):
     last_dates = Counter(r["ser"]["d"][-1] for r in rows.values() if not r["t"].endswith("-USD") and r["ser"].get("d"))
     ref = last_dates.most_common(1)[0][0] if last_dates else None
     for r in keep:
-        it = {"t": r["t"], "n": r["n"], "s": r["s"], "fund": r["fund"], "m": {k: round(v, 4) for k, v in r["m"].items()}}
+        it = {"t": r["t"], "n": PIN_NAMES.get(r["t"], r["n"]), "s": r["s"], "fund": r["fund"], "m": {k: round(v, 4) for k, v in r["m"].items()}}
         if r.get("fundAt"): it["fundAt"] = r["fundAt"]
         if "rs" in r: it["rs"] = r["rs"]
         if r["x"]: it["x"] = r["x"]
@@ -581,6 +585,8 @@ def pack(rows, watch_t):
             except (ValueError, TypeError, KeyError): pass
         else: it["spark"] = s["c"][-60:]
         out.append(it)
+    miss = sorted(PINNED - {i['t'] for i in out})
+    print(f"[pin] titoli fissati: {len(PINNED) - len(miss)} su {len(PINNED)}" + (f", assenti: {', '.join(miss)}" if miss else ""), file=sys.stderr)
     return out
 
 # ---------- prova dal vivo dei segnali (senza soldi veri) ----------

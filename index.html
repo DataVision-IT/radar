@@ -499,7 +499,7 @@ async function loadData(){
   $('srcChip').className='chip '+(live&&!stale?'live':'demo');
   $('srcTxt').textContent=live?((stale?'Dati vecchi · ':'Live · ')+new Date(state.data.updated).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'Dati demo';
   $('demoBanner').style.display=live?'none':'block';
-  mergeExtras();renderMarket();renderRadar();renderLive();renderEvents();renderBtpDiary();applyLiveBtp();
+  mergeExtras();renderMarket();renderRadar();renderLive();renderEvents();renderBtpDiary();applyLiveBtp();syncSetButtons();
 }
 const kfmt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln':Math.round(v/1e3)+'k';
 const daysTo=iso=>Math.max(0,Math.ceil((new Date(iso+'T12:00:00')-Date.now())/864e5));
@@ -749,6 +749,13 @@ function addBtp(o){const L=btpList();if(L.length>=50)return false;L.push(o);stat
 function paperList(){return Array.isArray(state.plan.paper)?state.plan.paper.filter(p=>p&&typeof p==='object'&&p.id&&p.t&&+p.price>0&&+p.amt>0):[]}
 function paperItem(t){return state.items.find(i=>i.t===String(t).toUpperCase())}
 function cutName(s){s=String(s||'');if(s.length<=34)return s;s=s.slice(0,34);const i=s.lastIndexOf(' ');return(i>10?s.slice(0,i):s).replace(/[\s(\-,]+$/,'')}
+/* I pulsanti dei set spariscono quando tutto è già stato aggiunto; ricompaiono se ne togli uno */
+function syncSetButtons(){const has=t=>state.items.some(i=>i.t===t);
+  const need1=COMPARE_SET.some(t=>has(t)&&(!paperList().some(p=>p.t===t)||!state.watch.some(w=>w.t===t))),
+        need2=MILAN_SET.some(t=>has(t)&&!state.watch.some(w=>w.t===t));
+  const a=$('pSet'),am=$('pSetMsg'),b=$('wMilan'),bm=$('wMilanMsg');
+  if(a){a.style.display=need1?'':'none';if(!need1&&!am.dataset.keep)am.style.display='none';else am.style.display=''}
+  if(b){b.style.display=need2?'':'none';if(!need2&&!bm.dataset.keep)bm.style.display='none';else bm.style.display=''}}
 /* Titoli di Milano da seguire per operazioni brevi: sono quelli con i costi più bassi (borsa italiana) */
 const MILAN_SET=['DIA.MI','RACE.MI','LDO.MI','ISP.MI','UCG.MI','ENEL.MI','ENI.MI'];
 function addMilanSet(){const r={w:[],skip:[],miss:[]};
@@ -766,7 +773,7 @@ function addCompareSet(){const inP=new Set(paperList().map(p=>p.t)),r={p:[],w:[]
 function addPaper(t,amt,px){const it=paperItem(t);if(!it)return 'Titolo non trovato nell\'app: controlla il ticker (es. VNGA60.MI).';const cur=it.m&&+it.m.price;const price=+px>0?+px:cur;
   if(!(price>0))return 'Prezzo non disponibile.';if(!(+amt>0&&+amt<1e7))return 'Importo non valido.';const L=paperList();if(L.length>=40)return 'Massimo 40 posizioni di prova.';
   L.push({id:uid(),t:it.t,price,amt:+amt,date:new Date().toISOString().slice(0,10)});state.plan.paper=L;savePlan();renderPaper();return ''}
-function renderPaper(){const el=$('paperList');if(!el)return;const L=paperList().sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(!L.length){el.innerHTML='';return}
+function renderPaper(){syncSetButtons();const el=$('paperList');if(!el)return;const L=paperList().sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(!L.length){el.innerHTML='';return}
   const spy=paperItem('SPY'),sd=spy&&spy.c?seriesDates(spy):null;let inv=0,val=0;
   const cards=L.map(p=>{const it=paperItem(p.t),cur=it&&it.m?+it.m.price:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
     let vs='';if(sd&&ret!=null){let k=-1;const t0=Date.parse(p.date+'T23:00:00Z');for(let i=0;i<sd.length;i++){if(sd[i]<=t0)k=i;else break}if(k>=0&&k<spy.c.length-1){const sr=(spy.c[spy.c.length-1]/spy.c[k]-1)*100;vs=`<span>Vs S&amp;P 500</span><span class="${ret-sr>=0?'good':'bad'}">${npc(ret-sr)}</span>`}}
@@ -860,7 +867,7 @@ function renderInsights(closed){const el=$('insights');if(!el)return;if(!closed.
   ${notes.length?'<div style="margin:8px 0">'+notes.map(n=>`<p style="margin:6px 0;font-size:14px">${n}</p>`).join('')+'</div>':'<p class="note" style="margin:8px 0">Servono almeno 3 operazioni per gruppo per dire qualcosa.</p>'}
   <div style="overflow:auto">${tbl(by,'Setup')}</div><div style="overflow:auto;margin-top:8px">${tbl(reg,'Mercato')}</div>
   <p class="note" style="margin-top:8px">R = guadagno in multipli del rischio iniziale. ${few?'Con meno di 30 operazioni sono indizi, non conclusioni: una striscia di fortuna o sfortuna può bastare a ribaltare tutto.':'Con più di 30 operazioni il quadro comincia a essere significativo, ma restano pochi casi per gruppo.'}</p></details>`}
-function renderDiary(){
+function renderDiary(){syncSetButtons();
   const W=state.watch.slice().sort((a,b)=>(b.addedAt||'').localeCompare(a.addedAt||''));
   $('watchList').innerHTML=W.length?W.map(w=>{const p=priceOf(w.t),dn=w.dir==='down',hit=p!=null&&w.target>0&&(dn?p<=w.target:p>=w.target);
     return`<div class="card"><div class="row between"><div class="grow"><span class="tk">${esc(w.t)}</span> ${p!=null?`<span class="num note">${f2(p)}${quoteAge(w.t)?' · '+quoteAge(w.t):''}</span>`:(state.data&&state.data.source!=='demo'?'<span class="note">in attesa del prossimo scan</span>':'')} ${hit?'<span class="badge b-ENTRA">'+(dn?'LIVELLO RAGGIUNTO':'TARGET RAGGIUNTO')+'</span>':''}</div><button class="btn red sm" data-wdel="${esc(w.t)}" aria-label="Rimuovi ${esc(w.t)}">Rimuovi</button></div>
@@ -966,10 +973,10 @@ function btpFromForm(g){const o={id:uid(),name:String(g.name||'').trim().slice(0
   if(!btpMath(o.price,o.cpn,o.mat,o.nom,o.fee,new Date(o.date+'T12:00:00')))return null;if(!o.name)o.name='BTP '+nfmt(o.cpn)+'% '+o.mat.split('-').reverse().join('/');return o}
 $('wMilan').addEventListener('click',()=>{const r=addMilanSet(),m=$('wMilanMsg'),bits=[];
   if(r.w.length)bits.push('Aggiunti: '+r.w.join(', '));if(r.skip.length)bits.push('Già presenti: '+r.skip.join(', '));if(r.miss.length)bits.push('Non trovati nell\'app: '+r.miss.join(', '));
-  m.className='note'+(r.miss.length&&!r.w.length&&!r.skip.length?' bad':'');m.textContent=bits.join(' · ')||'Era già tutto presente.'});
+  m.dataset.keep='1';m.style.display='';m.className='note'+(r.miss.length&&!r.w.length&&!r.skip.length?' bad':'');m.textContent=bits.join(' · ')||'Era già tutto presente.'});
 $('pSet').addEventListener('click',()=>{const r=addCompareSet(),m=$('pSetMsg');const bits=[];
   if(r.p.length)bits.push('Nella prova: '+r.p.join(', '));if(r.w.length)bits.push('In watchlist: '+r.w.join(', '));if(r.skip.length)bits.push('Già nella prova: '+r.skip.join(', '));if(r.miss.length)bits.push('Non trovati nell\'app: '+r.miss.join(', '));
-  m.className='note'+(r.miss.length&&!r.p.length&&!r.w.length?' bad':'');m.textContent=bits.join(' · ')||'Era già tutto presente.'});
+  m.dataset.keep='1';m.style.display='';m.className='note'+(r.miss.length&&!r.p.length&&!r.w.length?' bad':'');m.textContent=bits.join(' · ')||'Era già tutto presente.'});
 $('pAdd').addEventListener('click',()=>{const m=addPaper($('pTk').value.trim(),$('pAmt').value,$('pPx').value);$('pMsg').className='note'+(m?' bad':'');$('pMsg').textContent=m||'Aggiunto.';if(!m){$('pTk').value='';$('pPx').value=''}});
 $('tAdd').addEventListener('click',()=>{const m=$('tMsg'),o=btpFromForm({name:$('tName').value,price:$('tPrice').value,cpn:$('tCpn').value,mat:$('tMat').value,nom:$('tNom').value,fee:$('tFee').value,date:$('tDate').value});
   if(!o){m.className='note bad';m.textContent='Controlla i dati: prezzo, cedola, scadenza futura e nominale sono obbligatori.';return}
