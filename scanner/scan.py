@@ -15,10 +15,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import insider as ins
+import btp as btpmod
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
 INS = ROOT / "data" / "insider.json"
+BTPF = ROOT / "data" / "btp.json"
+BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
 FUND_MAX_AGE = timedelta(hours=20)
 UA_WEB = "Mozilla/5.0 (TradingRadar)"
@@ -827,6 +830,28 @@ def quick_main():
     if msgs_all: telegram("TradingRadar\n\n" + "\n\n".join(msgs_all))
     print(f"OK rapido: {len(quotes)}/{len(tickers)} prezzi, {len(msgs_all)} avvisi, {len(rooms())} stanze")
 
+def btp_isins():
+    """ISIN dei BTP: quello di esempio più quelli scritti nel Diario (campo ISIN o nome) di ogni stanza."""
+    out = list(BTP_DEFAULT)
+    try:
+        for plan in each_room(lambda: cloud_get("settings", "plan")):
+            for b in ((plan or {}).get("btp") or []):
+                if not isinstance(b, dict): continue
+                for k in ("isin", "name"):
+                    m = re.search(r"\bIT\d{10}\b", str(b.get(k) or "").upper())
+                    if m: out.append(m.group(0)); break
+    except Exception as e:
+        print(f"[btp] ISIN dal diario non letti: {e}", file=sys.stderr)
+    return out
+
+def btp_update():
+    """Aggiorna data/btp.json. Mai bloccante: se qualcosa va storto la scansione prosegue."""
+    try:
+        BTPF.parent.mkdir(parents=True, exist_ok=True)
+        BTPF.write_text(json.dumps(btpmod.update(load_json(BTPF) or {}, btp_isins()), separators=(",", ":")))
+    except Exception as e:
+        print(f"[btp] non aggiornato: {e}", file=sys.stderr)
+
 def main():
     prev_doc = load_json(OUT) or {}
     prev = {i["t"]: i for i in prev_doc.get("items", [])}
@@ -889,6 +914,7 @@ def main():
         os.environ["ROOM_CODE"] = orig
     if exit_msgs: telegram("TradingRadar: verifica uscite\n\n" + "\n\n".join(exit_msgs))
     OUT.parent.mkdir(exist_ok=True)
+    btp_update()
     try: (OUT.parent / "events.json").write_text((Path(__file__).parent / "events.json").read_text(encoding="utf-8"), encoding="utf-8")
     except OSError as ex: print(f"[eventi] calendario non copiato: {ex}", file=sys.stderr)
     OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
