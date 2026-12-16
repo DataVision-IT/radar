@@ -19,6 +19,4 @@ jobs:
           t=re.sub(r'(?s)<[^>]+>','\n',t);t=html.unescape(t)
           L=[x.strip() for x in t.split('\n') if x.strip()]
           print('righe di testo:',len(L))
-          for i,x in enumerate(L):
-              if re.search(r'(?i)ultimo prezzo|prezzo ufficiale|rendimento|data ed ora|ultimo contratto|duration|titolo|isin|prezzo di riferimento',x): print(i,repr(x[:90]),'->',[y[:40] for y in L[i+1:i+3]])
-          P
+          for i,x in enumerate(L[26:100],26): print(i,repr(x[:70]))
