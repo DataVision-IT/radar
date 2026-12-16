@@ -93,6 +93,9 @@ ETFS += [("TLT","Treasury USA 20+ anni"),("IEF","Treasury USA 7-10 anni"),("SHY"
          ("VNQ","Immobiliare USA (REIT)"),("IWDP.MI","iShares Developed Markets Property Yield")]
 # gamma Vanguard quotata a Milano (ISIN e codici dalla gamma ufficiale Vanguard per Borsa Italiana)
 ETFS += [("VWRL.MI","Vanguard FTSE All-World (dist)"),("VUAA.MI","Vanguard S&P 500 (acc)"),("VUSA.MI","Vanguard S&P 500 (dist)"),("VHVE.MI","Vanguard FTSE Developed World (acc)"),("VNRA.MI","Vanguard FTSE North America (acc)"),("VEUR.MI","Vanguard FTSE Developed Europe (dist)"),("VFEA.MI","Vanguard FTSE Emerging Markets (acc)"),("VJPN.MI","Vanguard FTSE Japan (dist)"),("VAPX.MI","Vanguard Asia Pacifico ex Giappone (dist)"),("VHYL.MI","Vanguard FTSE All-World High Dividend (dist)"),("VUKE.MI","Vanguard FTSE 100 (dist)"),("VAGF.MI","Vanguard Global Aggregate Bond, EUR hedged (acc)"),("VGEA.MI","Vanguard Eurozone Government Bond (acc)"),("VECA.MI","Vanguard EUR Corporate Bond (acc)"),("VUCE.MI","Vanguard USD Corporate Bond (acc)"),("VDTA.MI","Vanguard USD Treasury Bond (acc)"),("VDEA.MI","Vanguard USD Emerging Markets Govt Bond (acc)"),("VNGA40.MI","Vanguard LifeStrategy 40% azioni (acc)"),("VNGA60.MI","Vanguard LifeStrategy 60% azioni (acc)"),("VNGA80.MI","Vanguard LifeStrategy 80% azioni (acc)")]
+# cripto-attività: prezzi in dollari da Yahoo, mercato aperto 7 giorni su 7; non hanno ISIN né KID (si comprano su un exchange, non dalla banca)
+ETFS += [("BTC-USD","Bitcoin"),("ETH-USD","Ethereum"),("SOL-USD","Solana"),("XRP-USD","XRP"),("BNB-USD","BNB"),("ADA-USD","Cardano"),("DOGE-USD","Dogecoin"),("AVAX-USD","Avalanche"),("LINK-USD","Chainlink"),("DOT-USD","Polkadot"),("LTC-USD","Litecoin")]
+for _t,_ in ETFS[-11:]: ETF_META[_t] = {"dom": "CRYPTO"}
 # classe di attivo: serve al Panorama (cosa è forte adesso) e al filtro dell'app; le azioni singole sono "Azioni"
 ETF_CLASS = {}
 for _c, _l in (("ETF azionari", "SPY QQQ IWM SMH XBI XLK XLV XLE XLF EEM SWDA.MI CSSPX.MI EIMI.MI VWCE.MI VWRL.MI VUAA.MI VUSA.MI VHVE.MI VNRA.MI VEUR.MI VFEA.MI VJPN.MI VAPX.MI VHYL.MI VUKE.MI"),
@@ -100,6 +103,7 @@ for _c, _l in (("ETF azionari", "SPY QQQ IWM SMH XBI XLK XLV XLE XLF EEM SWDA.MI
                ("Materie prime", "GLD SLV DBC USO SGLN.MI"),
                ("Immobiliare", "VNQ IWDP.MI"),
                ("Bilanciati", "VNGA40.MI VNGA60.MI VNGA80.MI"),
+               ("Cripto", "BTC-USD ETH-USD SOL-USD XRP-USD BNB-USD ADA-USD DOGE-USD AVAX-USD LINK-USD DOT-USD LTC-USD"),
                ("Monetario", "XEON.MI")):
     for _t in _l.split(): ETF_CLASS[_t] = _c
 ETF_T = {t for t, _ in ETFS} | {"^VIX"}
