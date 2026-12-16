@@ -997,7 +997,8 @@ def mattina_main():
             except (ValueError, TypeError): pass
             text = mattinamod.build(today, regime, events, new_sigs, load_journal(), load_watch_one(), q.get("q") or {}, ex, btp_lines, at)
             telegram(text); sent_n += 1
-            state.setdefault("sent", {})[key] = today.isoformat(); cloud_put("alerts", "state", state)
+            if not force:   # una prova a mano non deve far saltare il vero riepilogo delle 8
+                state.setdefault("sent", {})[key] = today.isoformat(); cloud_put("alerts", "state", state)
     finally:
         os.environ["ROOM_CODE"] = orig
     print(f"OK riepilogo del mattino: {sent_n} messaggi")

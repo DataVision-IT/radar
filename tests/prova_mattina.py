@@ -31,5 +31,5 @@ FDT.H=7;scan.mattina_main();print('alle 7 a Roma -> messaggi:',len(sent))
 FDT.H=8;scan.mattina_main();print('alle 8 -> messaggi:',len(sent));print(sent[0] if sent else '')
 scan.mattina_main();print('seconda esecuzione stesso giorno -> messaggi:',len(sent),'(atteso 1)')
 sys.argv.append('--force');scan.mattina_main();print('con --force -> messaggi:',len(sent),'(atteso 2)')
-ok=len(sent)==2 and 'OLD' not in sent[0] and 'ITX.MC' in sent[0] and 'BTP 3%' in sent[0]
+ok=len(sent)==2 and ('alerts','state') in docs and len(puts)==1 and 'OLD' not in sent[0] and 'ITX.MC' in sent[0] and 'BTP 3%' in sent[0]
 print('RISULTATO:','TUTTO OK' if ok else 'PROBLEMA'); sys.exit(0 if ok else 1)
