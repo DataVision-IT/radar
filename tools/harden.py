@@ -20,7 +20,7 @@ def harden(html, extra=()):
     hashes = " ".join(sorted({sha(s) for s in scripts} | {sha(guard)}))
     connect = " ".join(["'self'", "https://*.supabase.co", *extra])
     csp = ("default-src 'none'; script-src " + hashes + "; style-src 'unsafe-inline'; img-src 'self' data:; connect-src " + connect +
-           "; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'")
+           "; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests")
     head = (f'<meta http-equiv="Content-Security-Policy" content="{csp}">\n<meta name="referrer" content="no-referrer">\n'
             f"<script>{guard}</script>\n")
     m = re.search(r"<head[^>]*>", html)

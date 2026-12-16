@@ -1,7 +1,11 @@
-# Tiene aggiornate le azioni GitHub usate dai workflow (correzioni di sicurezza incluse): apre una proposta al mese.
+# Tiene aggiornate le azioni GitHub (fissate a un commit preciso) e le librerie Python dello scanner: una proposta al mese.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    schedule:
+      interval: "monthly"
+  - package-ecosystem: "pip"
+    directory: "/scanner"
     schedule:
       interval: "monthly"

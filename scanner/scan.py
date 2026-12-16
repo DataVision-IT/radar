@@ -41,6 +41,29 @@ for _k in ("SUPABASE_URL", "SUPABASE_KEY", "ROOM_CODE", "TG_TOKEN", "TG_CHAT", "
     if os.environ.get(_k) is not None: os.environ[_k] = os.environ[_k].strip()
 if os.environ.get("SUPABASE_URL") and not os.environ["SUPABASE_URL"].lower().startswith("http"):
     os.environ["SUPABASE_URL"] = "https://" + os.environ["SUPABASE_URL"]
+
+# I log di un repository pubblico sono pubblici: tutto ciò che viene stampato passa da qui, e i valori dei segreti diventano ***
+# (anche in forma "ripulita" dagli spazi, che GitHub potrebbe non riconoscere da solo).
+def _secrets():
+    out = []
+    for k in ("SUPABASE_KEY", "TG_TOKEN", "SEC_USER_AGENT", "TG_CHAT", "SUPABASE_URL"):
+        v = os.environ.get(k, "")
+        if v: out.append(v)
+    out += [r.strip() for r in os.environ.get("ROOM_CODE", "").split(",")]
+    host = urllib.parse.urlparse(os.environ.get("SUPABASE_URL", "")).hostname
+    if host: out.append(host)
+    return sorted({v for v in out if len(v) >= 6}, key=len, reverse=True)
+
+class _Redact:
+    def __init__(self, stream): self._s = stream
+    def write(self, text):
+        if isinstance(text, str):
+            for v in _secrets(): text = text.replace(v, "***")
+        return self._s.write(text)
+    def flush(self): return self._s.flush()
+    def __getattr__(self, k): return getattr(self._s, k)
+
+sys.stdout, sys.stderr = _Redact(sys.stdout), _Redact(sys.stderr)
 WIDE = os.getenv("TR_WIDE", "1") != "0"   # 0 = solo gli indici principali (più veloce)
 
 # ---------- liste curate (i ticker inesistenti vengono semplicemente saltati) ----------
@@ -423,6 +446,8 @@ def load_json(p):
     try: return json.loads(Path(p).read_text())
     except Exception: return None
 
+TICKER_RE = re.compile(r"[A-Za-z0-9.^=\-]{1,20}")   # solo simboli plausibili: niente testo libero che finisca in richieste o messaggi
+
 def load_cloud(col):
     url, key, room = os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY"), os.getenv("ROOM_CODE")
     if not (url and key and room): return []
@@ -431,7 +456,7 @@ def load_cloud(col):
     if key.startswith("eyJ"): hdr["Authorization"] = f"Bearer {key}"   # le chiavi "publishable" nuove non sono JWT
     try:
         with urllib.request.urlopen(urllib.request.Request(q, headers=hdr), timeout=20) as r:
-            return [row["data"] for row in json.load(r) if isinstance(row.get("data"), dict) and row["data"].get("t")]
+            return [row["data"] for row in json.load(r) if isinstance(row.get("data"), dict) and TICKER_RE.fullmatch(str(row["data"].get("t") or ""))]
     except Exception as e:
         print(f"[warn] {col} dal cloud non letto: {e}", file=sys.stderr); return []
 

@@ -393,8 +393,10 @@ function demoMarket(L){const S=L.filter(i=>i.s!=='ETF'),n=S.length||1,p=f=>Math.
 /* ============ STATO & STORAGE ============ */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const eur=n=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:2});
-const f2=n=>n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:(Math.abs(n)<1&&n!==0)?4:2});
+// Formattatori numerici: accettano solo numeri veri. Un testo (anche ostile, da dati esterni) diventa '–' e non finisce mai nella pagina.
+const num=n=>{const v=typeof n==='number'?n:(n==null||n===''||typeof n==='boolean'?NaN:Number(n));return Number.isFinite(v)?v:NaN};
+const eur=n=>{n=num(n);return n!==n?'–':n.toLocaleString('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:2})};
+const f2=n=>{n=num(n);return n!==n?'–':n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:(Math.abs(n)<1&&n!==0)?4:2})};
 const sgn=n=>(n>=0?'+':'−')+f2(Math.abs(n))+'%';
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -421,7 +423,8 @@ const safeId=s=>String(s).replace(/[^A-Za-z0-9]/g,'_');
 
 /* scrittura: locale sempre; poi il db di Claude (pagina ospitata da Claude) oppure Supabase (versione installabile) */
 const enc=encodeURIComponent;
-const okUrl=u=>/^(https:\/\/[^\s/]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(String(u).replace(/\/+$/,''));
+// Solo progetti Supabase (come la CSP del sito) oppure localhost per le prove: un link d'invito non può puntare l'app verso un server qualsiasi.
+const okUrl=u=>/^(https:\/\/[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?\.supabase\.co|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/i.test(String(u).replace(/\/+$/,''));
 (function(){try{const m=location.hash.match(/^#cfg=(.+)$/);if(!m)return;const c=JSON.parse(atob(decodeURIComponent(m[1])));
   if(c&&okUrl(c.url)&&c.key&&String(c.room).length>=20){state.pendingCfg={url:c.url,key:c.key,room:c.room}}
   history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
@@ -505,12 +508,12 @@ const kfmt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln':Math.round(v/1e3
 const daysTo=iso=>Math.max(0,Math.ceil((new Date(iso+'T12:00:00')-Date.now())/864e5));
 const EARLY=x=>{const t=x.x||{};return(x.rs||0)>=70&&(t.base||t.rsLead||t.vcp||t.ins)&&x.m.price>x.m.sma200};
 function renderBt(){const b=state.bt,el=$('btCard');if(!el)return;if(!b||!b.setups){el.innerHTML='';return}
-  const f=v=>v==null?'–':String(v).replace('.',','),row=(k)=>{const x=b.setups[k];if(!x)return'';const t=x.tot;if(!t.win)return`<tr><td>${esc(x.label)}</td><td colspan="4" class="note">pochi casi (${t.n})</td></tr>`;
+  const f=v=>{v=num(v);return v!==v?'–':String(v).replace('.',',')},row=(k)=>{const x=b.setups[k];if(!x)return'';const t=x.tot;if(!t.win)return`<tr><td>${esc(x.label)}</td><td colspan="4" class="note">pochi casi (${esc(t.n)})</td></tr>`;
     return`<tr><td>${esc(x.label)}</td><td class="num">${t.n}</td><td class="num">${f(t.win)}%</td><td class="num ${t.excess>=0?'good':'bad'}">${t.excess>0?'+':''}${f(t.excess)}%</td><td class="num ${t.avgR>=0?'good':'bad'}">${t.avgR>0?'+':''}${f(t.avgR)}</td></tr>`},
     regRow=k=>{const x=b.setups[k];if(!x)return'';return['rialzista','cauto','ribassista'].map(r=>{const y=x.reg[r];return y&&y.win?`<td class="num ${y.avgR>=0?'good':'bad'}">${y.avgR>0?'+':''}${f(y.avgR)}</td>`:'<td class="note">–</td>'}).join('')};
   const keys=['breakout','pullback','base','rs80','rsbase'];
   el.innerHTML=`<details class="card"><summary style="cursor:pointer;font-weight:700">Quanto hanno funzionato i segnali <span class="note">(storico ${esc(b.from.slice(0,4))}–${esc(b.to.slice(0,4))})</span></summary>
-  <p class="note" style="margin:8px 0">${b.tickers} titoli, ${b.obs.toLocaleString('it-IT')} osservazioni. Per ogni setup: entrata il giorno dopo, stop a 2 ATR, target a 2R, uscita al massimo dopo ${b.horizon} giorni. "Extra" = rendimento mediano sopra l'S&amp;P 500. "R" = guadagno medio in multipli del rischio.</p>
+  <p class="note" style="margin:8px 0">${esc(b.tickers)} titoli, ${nfmt(b.obs,0)} osservazioni. Per ogni setup: entrata il giorno dopo, stop a 2 ATR, target a 2R, uscita al massimo dopo ${esc(b.horizon)} giorni. "Extra" = rendimento mediano sopra l'S&amp;P 500. "R" = guadagno medio in multipli del rischio.</p>
   <div style="overflow:auto"><table class="bt"><tr><th>Setup</th><th>Casi</th><th>Vinti</th><th>Extra</th><th>R</th></tr>${row('all')}${keys.map(row).join('')}</table></div>
   <p style="margin:10px 0 4px;font-weight:600;font-size:14px">R medio per regime di mercato</p>
   <div style="overflow:auto"><table class="bt"><tr><th>Setup</th><th>Rialz.</th><th>Cauto</th><th>Ribass.</th></tr>${['all',...keys].map(k=>b.setups[k]?`<tr><td>${esc(b.setups[k].label)}</td>${regRow(k)}</tr>`:'').join('')}</table></div>
@@ -523,9 +526,9 @@ function renderEvents(){const el=$('evCard');if(!el)return;const L=state.events;
   ${nx.map(({e,n})=>`<div style="margin:10px 0;padding-top:8px;border-top:1px solid var(--bd)"><div class="row between"><span class="tk" style="font-size:13px">${esc(e.k||'')}</span><span class="badge ${B(n)}">${lab(n)}</span></div><div style="font-size:15px;margin-top:2px">${esc(e.t)}</div><div class="note num">${esc(String(e.d).split('-').reverse().join('/'))}</div>${e.n?`<div class="note" style="margin-top:4px">${esc(e.n)}</div>`:''}</div>`).join('')}
   <p class="note" style="margin-top:6px">Fonti: BCE, Federal Reserve, BLS. Ti avviso su Telegram il giorno prima. Le date già passate non compaiono.</p></details>`}
 function renderLive(){const g=state.sig,el=$('liveCard');if(!el)return;if(!g||!g.log){el.innerHTML='';return}
-  const f=v=>v==null?'–':String(v).replace('.',','),sg=v=>v>0?'+':'',H=(g.horizons||[5,20,60]).filter(h=>[5,20,60].includes(+h));
+  const f=v=>{v=num(v);return v!==v?'–':String(v).replace('.',',')},sg=v=>v>0?'+':'',H=(g.horizons||[5,20,60]).filter(h=>[5,20,60].includes(+h));
   const nEv=Math.max(0,...H.map(h=>((g.summary||{})[h]||{}).n||0));
-  const cell=(x,k)=>x?`<td class="num">${x.n}</td><td class="num">${x.pos}%</td><td class="num ${x.med>=0?'good':'bad'}">${sg(x.med)}${f(x.med)}%</td><td class="num ${x.exc==null?'':x.exc>=0?'good':'bad'}">${x.exc==null?'–':sg(x.exc)+f(x.exc)+'%'}</td>`:'<td colspan="4" class="note">ancora nessun caso</td>';
+  const cell=(x,k)=>x?`<td class="num">${esc(x.n)}</td><td class="num">${esc(x.pos)}%</td><td class="num ${x.med>=0?'good':'bad'}">${sg(x.med)}${f(x.med)}%</td><td class="num ${x.exc==null?'':x.exc>=0?'good':'bad'}">${x.exc==null?'–':sg(x.exc)+f(x.exc)+'%'}</td>`:'<td colspan="4" class="note">ancora nessun caso</td>';
   const rows=H.map(h=>`<tr><td>${esc(h)} sedute</td>${cell((g.summary||{})[h])}</tr>`).join('');
   const cls=Object.keys(g.byClass||{}).map(c=>{const o=g.byClass[c];const x=o&&(o['20']&&o['20'].n>=5?o['20']:o['5']);const hh=o&&(o['20']&&o['20'].n>=5?20:5);return x&&x.n>=5?`<tr><td>${esc(c)}</td><td class="num">${esc(hh)}</td><td class="num">${x.n}</td><td class="num">${x.pos}%</td><td class="num ${x.exc==null?'':x.exc>=0?'good':'bad'}">${x.exc==null?'–':sg(x.exc)+f(x.exc)+'%'}</td></tr>`:''}).join('');
   const early=nEv<30;
@@ -541,8 +544,8 @@ function renderMarket(){const k=state.market,el=$('mktCard');if(!k){el.innerHTML
   const col={rialzista:'var(--up)',cauto:'var(--wn)',ribassista:'var(--dn)'}[k.regime]||'var(--mu)';
   const txt={rialzista:'Mercato in trend rialzista: il contesto aiuta gli ingressi.',cauto:'Mercato incerto: meno rischio per trade e più selettività.',ribassista:'Mercato sotto la media a 200 giorni: la regola è stare fermi o ridurre molto.'}[k.regime]||'';
   el.innerHTML=`<div class="card"><div class="row between"><div><div class="note">Regime di mercato${k.demo?' (demo)':''}</div><div style="font-weight:700;font-size:18px;color:${col}">${esc(k.regime.charAt(0).toUpperCase()+k.regime.slice(1))}</div></div>
-  <div class="num note" style="text-align:right;line-height:1.5">Sopra SMA200: <b style="color:var(--tx)">${k.breadth200}%</b><br>Sopra SMA50: <b style="color:var(--tx)">${k.breadth50}%</b><br>Vicino ai massimi: <b style="color:var(--tx)">${k.highs}</b>${k.vix!=null?`<br>VIX: <b style="color:var(--tx)">${f2(k.vix)}</b>`:''}</div></div>
-  <div class="note" style="margin-top:8px">${txt}</div>${k.sectors&&k.sectors.length?`<div style="margin-top:10px"><div class="note">Settori per forza relativa (mediana)</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${k.sectors.slice(0,6).map((d,i)=>`<span class="badge ${i<3?'b-ENTRA':'b-NEUTRO'}">${esc(d.s)} ${d.rs}</span>`).join('')}</div></div>`:''}${panorama(k)}</div>`}
+  <div class="num note" style="text-align:right;line-height:1.5">Sopra SMA200: <b style="color:var(--tx)">${esc(k.breadth200)}%</b><br>Sopra SMA50: <b style="color:var(--tx)">${esc(k.breadth50)}%</b><br>Vicino ai massimi: <b style="color:var(--tx)">${esc(k.highs)}</b>${k.vix!=null?`<br>VIX: <b style="color:var(--tx)">${f2(k.vix)}</b>`:''}</div></div>
+  <div class="note" style="margin-top:8px">${txt}</div>${k.sectors&&k.sectors.length?`<div style="margin-top:10px"><div class="note">Settori per forza relativa (mediana)</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${k.sectors.slice(0,6).map((d,i)=>`<span class="badge ${i<3?'b-ENTRA':'b-NEUTRO'}">${esc(d.s)} ${esc(d.rs)}</span>`).join('')}</div></div>`:''}${panorama(k)}</div>`}
 const ST_TXT={forte:'in forza',neutra:'neutra',debole:'debole'},ST_CLS={forte:'b-ENTRA',neutra:'b-NEUTRO',debole:'b-EVITA'};
 function panorama(k){const C=Array.isArray(k.classes)?k.classes.filter(d=>d&&CLS_ORDER.includes(d.c)):[];if(!C.length)return'';
   return`<div style="margin-top:12px"><div class="note">Panorama: cosa è forte adesso, per classe di attivo</div>
@@ -598,13 +601,13 @@ function chartSVG(x){const N=170,c=x.c,s50=smaSeries(c,50),s200=smaSeries(c,200)
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafico prezzo con medie mobili 50 e 200">${grid}${ax}${line(a200,'var(--dn)',1.3)}${line(a50,'var(--wn)',1.3)}${line(cc,'var(--tx)',1.7)}
   <g transform="translate(${pl+4},${H-3})"><text fill="var(--tx)">— Prezzo</text><text x="62" style="fill:var(--wn)">— SMA50</text><text x="118" style="fill:var(--dn)">— SMA200</text></g></svg>`}
 function whyBlock(x){const e=x.x||{},o=[];
-  if(e.er){const d=daysTo(e.er);o.push(`<p class="why"><b>Conti in arrivo (${e.er.slice(8,10)}/${e.er.slice(5,7)}, tra ${d} gg).</b> Entrare prima di un bilancio espone a gap in entrambe le direzioni: molti aspettano dopo.</p>`)}
-  if(e.ins)o.push(`<p class="why"><b>Acquisti degli insider.</b> ${e.ins.n===1?'Un insider ha':e.ins.n+' insider hanno'} comprato azioni proprie sul mercato per $${kfmt(e.ins.v)} (ultimo ${e.ins.d} gg fa${e.ins.top?', tra loro un dirigente di vertice':''}). Fonte: Form 4 della SEC.</p>`)
+  if(e.er){const d=daysTo(e.er);o.push(`<p class="why"><b>Conti in arrivo (${esc(String(e.er).slice(8,10))}/${esc(String(e.er).slice(5,7))}, tra ${esc(d)} gg).</b> Entrare prima di un bilancio espone a gap in entrambe le direzioni: molti aspettano dopo.</p>`)}
+  if(e.ins)o.push(`<p class="why"><b>Acquisti degli insider.</b> ${e.ins.n===1?'Un insider ha':esc(e.ins.n)+' insider hanno'} comprato azioni proprie sul mercato per $${kfmt(e.ins.v)} (ultimo ${esc(e.ins.d)} gg fa${e.ins.top?', tra loro un dirigente di vertice':''}). Fonte: Form 4 della SEC.</p>`)
   if(e.vcp)o.push('<p class="why"><b>Contrazione di volatilità (VCP).</b> Negli ultimi 60 giorni i tre tratti da 20 giorni hanno range sempre più stretti e i volumi si stanno prosciugando, vicino ai massimi: i venditori si esauriscono. È il pattern che Minervini cerca prima di un breakout.</p>')
   if(e.sec)o.push('<p class="why"><b>Settore forte.</b> Appartiene a uno dei tre settori con la forza relativa mediana più alta: i leader di solito si muovono insieme al loro gruppo.</p>')
   if(e.base)o.push('<p class="why"><b>Base stretta.</b> Negli ultimi 20 giorni il prezzo è rimasto in un range di al massimo l\'8% vicino ai massimi, in trend rialzista: spesso precede uno strappo.</p>')
   if(e.rsLead)o.push('<p class="why"><b>RS sui massimi.</b> Rispetto all\'indice il titolo è già ai massimi anche se il prezzo non lo è ancora: la forza si vede prima del prezzo.</p>')
-  if(x.rs!=null)o.push(`<p class="why"><b>Forza relativa ${x.rs}.</b> Negli ultimi 3-12 mesi ha fatto meglio del ${x.rs}% degli altri titoli analizzati.</p>`)
+  if(x.rs!=null)o.push(`<p class="why"><b>Forza relativa ${esc(x.rs)}.</b> Negli ultimi 3-12 mesi ha fatto meglio del ${esc(x.rs)}% degli altri titoli analizzati.</p>`)
   return o.length?'<h3>Segnali precoci</h3><div class="card">'+o.join('')+'</div>':''}
 const ISIN_RE=/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
 const CLS_NOTE={'Obbligazioni':'Le obbligazioni si muovono in senso opposto ai tassi: se i tassi salgono i prezzi scendono, e più la scadenza è lunga più oscillano. Contano anche la valuta (euro o dollaro), il rischio dell\'emittente e se la cedola è distribuita o reinvestita. Lo score misura solo il trend del prezzo, non se il rendimento è conveniente.',
@@ -726,7 +729,7 @@ function btpMath(pr,cp,md,N,fee,settle){
   const pv=y=>flows.reduce((a,f,i)=>a+f/Math.pow(1+y,yrs[i]),0);let lo=-.5,hi=1;for(let k=0;k<80;k++){const m=(lo+hi)/2;if(pv(m)>dirty)lo=m;else hi=m}
   const ytm=(lo+hi)/2*100,cost=N*dirty/100+fee,cpns=cp/2*cf.length,gross=N*(cpns+100-dirty)/100-fee,taxable=Math.max(0,N*(cpns-acc+(100-pr))/100),tax=taxable*.125,net=gross-tax,ny=yrs[yrs.length-1];
   return{acc,ytm,cost,cpns,tax,net,netPct:net/cost*100,ny,ann:(Math.pow(1+net/cost,1/ny)-1)*100,N}}
-const nfmt=(n,d=2)=>n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}),npc=n=>(n>0?'+':'')+nfmt(n)+'%';
+const nfmt=(n,d=2)=>{n=num(n);return n!==n?'–':n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d})},npc=n=>(n>0?'+':'')+nfmt(n)+'%';
 function renderBtp(){
   if(!$('bFee').dataset.manual){const n=+$('bNom').value,p=+$('bPrice').value;if(n>0&&p>0)$('bFee').value=(Math.max(3.5,n*p/100*.0024)+3.5).toFixed(2)}
   const out=$('btpOut'),pr=+$('bPrice').value,cp=+$('bCpn').value,N=+$('bNom').value,fee=+$('bFee').value||0,md=$('bMat').value;
@@ -880,10 +883,10 @@ function renderDiary(){syncSetButtons();
   renderInsights(closed);
   $('tradeList').innerHTML=J.length?J.map(j=>{const risk=(j.entry-j.stop)*j.shares,rr=j.target>j.entry?Math.round((j.target-j.entry)/(j.entry-j.stop)*100)/100:null,open=j.status==='open',p=priceOf(j.t),cur=open?p:j.exit,pnl=cur!=null?(cur-j.entry)*j.shares:null,R=cur!=null?(cur-j.entry)/(j.entry-j.stop):null;
     return`<div class="card"><div class="row between"><div><span class="tk">${esc(j.t)}</span> <span class="badge ${open?'b-WATCH':'b-NEUTRO'}">${open?'APERTA':'CHIUSA'}</span>${j.cool?' <span class="badge b-EVITA">DOPO UNA PERDITA</span>':''}${open&&p!=null&&p<=j.stop?' <span class="badge b-EVITA">STOP RAGGIUNTO</span>':''}${open&&p!=null&&j.target>0&&p>=j.target?' <span class="badge b-ENTRA">TARGET RAGGIUNTO</span>':''}</div><span class="note">${j.openedAt?new Date(j.openedAt).toLocaleDateString('it-IT'):''}</span></div>
-    <div class="kv num" style="margin-top:8px"><span>${j.shares} az. a</span><span>${f2(j.entry)}</span><span>Stop</span><span class="bad">${f2(j.stop)}</span>${j.target?`<span>Target</span><span class="good">${f2(j.target)}</span>`:''}<span>Rischio</span><span>${f2(risk)}</span>${rr!==null?`<span>R:R</span><span class="${rr>=2?'good':'warn'}">1 : ${f2(rr)}</span>`:''}${pnl!=null?`<span>${open?'P/L latente':'P/L finale'}</span><span class="${pnl>=0?'good':'bad'}">${pnl>=0?'+':'−'}${f2(Math.abs(pnl))} (${R>=0?'+':'−'}${f2(Math.abs(R))}R)</span>`:''}</div>
+    <div class="kv num" style="margin-top:8px"><span>${esc(j.shares)} az. a</span><span>${f2(j.entry)}</span><span>Stop</span><span class="bad">${f2(j.stop)}</span>${j.target?`<span>Target</span><span class="good">${f2(j.target)}</span>`:''}<span>Rischio</span><span>${f2(risk)}</span>${rr!==null?`<span>R:R</span><span class="${rr>=2?'good':'warn'}">1 : ${f2(rr)}</span>`:''}${pnl!=null?`<span>${open?'P/L latente':'P/L finale'}</span><span class="${pnl>=0?'good':'bad'}">${pnl>=0?'+':'−'}${f2(Math.abs(pnl))} (${R>=0?'+':'−'}${f2(Math.abs(R))}R)</span>`:''}</div>
     ${open?exitBlock(j):''}
     ${j.note?`<div style="margin-top:8px;font-size:14px">${esc(j.note)}</div>`:''}
-    ${j.ctx?`<div class="note" style="margin-top:4px">${esc(SETUPL[j.ctx.setup]||j.ctx.setup)} · mercato ${esc(j.ctx.regime)}${j.ctx.rs?' · RS '+j.ctx.rs:''}</div>`:''}
+    ${j.ctx?`<div class="note" style="margin-top:4px">${esc(SETUPL[j.ctx.setup]||j.ctx.setup)} · mercato ${esc(j.ctx.regime)}${j.ctx.rs?' · RS '+esc(j.ctx.rs):''}</div>`:''}
     ${open?`<div class="row" style="margin-top:10px"><input type="number" inputmode="decimal" step="any" placeholder="Prezzo di uscita" data-exit="${esc(j.id)}" aria-label="Prezzo di uscita"><button class="btn sm" data-close-trade="${esc(j.id)}">Chiudi</button><button class="btn red sm" data-jdel="${esc(j.id)}">Elimina</button></div>`:`<div class="row between" style="margin-top:8px"><span class="note num">Uscita ${f2(j.exit)}</span><button class="btn red sm" data-jdel="${esc(j.id)}">Elimina</button></div>`}</div>`}).join(''):'<div class="empty">Nessuna operazione registrata.</div>'}
 
 /* ============ IMPOSTAZIONI ============ */
@@ -911,10 +914,10 @@ function openSettings(){
   <h3>Avvertenze e fonti</h3>
   <div class="card note">Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare.<br><br>Fonti e licenze: i prezzi vengono da Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca: non condividere l\'indirizzo del tuo sito e non rivendere i dati. Gli acquisti degli insider vengono dai documenti pubblici SEC EDGAR. Le liste degli indici vengono da un dataset pubblico su GitHub e da Wikipedia (CC BY-SA). Non sono un consulente abilitato: se passi i segnali ad altre persone o li offri a pagamento, la consulenza in materia di investimenti è un\'attività regolata.</div>
   <h3>Dati di mercato</h3>
-  <div class="card note">${live?'Fonti: Yahoo Finance (prezzi e bilanci) e SEC EDGAR (acquisti degli insider) tramite lo scanner'+(state.data.stats?', '+state.data.stats.scanned+' titoli analizzati su '+state.data.stats.universe:'')+'. Ultimo aggiornamento: '+new Date(state.data.updated).toLocaleString('it-IT')+'. I ticker che aggiungi alla watchlist entrano nel radar al prossimo scan.':'Stai vedendo dati demo simulati. Per quelli veri pubblica il repository e avvia lo scanner (README).'}</div>`;
+  <div class="card note">${live?'Fonti: Yahoo Finance (prezzi e bilanci) e SEC EDGAR (acquisti degli insider) tramite lo scanner'+(state.data.stats?', '+esc(state.data.stats.scanned)+' titoli analizzati su '+esc(state.data.stats.universe):'')+'. Ultimo aggiornamento: '+new Date(state.data.updated).toLocaleString('it-IT')+'. I ticker che aggiungi alla watchlist entrano nel radar al prossimo scan.':'Stai vedendo dati demo simulati. Per quelli veri pubblica il repository e avvia lo scanner (README).'}</div>`;
   $('sheet').classList.add('on')}
 function saveCfg(){const url=$('cfgUrl').value.trim(),key=$('cfgKey').value.trim(),room=$('cfgRoom').value.trim(),m=$('cfgMsg'),bad=t=>{m.className='note bad';m.textContent=t};
-  if(!okUrl(url))return bad('L\'URL deve iniziare con https:// e non avere altro dopo il dominio.');
+  if(!okUrl(url))return bad('L\'URL deve essere quello del tuo progetto Supabase, tipo https://abcdefgh.supabase.co, senza altro dopo.');
   if(key.length<20)return bad('Chiave anon mancante o troppo corta.');
   if(room.length<20||/\s/.test(room))return bad('Il codice personale deve avere almeno 20 caratteri, senza spazi: usa Genera.');
   Cloud.cfg={url:url.replace(/\/+$/,''),key,room};lsSet('ar_cloud',Cloud.cfg);state.pendingCfg=null;lastSig='';cloudMigrate();sync.state='off';paintSync();
