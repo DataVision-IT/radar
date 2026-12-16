@@ -248,6 +248,8 @@ body.locked>*:not(#lock){visibility:hidden}
     <div style="margin-top:10px"><label for="wDir">Avvisami quando il prezzo</label><select id="wDir"><option value="up">sale fino a quel livello</option><option value="down">scende fino a quel livello</option></select></div>
     <div style="margin-top:10px"><label for="wNote">Nota</label><input id="wNote" placeholder="Perché la teniamo d'occhio" maxlength="140"></div>
     <button class="btn" style="margin-top:10px" id="wAdd">Aggiungi</button>
+    <div style="border-top:1px solid var(--bd,#2a2a30);margin-top:14px;padding-top:12px"><button class="btn ghost sm" type="button" id="wMilan">Aggiungi 7 titoli di Milano da seguire</button>
+    <p class="note" id="wMilanMsg" style="margin:6px 0 0">Costi più bassi per entrare e uscire (circa 6,5 € a ordine): DIA, Ferrari, Leonardo, Intesa, UniCredit, Enel, Eni. Senza livello di prezzo: guardi il segnale nel Radar. Quelli già presenti restano com'erano.</p></div>
   </div>
   <div id="watchList"></div>
 
@@ -747,6 +749,13 @@ function addBtp(o){const L=btpList();if(L.length>=50)return false;L.push(o);stat
 function paperList(){return Array.isArray(state.plan.paper)?state.plan.paper.filter(p=>p&&typeof p==='object'&&p.id&&p.t&&+p.price>0&&+p.amt>0):[]}
 function paperItem(t){return state.items.find(i=>i.t===String(t).toUpperCase())}
 function cutName(s){s=String(s||'');if(s.length<=34)return s;s=s.slice(0,34);const i=s.lastIndexOf(' ');return(i>10?s.slice(0,i):s).replace(/[\s(\-,]+$/,'')}
+/* Titoli di Milano da seguire per operazioni brevi: sono quelli con i costi più bassi (borsa italiana) */
+const MILAN_SET=['DIA.MI','RACE.MI','LDO.MI','ISP.MI','UCG.MI','ENEL.MI','ENI.MI'];
+function addMilanSet(){const r={w:[],skip:[],miss:[]};
+  for(const t of MILAN_SET){if(!state.items.some(i=>i.t===t)){r.miss.push(t);continue}
+    if(state.watch.some(w=>w.t===t)){r.skip.push(t);continue}
+    const w={t,note:'Milano: costi bassi',target:0,addedAt:new Date().toISOString()};state.watch.push(w);dbSet('watch/'+safeId(t),w);r.w.push(t)}
+  if(r.w.length){persist();renderDiary()}return r}
 /* Set di confronto: i candidati discussi, in watchlist (avviso se scende del 5%) e nel portafoglio di prova (1.000 € ciascuno) in un tocco */
 const COMPARE_SET=['XEON.MI','VNGA40.MI','VNGA60.MI','VNGA80.MI','VWCE.MI'];
 function addCompareSet(){const inP=new Set(paperList().map(p=>p.t)),r={p:[],w:[],skip:[],miss:[]};
@@ -955,6 +964,9 @@ $('bFee').addEventListener('input',()=>{$('bFee').dataset.manual='1'});
 ['bPrice','bCpn','bMat','bNom','bFee'].forEach(id=>$(id).addEventListener('input',renderBtp));
 function btpFromForm(g){const o={id:uid(),name:String(g.name||'').trim().slice(0,40),isin:(String(g.isin||g.name||'').toUpperCase().match(ISIN_BTP)||[])[1]||'',price:+g.price,cpn:+g.cpn,mat:g.mat,nom:+g.nom,fee:+g.fee||0,date:g.date||new Date().toISOString().slice(0,10)};
   if(!btpMath(o.price,o.cpn,o.mat,o.nom,o.fee,new Date(o.date+'T12:00:00')))return null;if(!o.name)o.name='BTP '+nfmt(o.cpn)+'% '+o.mat.split('-').reverse().join('/');return o}
+$('wMilan').addEventListener('click',()=>{const r=addMilanSet(),m=$('wMilanMsg'),bits=[];
+  if(r.w.length)bits.push('Aggiunti: '+r.w.join(', '));if(r.skip.length)bits.push('Già presenti: '+r.skip.join(', '));if(r.miss.length)bits.push('Non trovati nell\'app: '+r.miss.join(', '));
+  m.className='note'+(r.miss.length&&!r.w.length&&!r.skip.length?' bad':'');m.textContent=bits.join(' · ')||'Era già tutto presente.'});
 $('pSet').addEventListener('click',()=>{const r=addCompareSet(),m=$('pSetMsg');const bits=[];
   if(r.p.length)bits.push('Nella prova: '+r.p.join(', '));if(r.w.length)bits.push('In watchlist: '+r.w.join(', '));if(r.skip.length)bits.push('Già nella prova: '+r.skip.join(', '));if(r.miss.length)bits.push('Non trovati nell\'app: '+r.miss.join(', '));
   m.className='note'+(r.miss.length&&!r.p.length&&!r.w.length?' bad':'');m.textContent=bits.join(' · ')||'Era già tutto presente.'});
