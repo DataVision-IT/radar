@@ -248,6 +248,24 @@ body.locked>*:not(#lock){visibility:hidden}
   </div>
   <div id="watchList"></div>
 
+  <h2>BTP e titoli di Stato</h2>
+  <div class="card">
+    <div><label for="tName">Nome o ISIN</label><input id="tName" placeholder="BTP 3% set 2029" maxlength="40" autocomplete="off"></div>
+    <div class="grid3" style="margin-top:10px">
+      <div><label for="tPrice">Prezzo acquisto</label><input id="tPrice" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="tCpn">Cedola annua %</label><input id="tCpn" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="tMat">Scadenza</label><input id="tMat" type="date"></div>
+    </div>
+    <div class="grid3" style="margin-top:10px">
+      <div><label for="tNom">Nominale (€)</label><input id="tNom" type="number" inputmode="decimal"></div>
+      <div><label for="tFee">Commissioni (€)</label><input id="tFee" type="number" inputmode="decimal" step="any" value="0"></div>
+      <div><label for="tDate">Data acquisto</label><input id="tDate" type="date"></div>
+    </div>
+    <div id="tMsg" class="note" style="margin-top:8px"></div>
+    <button class="btn" style="margin-top:6px" id="tAdd" type="button">Aggiungi BTP</button>
+  </div>
+  <div id="btpList"></div>
+
   <h2>Diario operazioni</h2>
   <div class="card">
     <div class="grid2">
@@ -412,7 +430,7 @@ async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pu
     const br=rows.find(x=>x.col==='backtest'&&x.id==='latest');if(br&&br.data&&(!state.bt||state.bt.updated!==br.data.updated)){state.bt=br.data;renderBt();renderSim()}
     const by=c=>rows.filter(x=>x.col===c).map(x=>x.data),pl=rows.find(x=>x.col==='settings'&&x.id==='plan');
     const j=by('journal'),w=by('watch'),plan=pl?Object.assign({},state.plan,pl.data):state.plan,sig=JSON.stringify([j,w,plan,qr&&qr.data&&qr.data.updated]);
-    if(sig!==lastSig){lastSig=sig;state.journal=j;state.watch=w;state.plan=plan;persist();syncPlanInputs();renderPlan();renderSim();renderDiary()}
+    if(sig!==lastSig){lastSig=sig;state.journal=j;state.watch=w;state.plan=plan;persist();syncPlanInputs();renderPlan();renderSim();renderDiary();renderBtpDiary()}
     sync.state='ok';sync.at=new Date()}catch(e){sync.state='err'}finally{pulling=false;paintSync()}}
 function cloudTick(){if(document.hidden||!Cloud.on())return;flush().then(pull)}
 function cloudMigrate(){state.journal.forEach(j=>outbox.push({op:'set',col:'journal',id:j.id,data:j}));state.watch.forEach(w=>outbox.push({op:'set',col:'watch',id:safeId(w.t),data:w}));
@@ -617,22 +635,36 @@ function renderDD(){const h=+$('ddHigh').value,n=+$('ddNow').value;
   else{$('ddOut').className='note';$('ddOut').textContent=`Calo ${sgn(dd)}: sotto la soglia del −4%, la Tranche 2 resta a gennaio.`}}
 
 /* ============ CALCOLATORE ============ */
-function renderBtp(){
-  const out=$('btpOut'),pr=+$('bPrice').value,cp=+$('bCpn').value,N=+$('bNom').value,fee=+$('bFee').value||0,md=$('bMat').value;
-  const fmt=(n,d=2)=>n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}),pc=n=>(n>0?'+':'')+fmt(n)+'%';
-  const mat=md?new Date(md+'T12:00:00'):null,now=new Date();now.setHours(12,0,0,0);
-  if(!(pr>20&&pr<200&&cp>=0&&cp<20&&N>0&&N<1e7&&fee>=0)||!mat||isNaN(mat)||mat<=now){out.innerHTML='<div class="empty">Inserisci prezzo, cedola, scadenza futura e nominale.</div>';return}
+function btpMath(pr,cp,md,N,fee,settle){
+  const mat=md?new Date(md+'T12:00:00'):null,now=settle?new Date(settle.getTime()):new Date();now.setHours(12,0,0,0);
+  if(!(pr>20&&pr<200&&cp>=0&&cp<20&&N>0&&N<1e7&&fee>=0)||!mat||isNaN(mat)||mat<=now)return null;
   const addM=(d,m)=>{const x=new Date(d.getTime());const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+m);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
   let d=new Date(mat.getTime());const cf=[];
   while(d>now){cf.unshift(new Date(d.getTime()));d=addM(d,-6);if(cf.length>200)break}
   const prev=d,nxt=cf[0],dayMs=864e5,acc=cp/2*((now-prev)/dayMs)/((nxt-prev)/dayMs),dirty=pr+acc;
   const yrs=cf.map(x=>(x-now)/dayMs/365),flows=cf.map((x,i)=>cp/2+(i===cf.length-1?100:0));
-  const pv=y=>flows.reduce((a,f,i)=>a+f/Math.pow(1+y,yrs[i]),0);let lo=-.5,hi=1;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(pv(m)>dirty)lo=m;else hi=m}
-  const ytm=(lo+hi)/2*100,cost=N*dirty/100+fee,cpns=cp/2*cf.length,gross=N*(cpns+100-dirty)/100-fee,taxable=Math.max(0,N*(cpns-acc+(100-pr))/100),tax=taxable*.125,net=gross-tax,netPct=net/cost*100,ny=yrs[yrs.length-1],ann=(Math.pow(1+net/cost,1/ny)-1)*100;
-  const etf=netPct/.74;
+  const pv=y=>flows.reduce((a,f,i)=>a+f/Math.pow(1+y,yrs[i]),0);let lo=-.5,hi=1;for(let k=0;k<80;k++){const m=(lo+hi)/2;if(pv(m)>dirty)lo=m;else hi=m}
+  const ytm=(lo+hi)/2*100,cost=N*dirty/100+fee,cpns=cp/2*cf.length,gross=N*(cpns+100-dirty)/100-fee,taxable=Math.max(0,N*(cpns-acc+(100-pr))/100),tax=taxable*.125,net=gross-tax,ny=yrs[yrs.length-1];
+  return{acc,ytm,cost,cpns,tax,net,netPct:net/cost*100,ny,ann:(Math.pow(1+net/cost,1/ny)-1)*100,N}}
+const nfmt=(n,d=2)=>n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}),npc=n=>(n>0?'+':'')+nfmt(n)+'%';
+function renderBtp(){
+  const out=$('btpOut'),pr=+$('bPrice').value,cp=+$('bCpn').value,N=+$('bNom').value,fee=+$('bFee').value||0,md=$('bMat').value;
+  const r=btpMath(pr,cp,md,N,fee);
+  if(!r){out.innerHTML='<div class="empty">Inserisci prezzo, cedola, scadenza futura e nominale.</div>';return}
+  const fmt=nfmt,pc=npc,{acc,ytm,cost,cpns,tax,net,netPct,ny,ann}=r,etf=netPct/.74;
   out.innerHTML=`<div class="card" style="margin:0"><div class="row between"><div><div class="note">Guadagno netto a scadenza</div><div class="num" style="font-weight:700;font-size:22px;color:${net>=0?'var(--up)':'var(--dn)'}">${fmt(net)} €</div></div><div class="num" style="text-align:right"><div class="note">sul capitale versato</div><b style="font-size:18px">${pc(netPct)}</b></div></div>
   <table class="bt" style="margin-top:10px"><tr><td>Rendimento lordo annuo a scadenza</td><td class="num">${fmt(ytm)}%</td></tr><tr><td>Netto annuo (dopo 12,5%)</td><td class="num">${pc(ann)}</td></tr><tr><td>Esborso oggi (con rateo ${fmt(acc)}%)</td><td class="num">${fmt(cost)} €</td></tr><tr><td>Cedole lorde fino a scadenza</td><td class="num">${fmt(N*cpns/100)} €</td></tr><tr><td>Imposta 12,5%</td><td class="num">−${fmt(tax)} €</td></tr><tr><td>Durata</td><td class="num">${fmt(ny,1)} anni</td></tr></table>
-  <p class="note" style="margin-top:8px">Per avere lo stesso netto da un ETF (tassa 26%) servirebbe un rendimento lordo totale di circa <b>${pc(etf)}</b> nello stesso periodo, senza contare i costi.</p></div>`}
+  <p class="note" style="margin-top:8px">Per avere lo stesso netto da un ETF (tassa 26%) servirebbe un rendimento lordo totale di circa <b>${pc(etf)}</b> nello stesso periodo, senza contare i costi.</p>
+  <button class="btn sm" type="button" id="btpSave" style="margin-top:8px">Salva nel Diario</button></div>`}
+function btpList(){return Array.isArray(state.plan.btp)?state.plan.btp.filter(b=>b&&typeof b==='object'&&b.id):[]}
+function addBtp(o){const L=btpList();if(L.length>=50)return false;L.push(o);state.plan.btp=L;savePlan();renderBtpDiary();return true}
+function renderBtpDiary(){const el=$('btpList');if(!el)return;const L=btpList().sort((a,b)=>String(a.mat).localeCompare(String(b.mat)));
+  if(!L.length){el.innerHTML='';return}
+  let tot=0;
+  el.innerHTML=L.map(b=>{const r=btpMath(+b.price,+b.cpn,b.mat,+b.nom,+b.fee||0,b.date?new Date(b.date+'T12:00:00'):null),dd=Math.ceil((new Date(b.mat+'T12:00:00')-Date.now())/864e5),scaduto=dd<=0;if(r)tot+=r.cost;
+    return`<div class="card"><div class="row between"><div class="grow"><span class="tk" style="font-size:14px">${esc(b.name||'BTP')}</span> <span class="badge ${scaduto?'b-NEUTRO':dd<=90?'b-WATCH':'b-ENTRA'}">${scaduto?'SCADUTO':dd<=90?'IN SCADENZA':'IN CORSO'}</span></div><button class="x" data-btp-del="${esc(b.id)}" aria-label="Elimina BTP">×</button></div>
+    <div class="kv num" style="margin-top:8px"><span>Nominale</span><span>${nfmt(+b.nom,0)} €</span><span>Prezzo d'acquisto</span><span>${nfmt(+b.price)}</span><span>Cedola annua</span><span>${nfmt(+b.cpn)}%</span><span>Scadenza</span><span>${esc(String(b.mat).split('-').reverse().join('/'))}${scaduto?'':' · tra '+dd+' gg'}</span>${r?`<span>Netto a scadenza</span><span class="${r.net>=0?'good':'bad'}">${nfmt(r.net)} € (${npc(r.netPct)})</span><span>Netto annuo</span><span>${npc(r.ann)}</span>`:''}</div>
+    ${dd>0&&dd<=90?'<div class="note" style="margin-top:6px">Scade a breve: il rimborso a 100 arriva sul tuo conto titoli. Decidi prima dove reinvestire.</div>':''}</div>`}).join('')+`<div class="note num" style="margin:-4px 0 10px">Totale investito in BTP: ${nfmt(tot)} €. Rendimento calcolato al prezzo d'acquisto, tenuto fino a scadenza.</div>`}
 function renderCalc(){
   const cap=+$('cCap').value,rk=+$('cRisk').value,en=+$('cEntry').value,st=+$('cStop').value,tg=+$('cTarget').value,sat=+$('cSat').value,fx=+$('cFx').value||1;
   const out=$('calcOut');
@@ -804,7 +836,17 @@ $('q').addEventListener('input',()=>{state.q=$('q').value;state.shown=40;renderR
 $('sortSel').addEventListener('change',()=>{state.sort=$('sortSel').value;state.shown=40;renderRadar()});
 ['cCap','cRisk','cEntry','cStop','cTarget','cSat','cFx'].forEach(id=>$(id).addEventListener('input',renderCalc));
 ['bPrice','bCpn','bMat','bNom','bFee'].forEach(id=>$(id).addEventListener('input',renderBtp));
-$('btpPre').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const [p,c,m]=b.dataset.p.split('|');$('bPrice').value=p;$('bCpn').value=c;$('bMat').value=m;renderBtp()});
+function btpFromForm(g){const o={id:uid(),name:String(g.name||'').trim().slice(0,40),price:+g.price,cpn:+g.cpn,mat:g.mat,nom:+g.nom,fee:+g.fee||0,date:g.date||new Date().toISOString().slice(0,10)};
+  if(!btpMath(o.price,o.cpn,o.mat,o.nom,o.fee,new Date(o.date+'T12:00:00')))return null;if(!o.name)o.name='BTP '+nfmt(o.cpn)+'% '+o.mat.split('-').reverse().join('/');return o}
+$('tAdd').addEventListener('click',()=>{const m=$('tMsg'),o=btpFromForm({name:$('tName').value,price:$('tPrice').value,cpn:$('tCpn').value,mat:$('tMat').value,nom:$('tNom').value,fee:$('tFee').value,date:$('tDate').value});
+  if(!o){m.className='note bad';m.textContent='Controlla i dati: prezzo, cedola, scadenza futura e nominale sono obbligatori.';return}
+  if(!addBtp(o)){m.className='note bad';m.textContent='Hai raggiunto il massimo di 50 BTP.';return}
+  m.className='note';m.textContent='BTP aggiunto.';['tName','tPrice','tCpn','tMat','tNom'].forEach(id=>$(id).value='')});
+document.addEventListener('click',e=>{const sv=e.target.closest('#btpSave');if(sv){const nm=(document.querySelector('#btpPre button.on')||{}).textContent;
+    const o=btpFromForm({name:nm||'',price:$('bPrice').value,cpn:$('bCpn').value,mat:$('bMat').value,nom:$('bNom').value,fee:$('bFee').value,date:''});
+    if(o&&addBtp(o)){sv.textContent='Salvato nel Diario ✓';sv.disabled=true}return}
+  const dl=e.target.closest('[data-btp-del]');if(dl){state.plan.btp=btpList().filter(b=>b.id!==dl.dataset.btpDel);savePlan();renderBtpDiary()}});
+$('btpPre').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const [p,c,m]=b.dataset.p.split('|');$('bPrice').value=p;$('bCpn').value=c;$('bMat').value=m;[...$('btpPre').children].forEach(x=>x.classList.toggle('on',x===b));renderBtp()});
 $('cEntry').addEventListener('input',()=>{state.calcT='';state.calcIsin=''});   // cambi prezzo a mano: la scheda ordine non riporta più il ticker di prima
 $('wAdd').addEventListener('click',()=>{const t=$('wTk').value.trim().toUpperCase();if(!t){$('wTk').focus();return}
   const w={t,note:$('wNote').value.trim(),target:+$('wTg').value||0,addedAt:new Date().toISOString()};
@@ -828,7 +870,7 @@ $('jAdd').addEventListener('click',()=>{const t=$('jTk').value.trim().toUpperCas
 $('jTk').addEventListener('input',resetCool);
 
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
-syncPlanInputs();renderPlan();renderSim();renderCalc();renderBtp();renderDiary();
+syncPlanInputs();renderPlan();renderSim();renderCalc();renderBtp();renderBtpDiary();renderDiary();
 loadData().then(()=>{renderDiary();initDb();if(state.pendingCfg)openSettings()});
 </script>
 </body>
