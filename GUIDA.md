@@ -533,3 +533,6 @@ Cosa c'è dietro e dove allargare ancora, sempre su piani gratuiti.
 ### 11.3 Una nota onesta
 
 Più segnali non significano più certezze. Il radar riduce il rumore e ti porta prima sui titoli giusti, ma non prevede il futuro e non è una consulenza finanziaria personalizzata. Il capitale che decidi di rischiare è tuo: lo stop-loss serve proprio a questo.
+
+### 7.1 ter Regole del mio trading
+Nel Piano c'è la scheda **Regole del mio trading**: capitale per il trading, numero massimo di posizioni, rischio per operazione (% del capitale) e dove operi (Milano, borse europee, Stati Uniti). L'app calcola quanto vale ogni posizione, la perdita massima a operazione, il costo di andata e ritorno e quanto può essere stretto lo stop. Se con quel capitale i costi superano l'1% te lo dice. Nel Diario, prima di registrare un'operazione, controlla le regole: se superi il numero di posizioni, il rischio o la dimensione, ti avvisa e devi premere di nuovo per procedere. I costi sono stime con le tariffe lette: verificali sulla schermata d'ordine. Sono regole di gestione del rischio, non consigli su cosa comprare.

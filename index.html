@@ -188,6 +188,14 @@ body.locked>*:not(#lock){visibility:hidden}
     <div id="simOut" style="margin-top:10px"></div>
   </div>
 
+  <h3>Regole del mio trading</h3>
+  <div class="card" id="rulesBox">
+    <p class="note" style="margin:0 0 8px">Per le operazioni a breve, separate dagli ETF a lungo termine. Le scrivi una volta, e il Diario ti avvisa se una nuova operazione le supera. Sono regole di gestione del rischio, non consigli su cosa comprare.</p>
+    <div class="grid2"><div><label for="rCap">Capitale per il trading (€)</label><input id="rCap" type="number" inputmode="decimal" min="0"></div><div><label for="rPos">Posizioni insieme (max)</label><input id="rPos" type="number" inputmode="numeric" min="1" max="10"></div></div>
+    <div class="grid2" style="margin-top:10px"><div><label for="rRisk">Rischio per operazione (% capitale)</label><input id="rRisk" type="number" inputmode="decimal" step="0.1" min="0.1" max="10"></div><div><label for="rVen">Dove opero</label><select id="rVen"><option value="mi">Milano (~6,5 € a ordine)</option><option value="ue">Xetra, Parigi, Amsterdam (~16 €)</option><option value="us">Stati Uniti (~17 €)</option></select></div></div>
+    <div id="rulesOut" style="margin-top:12px"></div>
+  </div>
+
   <h3>Prova di stress</h3>
   <div class="card" id="stressBox">
     <p class="note" style="margin:0 0 8px">Quanto perderebbe il portafoglio se i mercati scendessero di colpo. Scrivi quanto hai (o vuoi avere) in ogni blocco: se non hai ancora toccato nulla, parto dal tuo piano. Sono stime semplificate, non previsioni.</p>
@@ -432,7 +440,9 @@ const CHECKS=['Broker in regime amministrato scelto (es. Directa, Fineco) — le
 const state={data:null,items:[],market:null,q:'',sort:'score',shown:40,sector:'Tutti',
   plan:Object.assign({capital:1000,core:70,res:20,sat:10,t1:false,t2:false,checks:[false,false,false]},lsGet('ar_plan',{})),
   journal:lsGet('ar_journal',[]),watch:lsGet('ar_watch',[]),db:null};
+var RULE_COST={mi:6.5,ue:16,us:17};   // costo stimato per ordine con le tariffe lette (Intesa): da verificare sulla schermata d'ordine
 state.stress=stressClean(lsGet('ar_stress',null));
+state.rules=rulesClean(lsGet('ar_rules',null));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const safeId=s=>String(s).replace(/[^A-Za-z0-9]/g,'_');
 
@@ -715,6 +725,34 @@ const closeSheet=()=>$('sheet').classList.remove('on');
 
 /* ============ PIANO ============ */
 function syncPlanInputs(){const p=state.plan;[['pCap','capital'],['pCore','core'],['pRes','res'],['pSat','sat']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=p[k]})}
+// ---- Regole del mio trading: numero di posizioni, rischio per operazione e costi, controllati anche nel Diario ----
+function rulesClean(o){if(!o||typeof o!=='object')return null;const out={},lim={cap:[0,1e9],pos:[1,10],risk:[.1,10]};
+  for(const k in lim){const v=num(o[k]);if(v===v&&v>=lim[k][0])out[k]=Math.min(v,lim[k][1])}
+  if(out.pos!=null)out.pos=Math.floor(out.pos);if(RULE_COST[o.ven])out.ven=o.ven;return out}
+function rulesDefaults(){const p=state.plan;return{cap:Math.round(Math.max(0,+p.capital||0)*(+p.sat||0)/100),pos:2,risk:1,ven:'mi'}}
+function rulesVals(){return Object.assign(rulesDefaults(),state.rules||{})}
+function rulesCalc(v){const per=v.cap/v.pos,maxLoss=v.cap*v.risk/100,rt=2*RULE_COST[v.ven],costPct=per>0?rt/per*100:null,minPos=rt/.01,stopMax=per>0?maxLoss/per*100:null;
+  return{per,maxLoss,rt,costPct,minPos,stopMax}}
+function rulesCheck(v,sh,en,st){const out=[],open=state.journal.filter(j=>j&&j.status==='open').length,c=rulesCalc(v),risk=(en-st)*sh,size=sh*en;
+  if(open>=v.pos)out.push(`hai già ${open} ${open===1?'posizione aperta':'posizioni aperte'} (massimo ${v.pos})`);
+  if(risk>c.maxLoss*1.05)out.push(`rischio ${eur(risk)} contro un massimo di ${eur(c.maxLoss)}`);
+  if(size>c.per*1.25)out.push(`posizione da ${eur(size)} contro circa ${eur(c.per)} previsti`);
+  return out}
+function syncRulesInputs(){if(!$('rCap'))return;const v=rulesVals();[['rCap','cap'],['rPos','pos'],['rRisk','risk'],['rVen','ven']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=v[k]})}
+function renderRules(){const el=$('rulesOut');if(!el)return;syncRulesInputs();const v=rulesVals();
+  if(!(v.cap>0)){el.innerHTML='<p class="note">Inserisci il capitale per il trading.</p>';return}
+  const c=rulesCalc(v),costOk=c.costPct<=1,stopTight=c.stopMax<3,row=(a,b,cls)=>`<span>${a}</span><span class="${cls||''}">${b}</span>`;
+  const warn=[];
+  if(!costOk)warn.push(`Con ${eur(c.per)} per posizione i costi di andata e ritorno (${eur(c.rt)}) valgono il ${nfmt(c.costPct,1)}%: parti già in perdita. Sotto l'1% servono almeno ${eur(c.minPos)} a posizione, oppure meno posizioni.`);
+  if(stopTight)warn.push(`Con questo rischio lo stop può stare al massimo a ${nfmt(c.stopMax,1)}% dall'ingresso: così stretto scatta per il normale rumore dei prezzi. Alza il rischio o riduci le posizioni.`);
+  if(v.risk>2)warn.push('Rischiare più del 2% a operazione rende pesanti anche poche perdite di fila.');
+  el.innerHTML=`<div class="card kv num" style="margin:0">${row('Per posizione',eur(c.per))}${row('Perdita massima a operazione',eur(c.maxLoss))}${row('Costo andata e ritorno',eur(c.rt)+' ('+nfmt(c.costPct,1)+'%)',costOk?'good':'bad')}${row('Stop al massimo a',nfmt(c.stopMax,1)+'% dall\'ingresso',stopTight?'bad':'good')}</div>
+  ${warn.map(w=>`<div class="note warn" style="margin-top:8px">${esc(w)}</div>`).join('')}
+  <p class="note" style="margin-top:10px"><b>Le mie regole.</b> 1) Al massimo ${v.pos} ${v.pos===1?'posizione':'posizioni'} insieme, da circa ${esc(eur(c.per))}. 2) Perdo al massimo ${esc(eur(c.maxLoss))} (${nfmt(v.risk,1)}%) a operazione, con lo stop scritto prima di entrare. 3) Opero solo dove il costo resta sotto l'1% (${esc(eur(c.minPos))} a posizione). 4) Le cripto stanno fuori dal piano ETF, con un budget a parte.</p>
+  <p class="note" style="margin-top:6px">Costi: stime con le tariffe lette (0,24% con minimo 3,50 € più costi fissi a Milano, 11 € di minimo sulle borse estere). Verificali sulla schermata d'ordine.</p>`}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#rulesBox'))return;rulesSave()});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#rulesBox'))return;rulesSave()});
+function rulesSave(){state.rules=rulesClean({cap:$('rCap').value,pos:$('rPos').value,risk:$('rRisk').value,ven:$('rVen').value});lsSet('ar_rules',state.rules);renderRules()}
 // ---- Prova di stress: perdita stimata in scenari di calo azionario e di rialzo dei tassi ----
 const STRESS_K=['az','bil','btp','liq','sing','mult','dur','durB'];
 function stressClean(o){if(!o||typeof o!=='object')return null;const out={},lim={az:1e9,bil:1e9,btp:1e9,liq:1e9,sing:1e9,mult:3,dur:30,durB:30};
@@ -743,6 +781,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.clo
   state.stress=stressClean(o);lsSet('ar_stress',state.stress);renderStress()});
 function renderPlan(){
   try{renderStress()}catch(e){}
+  try{renderRules()}catch(e){}
   const p=state.plan,cap=Math.max(0,+p.capital||0),sum=(+p.core||0)+(+p.res||0)+(+p.sat||0);
   $('planWarn').textContent=sum===100?'':`Le percentuali sommano ${sum}%: devono fare 100%.`;
   const parts=[['Core ETF azionario globale',p.core,'var(--ac)','SWDA.MI (MSCI World) oppure CSSPX.MI (S&P 500), ad accumulazione'],['Riserva remunerata',p.res,'var(--wn)','ETF monetario europeo (es. XEON.MI): le "munizioni" in attesa'],['Satellite growth',p.sat,'var(--up)','1-2 titoli dal Radar, solo con segnale pulito e stop-loss']];
@@ -1085,14 +1124,15 @@ $('wAdd').addEventListener('click',()=>{const t=$('wTk').value.trim().toUpperCas
 function detectSetup(t){const x=state.items.find(i=>i.t===t);if(!x)return'altro';const e=x.x||{};
   return x.sc.breakout?'breakout':x.sc.pullback?'pullback':(e.vcp||e.base)?'vcp':(e.rsLead||e.ins||(x.rs||0)>=85)?'rs':'altro'}
 function recentLoss(){const lim=Date.now()-864e5;return state.journal.some(j=>j.status==='closed'&&j.exit<j.entry&&j.closedAt&&new Date(j.closedAt).getTime()>lim)}
-let coolAck=false;
-function resetCool(){coolAck=false;$('jAdd').textContent='Registra operazione'}
+let coolAck=false,ruleAck=false;
+function resetCool(){coolAck=false;ruleAck=false;$('jAdd').textContent='Registra operazione'}
 $('jRule').textContent='Regola: nessun ingresso senza tesi e stop-loss scritti. Dopo una perdita chiusa, l\'app ti ricorda di aspettare 24 ore.';
 $('jAdd').addEventListener('click',()=>{const t=$('jTk').value.trim().toUpperCase(),sh=Math.floor(+$('jSh').value),en=+$('jEn').value,st=+$('jSt').value,tg=+$('jTg').value||0,msg=$('jMsg'),th=$('jNote').value.trim();
   const err=m=>{msg.className='note bad';msg.textContent=m};
   if(!t)return err('Manca il ticker.');if(!(sh>0))return err('Manca la quantità.');if(!(en>0))return err('Manca il prezzo d\'ingresso.');
   if(!(st>0))return err('Senza stop-loss scritto non si entra: inserisci lo stop.');if(st>=en)return err('Lo stop deve stare sotto l\'ingresso.');
   if(th.length<15)return err('Scrivi la tesi (almeno una riga): perché entro e cosa mi fa uscire.');
+  if(state.rules){const rl=rulesCheck(rulesVals(),sh,en,st);if(rl.length){if(!ruleAck){ruleAck=true;$('jAdd').textContent='Registra comunque';msg.className='note warn';msg.textContent='Fuori dalle tue regole di trading: '+rl.join(' · ')+'. Se vuoi procedere lo stesso, premi di nuovo.';return}}}
   let cool=false;if(recentLoss()){if(!coolAck){coolAck=true;$('jAdd').textContent='Registra comunque';msg.className='note warn';msg.textContent='Hai chiuso in perdita nelle ultime 24 ore. Il piano dice di aspettare. Se vuoi procedere lo stesso, premi di nuovo: resta segnato come "dopo una perdita".';return}cool=true}
   const sel=$('jSetup').value,ctx={setup:sel==='auto'?detectSetup(t):sel,regime:(state.market&&state.market.regime)||'n/d',score:(state.items.find(i=>i.t===t)||{sc:{}}).sc.total||null,rs:(state.items.find(i=>i.t===t)||{}).rs||null};
   const j={id:uid(),t,shares:sh,entry:en,stop:st,target:tg,note:th,openedAt:new Date().toISOString(),status:'open',ctx};if(cool)j.cool=1;
