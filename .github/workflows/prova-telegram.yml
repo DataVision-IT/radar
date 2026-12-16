@@ -1,0 +1,19 @@
+name: Prova Telegram
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Invia un messaggio di prova
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+        run: |
+          T="$(printf %s "$TG_TOKEN" | tr -d '[:space:]')"
+          C="$(printf %s "$TG_CHAT" | tr -d '[:space:]')"
+          CODE=$(curl -s -o /tmp/r.json -w "%{http_code}" -X POST "https://api.telegram.org/bot${T}/sendMessage" --data-urlencode "chat_id=${C}" --data-urlencode "text=TradingRadar: collegamento Telegram riuscito")
+          echo "Risposta di Telegram: $CODE"
+          if [ "$CODE" != "200" ]; then python3 -c "import json;d=json.load(open('/tmp/r.json'));print(d.get('description',''))"; exit 1; fi

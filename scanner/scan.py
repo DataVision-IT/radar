@@ -28,6 +28,11 @@ MIN_DOLLAR_VOL = 2_000_000   # volume medio 20 giorni in valuta (solo azioni)
 MIN_PRICE = 2.0              # niente penny stock (prezzo minimo, solo azioni)
 CANDIDATES_MAX = 240
 DOWNLOAD_BUDGET = 22 * 60    # secondi: oltre questo tempo si smette di scaricare liste extra (il job ha un limite di 45 minuti e servono ancora fondamentali e ISIN)
+# Dai Secrets di GitHub possono arrivare spazi o a capo in fondo (capita incollando da telefono): li togliamo, e aggiungiamo https:// all'indirizzo se manca.
+for _k in ("SUPABASE_URL", "SUPABASE_KEY", "ROOM_CODE", "TG_TOKEN", "TG_CHAT", "SEC_USER_AGENT"):
+    if os.environ.get(_k) is not None: os.environ[_k] = os.environ[_k].strip()
+if os.environ.get("SUPABASE_URL") and not os.environ["SUPABASE_URL"].lower().startswith("http"):
+    os.environ["SUPABASE_URL"] = "https://" + os.environ["SUPABASE_URL"]
 WIDE = os.getenv("TR_WIDE", "1") != "0"   # 0 = solo gli indici principali (più veloce)
 
 # ---------- liste curate (i ticker inesistenti vengono semplicemente saltati) ----------
