@@ -78,7 +78,7 @@ body.locked>*:not(#lock){visibility:hidden}
 
 
 /* intro di avvio */
-#intro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#1d1d22 0%,#0b0b0d 64%);animation:iOut .6s ease 3s forwards}
+#intro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#1d1d22 0%,#0b0b0d 64%);animation:iOut .85s ease 3.7s forwards}
 #intro .ivg{width:min(66vw,270px);height:auto;overflow:visible}
 #intro .rn{fill:none;stroke:#3a3a44;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;animation:iDraw 1s ease both}
 #intro .r1{animation-delay:.05s}#intro .r2{animation-delay:.2s}#intro .r3{animation-delay:.35s}
@@ -118,7 +118,7 @@ body.locked>*:not(#lock){visibility:hidden}
 </svg>
 <div class="iw">TradingRadar</div><div class="il"></div><div class="is">dove c'è slancio adesso</div>
 </div>
-<script>(function(){var e=document.getElementById('intro');if(!e)return;var k=function(){if(e.parentNode)e.parentNode.removeChild(e)};try{if(/nointro/.test(location.search)||sessionStorage.getItem('ar_intro')||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){k();return}sessionStorage.setItem('ar_intro','1')}catch(x){}e.addEventListener('click',function(){e.style.transition='opacity .25s';e.style.opacity='0';setTimeout(k,260)});setTimeout(k,3700)})();</script>
+<script>(function(){var e=document.getElementById('intro');if(!e)return;var k=function(){if(e.parentNode)e.parentNode.removeChild(e)};try{if(/nointro/.test(location.search)||sessionStorage.getItem('ar_intro')||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){k();return}sessionStorage.setItem('ar_intro','1')}catch(x){}e.addEventListener('click',function(){e.style.transition='opacity .25s';e.style.opacity='0';setTimeout(k,260)});setTimeout(k,4700)})();</script>
 <div id="lock" hidden role="dialog" aria-modal="true" aria-label="App bloccata"><div class="box"><h2 style="margin-bottom:6px">TradingRadar bloccata</h2><p class="note" style="margin-bottom:14px">Inserisci il PIN per continuare.</p>
 <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN"><button class="btn" id="pinGo" style="width:100%;margin-top:12px">Sblocca</button>
 <p id="pinMsg" class="note" style="margin-top:10px;min-height:20px" role="status"></p><button class="btn ghost sm" id="pinForgot" style="margin-top:6px">PIN dimenticato</button></div></div>
@@ -339,7 +339,7 @@ function demoMarket(L){const S=L.filter(i=>i.s!=='ETF'),n=S.length||1,p=f=>Math.
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:2});
-const f2=n=>n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f2=n=>n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:(Math.abs(n)<1&&n!==0)?4:2});
 const sgn=n=>(n>=0?'+':'−')+f2(Math.abs(n))+'%';
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -528,6 +528,9 @@ const CLS_NOTE={'Obbligazioni':'Le obbligazioni si muovono in senso opposto ai t
  'Cripto':'Le cripto-attività oscillano molto più di azioni e ETF (cali del 50% o più non sono rari), il mercato è aperto 7 giorni su 7 e i prezzi qui sono in dollari. Non hanno ISIN né KID e non sono coperte dalle tutele dei prodotti finanziari tradizionali. Lo score misura solo il trend del prezzo e non dice se il progetto vale: lo stop va messo più largo e la quantità più piccola.',
  'Monetario':'Segue il tasso a breve termine e oscilla pochissimo: serve come riserva, non come occasione. Il rendimento e la tassazione vanno verificati sulla scheda del prodotto.'};
 function classNote(x){if(x.s!=='ETF')return'';const n=CLS_NOTE[acOf(x)];return n?`<div class="card" style="font-size:14px"><b>${esc(acOf(x))}: cosa tenere presente</b><p class="note" style="margin:6px 0 0">${n}</p></div>`:''}
+function dataBlock(x){const d=x.asof&&/^\d{4}-\d{2}-\d{2}$/.test(x.asof)?x.asof.slice(8,10)+'/'+x.asof.slice(5,7)+'/'+x.asof.slice(0,4):'';
+  const w=Array.isArray(x.dq)?x.dq.filter(q=>typeof q==='string').slice(0,3):[];
+  return`<h3>Qualità del dato</h3>${w.map(q=>`<div class="card warn" style="font-size:14px;margin-bottom:8px"><b>Attenzione:</b> ${esc(q)}.</div>`).join('')}<div class="card"><p class="note" style="margin:0">Fonte: Yahoo Finance, gratuita e <b>non ufficiale</b>${d?`; ultima chiusura nel dato: <b>${esc(d)}</b>`:''}. I prezzi possono avere qualche minuto di ritardo ed errori. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
 function idBlock(x){const isin=ISIN_RE.test(x.isin||'')?x.isin:'',etf=x.s==='ETF';
   if(etf&&x.dom==='CRYPTO')return`<h3>Come si comprano</h3><div class="card warn" style="font-size:14px"><b>Cripto-attività: niente ISIN e niente KID.</b> Non si comprano dall'app della banca come un ETF, ma da un exchange o da un intermediario autorizzato (verifica che sia iscritto al registro OAM e che operi secondo la normativa europea MiCA). Le plusvalenze sono tassate in modo diverso dagli ETF: oggi 33% secondo le regole in vigore dal 2026, da verificare con un commercialista. Il prezzo qui è in dollari, quindi conta anche il cambio.</div>`;
   if(etf&&x.dom==='US')return`<div class="card bad" style="font-size:14px"><b>ETF domiciliato negli USA: da Italia non si può comprare.</b> Manca il KID richiesto dalla normativa PRIIPs e i broker europei bloccano gli acquisti ai privati. Qui serve solo come riferimento di mercato: per investire cerca l'equivalente UCITS (domicilio Irlanda o Lussemburgo), con il suo KID.</div>`;
@@ -546,6 +549,7 @@ function openSheet(t){
   ${x.c?chartSVG(x):liteChart(x.spark)}
   ${whyBlock(x)}
   ${idBlock(x)}
+  ${dataBlock(x)}
   ${classNote(x)}
   <h3>Come si forma lo score</h3>
   ${s.fund!=null?bar('Fondamentali (crescita, margini, cassa)',s.fund,40):'<p class="note">'+(x.s==='ETF'?'ETF: nessun fondamentale, ':'Fondamentali non disponibili: ')+'lo score usa solo la parte tecnica riscalata a 100.</p>'}

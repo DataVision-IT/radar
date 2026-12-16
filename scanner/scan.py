@@ -324,6 +324,28 @@ def build_universe(watch):
     return list(uni.values())
 
 # ---------- dati ----------
+STALE_DAYS = 7   # ultimo dato più vecchio di così: lo strumento è fermo o non aggiornato, meglio non mostrarlo come attuale
+
+def data_quality(t, s, today=None):
+    """Controlli di coerenza sui prezzi scaricati (fonte gratuita e non ufficiale).
+    Ritorna (usabile, avvisi): se i dati recenti sono incoerenti o troppo vecchi lo strumento si scarta,
+    se c'è solo qualcosa di strano (un salto enorme, pochi scambi) resta ma con un avviso visibile nell'app."""
+    c, h, l, v, d = s["c"], s["h"], s["l"], s["v"], s["d"]; n = len(c); flags = []
+    today = today or datetime.now(timezone.utc).date()
+    if min(c[-60:]) <= 0 or min(l[-60:]) <= 0: return False, ["prezzi nulli o negativi"]
+    bad = [i for i in range(n - 60, n) if h[i] < l[i] * 0.999 or c[i] > h[i] * 1.01 or c[i] < l[i] * 0.99]
+    if bad and bad[-1] >= n - 5: return False, ["barre dei prezzi incoerenti negli ultimi giorni"]
+    try: last = datetime.fromisoformat(d[-1]).date()
+    except ValueError: return False, ["data dell'ultimo prezzo non valida"]
+    if (today - last).days > STALE_DAYS: return False, [f"ultimo prezzo del {d[-1]}: troppo vecchio"]
+    lim = 0.6 if t.endswith("-USD") else 0.5
+    for i in range(n - 5, n):
+        r = c[i] / c[i - 1] - 1
+        if abs(r) > lim: flags.append(f"salto di {r * 100:+.0f}% il {d[i][8:10]}/{d[i][5:7]}: verifica il dato prima di fidarti")
+    if bad: flags.append("alcune barre recenti dei prezzi sono incoerenti")
+    if not t.endswith("-USD") and sum(1 for x in v[-20:] if x == 0) >= 10: flags.append("scambi scarsi: molti giorni senza volumi, il prezzo può essere poco affidabile")
+    return True, flags
+
 def series_from_df(df, tickers):
     import pandas as pd
     multi = isinstance(df.columns, pd.MultiIndex); out = {}
@@ -335,9 +357,15 @@ def series_from_df(df, tickers):
             sub = sub.tail(260)
             if t not in ETF_T and (float(sub["Close"].iloc[-1]) < MIN_PRICE or
                                    float((sub["Close"].tail(20) * sub["Volume"].tail(20)).mean()) < MIN_DOLLAR_VOL): continue   # scarta subito i titoli illiquidi: meno memoria
-            r2 = lambda s: [round(float(x), 2) for x in s]
-            out[t] = {"c": r2(sub["Close"]), "h": r2(sub["High"]), "l": r2(sub["Low"]), "v": [int(x) for x in sub["Volume"]],
-                      "d": [d.strftime("%Y-%m-%d") for d in sub.index]}
+            nd = 4 if float(sub["Close"].iloc[-1]) < 5 else 2      # sotto i 5 $ servono più decimali (cripto e titoli a prezzo basso)
+            r2 = lambda s: [round(float(x), nd) for x in s]
+            ser = {"c": r2(sub["Close"]), "h": r2(sub["High"]), "l": r2(sub["Low"]), "v": [int(x) for x in sub["Volume"]],
+                   "d": [d.strftime("%Y-%m-%d") for d in sub.index]}
+            ok, flags = data_quality(t, ser)
+            if not ok:
+                print(f"[qualità] {t} scartato: {flags[0]}", file=sys.stderr); continue
+            if flags: ser["dq"] = flags
+            out[t] = ser
         except Exception:
             continue
     return out
@@ -533,6 +561,8 @@ def pack(rows, watch_t):
         if r["t"] in ETF_META: it.update(ETF_META[r["t"]])
         if r["t"] in ETF_CLASS: it["ac"] = ETF_CLASS[r["t"]]
         s = r["ser"]
+        it["asof"] = s["d"][-1]
+        if s.get("dq"): it["dq"] = s["dq"][:3]
         if r["t"] in full: it.update(c=s["c"], h=s["h"], l=s["l"], v=s["v"])
         else: it["spark"] = s["c"][-60:]
         out.append(it)
