@@ -61,7 +61,7 @@ jobs:
           cp -r data site/data
           python tools/harden.py site/index.html   # CSP con impronte degli script, anti-iframe, niente referrer
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
