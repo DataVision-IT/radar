@@ -284,7 +284,7 @@ const isoPlus=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10);
 const DEMOX={PLTR:{ins:{n:3,v:420000,d:6,top:true}},NU:{ins:{n:2,v:180000,d:9,top:false}},GOOGL:{er:isoPlus(3)},NVDA:{er:isoPlus(5)}};
 const DEMOAC={TLT:'Obbligazioni','SEGA.MI':'Obbligazioni',GLD:'Materie prime','SGLN.MI':'Materie prime',VNQ:'Immobiliare','XEON.MI':'Monetario'};
 function demoData(){return{source:'demo',updated:new Date().toISOString(),items:UNI.map(u=>({t:u.t,n:u.n,s:u.s,fund:u.fund,...(u.s==='ETF'?{ac:DEMOAC[u.t]||'ETF azionari'}:{}),...(DEMOX[u.t]?{x:DEMOX[u.t]}:{}),...genSeries(u)}))}}
-const CLS_ORDER=['Azioni','ETF azionari','Obbligazioni','Materie prime','Immobiliare','Monetario'];
+const CLS_ORDER=['Azioni','ETF azionari','Bilanciati','Obbligazioni','Materie prime','Immobiliare','Monetario'];
 const acOf=x=>x.s==='ETF'?(CLS_ORDER.includes(x.ac)?x.ac:'ETF azionari'):'Azioni';
 function classPanorama(L){const by={},med=a=>a.slice().sort((p,q)=>p-q)[a.length>>1];
   L.forEach(i=>{if(!i.c||i.c.length<65||i.s==='Altro')return;(by[acOf(i)]=by[acOf(i)]||[]).push(i)});
@@ -483,6 +483,7 @@ const ISIN_RE=/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
 const CLS_NOTE={'Obbligazioni':'Le obbligazioni si muovono in senso opposto ai tassi: se i tassi salgono i prezzi scendono, e più la scadenza è lunga più oscillano. Contano anche la valuta (euro o dollaro), il rischio dell\'emittente e se la cedola è distribuita o reinvestita. Lo score misura solo il trend del prezzo, non se il rendimento è conveniente.',
  'Materie prime':'Oro e materie prime non pagano interessi o dividendi e possono oscillare molto. I prezzi sono in dollari, quindi conta anche il cambio. Un ETC è un titolo di debito garantito dal metallo, non un fondo. Lo score misura solo il trend del prezzo.',
  'Immobiliare':'Azioni e fondi immobiliari (REIT) sono sensibili ai tassi di interesse e distribuiscono dividendi. Lo score misura solo il trend del prezzo.',
+ 'Bilanciati':'Un solo ETF che unisce azioni e obbligazioni in proporzione fissa (per esempio 60% azioni e 40% obbligazioni) e si ribilancia da solo. Oscilla meno di un ETF solo azionario ma non è privo di rischio. Lo score misura solo il trend del prezzo, non se la proporzione è adatta a te.',
  'Monetario':'Segue il tasso a breve termine e oscilla pochissimo: serve come riserva, non come occasione. Il rendimento e la tassazione vanno verificati sulla scheda del prodotto.'};
 function classNote(x){if(x.s!=='ETF')return'';const n=CLS_NOTE[acOf(x)];return n?`<div class="card" style="font-size:14px"><b>${esc(acOf(x))}: cosa tenere presente</b><p class="note" style="margin:6px 0 0">${n}</p></div>`:''}
 function idBlock(x){const isin=ISIN_RE.test(x.isin||'')?x.isin:'',etf=x.s==='ETF';

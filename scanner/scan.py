@@ -52,7 +52,27 @@ ETF_META = {"SWDA.MI": {"isin": "IE00B4L5Y983", "dom": "IE"}, "CSSPX.MI": {"isin
             "EIMI.MI": {"isin": "IE00BKM4GZ66", "dom": "IE"}, "XEON.MI": {"isin": "LU0290358497", "dom": "LU"},
             "VWCE.MI": {"isin": "IE00BK5BQT80", "dom": "IE"},
             "SEGA.MI": {"isin": "IE00B4WXJJ64", "dom": "IE"}, "SGLN.MI": {"isin": "IE00B4ND3602", "dom": "IE"},
-            "IWDP.MI": {"isin": "IE00B1FZS350", "dom": "IE"}}
+            "IWDP.MI": {"isin": "IE00B1FZS350", "dom": "IE"},
+            "VWRL.MI": {"isin": "IE00B3RBWM25", "dom": "IE"},
+            "VUAA.MI": {"isin": "IE00BFMXXD54", "dom": "IE"},
+            "VUSA.MI": {"isin": "IE00B3XXRP09", "dom": "IE"},
+            "VHVE.MI": {"isin": "IE00BK5BQV03", "dom": "IE"},
+            "VNRA.MI": {"isin": "IE00BK5BQW10", "dom": "IE"},
+            "VEUR.MI": {"isin": "IE00B945VV12", "dom": "IE"},
+            "VFEA.MI": {"isin": "IE00BK5BR733", "dom": "IE"},
+            "VJPN.MI": {"isin": "IE00B95PGT31", "dom": "IE"},
+            "VAPX.MI": {"isin": "IE00B9F5YL18", "dom": "IE"},
+            "VHYL.MI": {"isin": "IE00B8GKDB10", "dom": "IE"},
+            "VUKE.MI": {"isin": "IE00B810Q511", "dom": "IE"},
+            "VAGF.MI": {"isin": "IE00BG47KH54", "dom": "IE"},
+            "VGEA.MI": {"isin": "IE00BH04GL39", "dom": "IE"},
+            "VECA.MI": {"isin": "IE00BGYWT403", "dom": "IE"},
+            "VUCE.MI": {"isin": "IE00BGYWFK87", "dom": "IE"},
+            "VDTA.MI": {"isin": "IE00BGYWFS63", "dom": "IE"},
+            "VDEA.MI": {"isin": "IE00BGYWCB81", "dom": "IE"},
+            "VNGA40.MI": {"isin": "IE00BMVB5M21", "dom": "IE"},
+            "VNGA60.MI": {"isin": "IE00BMVB5P51", "dom": "IE"},
+            "VNGA80.MI": {"isin": "IE00BMVB5R75", "dom": "IE"}}
 # ISIN e codici di Borsa Italiana verificati sulle schede ufficiali: SEGA (Euro Govt Bond), SGLN (oro fisico, ETC), IWDP (immobiliare globale)
 for _t in ("SPY", "QQQ", "IWM", "SMH", "XBI", "XLK", "XLV", "XLE", "XLF", "EEM",
            "TLT", "IEF", "SHY", "LQD", "HYG", "TIP", "AGG", "GLD", "SLV", "DBC", "USO", "VNQ"): ETF_META[_t] = {"dom": "US"}
@@ -71,12 +91,15 @@ ETFS += [("TLT","Treasury USA 20+ anni"),("IEF","Treasury USA 7-10 anni"),("SHY"
          ("SEGA.MI","iShares Core Euro Govt Bond (dist)"),
          ("GLD","Oro"),("SLV","Argento"),("DBC","Materie prime diversificate"),("USO","Petrolio"),("SGLN.MI","iShares Physical Gold (ETC)"),
          ("VNQ","Immobiliare USA (REIT)"),("IWDP.MI","iShares Developed Markets Property Yield")]
+# gamma Vanguard quotata a Milano (ISIN e codici dalla gamma ufficiale Vanguard per Borsa Italiana)
+ETFS += [("VWRL.MI","Vanguard FTSE All-World (dist)"),("VUAA.MI","Vanguard S&P 500 (acc)"),("VUSA.MI","Vanguard S&P 500 (dist)"),("VHVE.MI","Vanguard FTSE Developed World (acc)"),("VNRA.MI","Vanguard FTSE North America (acc)"),("VEUR.MI","Vanguard FTSE Developed Europe (dist)"),("VFEA.MI","Vanguard FTSE Emerging Markets (acc)"),("VJPN.MI","Vanguard FTSE Japan (dist)"),("VAPX.MI","Vanguard Asia Pacifico ex Giappone (dist)"),("VHYL.MI","Vanguard FTSE All-World High Dividend (dist)"),("VUKE.MI","Vanguard FTSE 100 (dist)"),("VAGF.MI","Vanguard Global Aggregate Bond, EUR hedged (acc)"),("VGEA.MI","Vanguard Eurozone Government Bond (acc)"),("VECA.MI","Vanguard EUR Corporate Bond (acc)"),("VUCE.MI","Vanguard USD Corporate Bond (acc)"),("VDTA.MI","Vanguard USD Treasury Bond (acc)"),("VDEA.MI","Vanguard USD Emerging Markets Govt Bond (acc)"),("VNGA40.MI","Vanguard LifeStrategy 40% azioni (acc)"),("VNGA60.MI","Vanguard LifeStrategy 60% azioni (acc)"),("VNGA80.MI","Vanguard LifeStrategy 80% azioni (acc)")]
 # classe di attivo: serve al Panorama (cosa è forte adesso) e al filtro dell'app; le azioni singole sono "Azioni"
 ETF_CLASS = {}
-for _c, _l in (("ETF azionari", "SPY QQQ IWM SMH XBI XLK XLV XLE XLF EEM SWDA.MI CSSPX.MI EIMI.MI VWCE.MI"),
-               ("Obbligazioni", "TLT IEF SHY AGG LQD HYG TIP SEGA.MI"),
+for _c, _l in (("ETF azionari", "SPY QQQ IWM SMH XBI XLK XLV XLE XLF EEM SWDA.MI CSSPX.MI EIMI.MI VWCE.MI VWRL.MI VUAA.MI VUSA.MI VHVE.MI VNRA.MI VEUR.MI VFEA.MI VJPN.MI VAPX.MI VHYL.MI VUKE.MI"),
+               ("Obbligazioni", "TLT IEF SHY AGG LQD HYG TIP SEGA.MI VAGF.MI VGEA.MI VECA.MI VUCE.MI VDTA.MI VDEA.MI"),
                ("Materie prime", "GLD SLV DBC USO SGLN.MI"),
                ("Immobiliare", "VNQ IWDP.MI"),
+               ("Bilanciati", "VNGA40.MI VNGA60.MI VNGA80.MI"),
                ("Monetario", "XEON.MI")):
     for _t in _l.split(): ETF_CLASS[_t] = _c
 ETF_T = {t for t, _ in ETFS} | {"^VIX"}
