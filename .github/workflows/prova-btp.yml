@@ -1,0 +1,24 @@
+name: Prova prezzi BTP
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Legge la pagina di un BTP e mostra cosa trova
+        run: |
+          CODE=$(curl -sL -A "Mozilla/5.0 (compatible; TradingRadar personal use)" -o /tmp/p.html -w "%{http_code} %{size_download}" "https://www.borsaitaliana.it/borsa/obbligazioni/mot/btp/scheda/IT0005716839.html?lang=it")
+          echo "HTTP e byte: $CODE"
+          python3 - <<'P'
+          import re,html
+          s=open('/tmp/p.html',encoding='utf-8',errors='replace').read()
+          t=re.sub(r'(?is)<(script|style)[^>]*>.*?</\1>','',s)
+          t=re.sub(r'(?s)<[^>]+>','\n',t);t=html.unescape(t)
+          L=[x.strip() for x in t.split('\n') if x.strip()]
+          print('righe di testo:',len(L))
+          for i,x in enumerate(L):
+              if re.search(r'(?i)ultimo prezzo|prezzo ufficiale|rendimento|data ed ora|ultimo contratto|duration|titolo|isin|prezzo di riferimento',x): print(i,repr(x[:90]),'->',[y[:40] for y in L[i+1:i+3]])
+          P
