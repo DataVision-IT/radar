@@ -720,6 +720,7 @@ def quick_alerts(quotes, watch, journal, state, today):
     state["sent"] = {k: v for k, v in sent.items() if v >= limit}
     return msgs
 
+GAIN_GOAL = 10   # % di guadagno sul prezzo d'ingresso oltre il quale scatta l'avviso "incassa" (se non c'è un target)
 EXIT_DAYS = 60   # stessa durata del backtest: oltre questo tempo senza target la tesi va rivalutata
 
 def exit_review(row, j, today):
@@ -733,6 +734,12 @@ def exit_review(row, j, today):
             peak = max(hs); trail = round(peak - 2 * m["atr"], 2)
             if p < trail:
                 out.append(("trail", "alta", f"ha restituito più di 2 volte la sua volatilità dal massimo ({peak:.2f}): stop mobile a {trail:.2f}, il prezzo è sotto"))
+    if entry > 0 and p > entry:
+        gain = (p / entry - 1) * 100
+        if gain >= GAIN_GOAL and tgt <= entry:   # con un target impostato ci pensa l'avviso di target
+            out.append(("gain", "media", f"è salito del {gain:.1f}% dal tuo ingresso: obiettivo di guadagno raggiunto, valuta di incassare tutto o una parte"))
+        if gain >= 5 and p - m["sma50"] > 4 * m["atr"] and m["rsi"] >= 68:
+            out.append(("stretch", "media", f"salita molto tirata (+{gain:.1f}%, RSI {m['rsi']:.0f}, prezzo lontano dalla media a 50 giorni): un rallentamento è più probabile, valuta di incassare una parte"))
     if p < m["sma200"]: out.append(("sma200", "alta", "il prezzo è sotto la media a 200 giorni: il trend di fondo è finito"))
     elif p < m["sma50"]: out.append(("sma50", "media", "il prezzo è sotto la media a 50 giorni: il trend si sta indebolendo"))
     er = (row.get("x") or {}).get("er")
