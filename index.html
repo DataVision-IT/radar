@@ -138,7 +138,7 @@ body.locked>*:not(#lock){visibility:hidden}
   <div id="mktCard"></div>
   <div id="btCard"></div>
   <div id="liveCard"></div>
-  <div class="srow"><input id="q" type="search" placeholder="Cerca ticker o nome" autocomplete="off" aria-label="Cerca titolo"><select id="sortSel" aria-label="Ordina per" style="width:auto"><option value="score">Score</option><option value="rs">Forza relativa</option><option value="ins">Insider</option></select></div>
+  <div class="srow"><input id="q" type="search" placeholder="Cerca ticker, nome o ISIN" autocomplete="off" aria-label="Cerca titolo"><select id="sortSel" aria-label="Ordina per" style="width:auto"><option value="score">Score</option><option value="rs">Forza relativa</option><option value="ins">Insider</option></select></div>
   <div class="chips" id="secChips"></div>
   <div class="note" id="radarSum" style="margin:4px 0 10px"></div>
   <div id="radarList"></div>
@@ -502,7 +502,8 @@ function renderRadar(){
   const SECS=['Tutti','Segnali','Precoci',...CLS_ORDER.slice(1).filter(c=>state.items.some(i=>i.s==='ETF'&&acOf(i)===c)).map(c=>'cls:'+c),...SEC_ORDER.filter(x=>x!=='ETF'&&state.items.some(i=>i.s===x))];
   $('secChips').innerHTML=SECS.map(s=>`<button data-sec="${esc(s)}" class="${s===state.sector?'on':''}">${esc(s.startsWith('cls:')?s.slice(4):(SEC_LABEL[s]||s))}</button>`).join('');
   let L=state.items.slice();const q=state.q.trim().toLowerCase();
-  if(q)L=L.filter(x=>x.t.toLowerCase().includes(q)||String(x.n).toLowerCase().includes(q));
+  if(q){const qi=q.replace(/\s+/g,''),ALT={v40a:'vnga40.mi',v60a:'vnga60.mi',v80a:'vnga80.mi',vwce:'vwce.mi',vwrl:'vwrl.mi'};
+    L=L.filter(x=>x.t.toLowerCase().includes(q)||String(x.n).toLowerCase().includes(q)||(qi.length>=4&&String(x.isin||'').toLowerCase().includes(qi))||(ALT[qi]&&x.t.toLowerCase()===ALT[qi]))}
   if(state.sector==='Segnali')L=L.filter(x=>x.sc.signal==='ENTRA'||x.sc.signal==='WATCH');
   else if(state.sector==='Precoci')L=L.filter(EARLY);
   else if(String(state.sector).startsWith('cls:'))L=L.filter(x=>acOf(x)===state.sector.slice(4));
