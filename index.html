@@ -224,7 +224,7 @@ body.locked>*:not(#lock){visibility:hidden}
     </div>
     <div class="grid2" style="margin-top:10px">
       <div><label for="bNom">Valore nominale (€)</label><input id="bNom" type="number" inputmode="decimal" value="4000"></div>
-      <div><label for="bFee">Commissioni totali (€)</label><input id="bFee" type="number" inputmode="decimal" step="any" value="0"></div>
+      <div><label for="bFee">Commissioni (€, stima Intesa)</label><input id="bFee" type="number" inputmode="decimal" step="any" value="0"></div>
     </div>
     <div id="btpOut" style="margin-top:10px"></div>
     <p class="note" style="margin-top:8px">I due esempi usano il prezzo d'asta dell'11/12/2026 (fonte Banca d'Italia), non la quotazione di oggi: prima di comprare controlla il prezzo vero nella tua app. Il calcolo tiene conto del rateo di cedola e tiene i titoli fino a scadenza; il rimborso a 100 è garantito solo se lo Stato non fallisce. Se vendi prima, il prezzo può essere più basso o più alto.</p>
@@ -649,6 +649,7 @@ function btpMath(pr,cp,md,N,fee,settle){
   return{acc,ytm,cost,cpns,tax,net,netPct:net/cost*100,ny,ann:(Math.pow(1+net/cost,1/ny)-1)*100,N}}
 const nfmt=(n,d=2)=>n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}),npc=n=>(n>0?'+':'')+nfmt(n)+'%';
 function renderBtp(){
+  if(!$('bFee').dataset.manual){const n=+$('bNom').value,p=+$('bPrice').value;if(n>0&&p>0)$('bFee').value=(Math.max(3.5,n*p/100*.0024)+3.5).toFixed(2)}
   const out=$('btpOut'),pr=+$('bPrice').value,cp=+$('bCpn').value,N=+$('bNom').value,fee=+$('bFee').value||0,md=$('bMat').value;
   const r=btpMath(pr,cp,md,N,fee);
   if(!r){out.innerHTML='<div class="empty">Inserisci prezzo, cedola, scadenza futura e nominale.</div>';return}
@@ -672,7 +673,7 @@ function renderCalc(){
   if(!(cap>0&&rk>0&&en>0&&st>0)){out.innerHTML='<div class="empty">Inserisci ingresso e stop-loss per calcolare la dimensione della posizione.</div>';return}
   if(st>=en){out.innerHTML='<div class="card bad"><b>Lo stop-loss deve stare sotto il prezzo d\'ingresso</b> (operazioni long).</div>';return}
   const budget=cap*rk/100,perShare=(en-st),rawSh=Math.floor(budget*fx/perShare),satCap=cap*sat/100,shSat=Math.floor(satCap*fx/en),sh=Math.max(0,Math.min(rawSh,shSat));
-  const cost=sh*en/fx,realRisk=sh*perShare/fx,fee=Math.max(3.5,cost*.0024)*2;
+  const cost=sh*en/fx,realRisk=sh*perShare/fx,fee=(Math.max(3.5,cost*.0024)+3)*2;
   const rr=tg>en?Math.round((tg-en)/perShare*100)/100:null,reward=tg>en?sh*(tg-en)/fx:null;
   const flags=[];
   if(rk>1.5)flags.push(['bad',`Rischio ${f2(rk)}% oltre il massimo tollerato (1-1,5%).`]);
@@ -836,6 +837,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('q').addEventListener('input',()=>{state.q=$('q').value;state.shown=40;renderRadar()});
 $('sortSel').addEventListener('change',()=>{state.sort=$('sortSel').value;state.shown=40;renderRadar()});
 ['cCap','cRisk','cEntry','cStop','cTarget','cSat','cFx'].forEach(id=>$(id).addEventListener('input',renderCalc));
+$('bFee').addEventListener('input',()=>{$('bFee').dataset.manual='1'});
 ['bPrice','bCpn','bMat','bNom','bFee'].forEach(id=>$(id).addEventListener('input',renderBtp));
 function btpFromForm(g){const o={id:uid(),name:String(g.name||'').trim().slice(0,40),price:+g.price,cpn:+g.cpn,mat:g.mat,nom:+g.nom,fee:+g.fee||0,date:g.date||new Date().toISOString().slice(0,10)};
   if(!btpMath(o.price,o.cpn,o.mat,o.nom,o.fee,new Date(o.date+'T12:00:00')))return null;if(!o.name)o.name='BTP '+nfmt(o.cpn)+'% '+o.mat.split('-').reverse().join('/');return o}
