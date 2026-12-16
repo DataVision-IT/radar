@@ -19,6 +19,7 @@ import insider as ins
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
 INS = ROOT / "data" / "insider.json"
+SIG = ROOT / "data" / "signals.json"
 FUND_MAX_AGE = timedelta(hours=20)
 UA_WEB = "Mozilla/5.0 (TradingRadar)"
 SP500_CSV = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
@@ -568,6 +569,62 @@ def pack(rows, watch_t):
         out.append(it)
     return out
 
+# ---------- prova dal vivo dei segnali (senza soldi veri) ----------
+SIG_H = (5, 20, 60)        # dopo quante sedute si guarda com'è andata
+SIG_PAUSE_DAYS = 14        # lo stesso titolo non viene registrato di nuovo prima di due settimane
+SIG_KEEP_DAYS = 420
+
+def _sig_class(r): return ETF_CLASS.get(r["t"], "ETF azionari") if r["s"] == "ETF" else "Azioni"
+
+def signals_update(doc, rows, regime=None):
+    """Registra ogni segnale ENTRA e, quando passano 5, 20 e 60 sedute, misura com'è andata (rendimento, extra rispetto all'S&P 500 e stop toccato).
+    Usa la chiusura del giorno del segnale: è una prova su carta, utile per capire se il metodo funziona davvero."""
+    log = [e for e in doc.get("log", []) if isinstance(e, dict) and e.get("t") and e.get("d")]
+    spy = (rows.get("SPY") or {}).get("ser")
+    last = {}
+    for e in log: last[e["t"]] = max(last.get(e["t"], ""), e["d"])
+    sp_idx = {d: i for i, d in enumerate(spy["d"])} if spy else {}
+    for t, r in rows.items():
+        if r.get("sc", {}).get("signal") != "ENTRA": continue
+        ser = r["ser"]; d = ser["d"][-1]
+        if last.get(t) == d: continue
+        if t in last and (datetime.fromisoformat(d) - datetime.fromisoformat(last[t])).days < SIG_PAUSE_DAYS: continue
+        m = r["m"]
+        e = {"t": t, "d": d, "p": round(m["price"], 4), "sc": r["sc"]["total"], "ac": _sig_class(r), "rg": regime or "", "r": round(2 * m["atr"] / m["price"], 4), "res": {}}
+        log.append(e); last[t] = d
+    cut = (datetime.now(timezone.utc).date() - timedelta(days=SIG_KEEP_DAYS)).isoformat()
+    log = [e for e in log if e["d"] >= cut][-4000:]
+    for e in log:
+        r = rows.get(e["t"])
+        if not r: continue
+        ser = r["ser"]
+        try: i = ser["d"].index(e["d"])
+        except ValueError: continue
+        for h in SIG_H:
+            k = str(h)
+            if k in e.get("res", {}) or i + h >= len(ser["c"]): continue
+            ret = (ser["c"][i + h] / e["p"] - 1) * 100
+            ex = None
+            j = sp_idx.get(e["d"])
+            if j is not None and j + h < len(spy["c"]): ex = round(ret - (spy["c"][j + h] / spy["c"][j] - 1) * 100, 2)
+            stop = 1 if min(ser["l"][i + 1:i + h + 1]) <= e["p"] * (1 - e["r"]) else 0
+            e.setdefault("res", {})[k] = [round(ret, 2), ex, stop]
+    med = lambda a: sorted(a)[len(a) // 2] if a else None
+    def stats(es, h):
+        v = [x["res"][str(h)] for x in es if str(h) in x.get("res", {})]
+        if not v: return None
+        ex = [a[1] for a in v if a[1] is not None]
+        return {"n": len(v), "pos": round(100 * sum(1 for a in v if a[0] > 0) / len(v)), "med": round(med([a[0] for a in v]), 2),
+                "exc": round(med(ex), 2) if ex else None, "stop": round(100 * sum(a[2] for a in v) / len(v))}
+    summary = {str(h): stats(log, h) for h in SIG_H}
+    by = {}
+    for c in sorted({e["ac"] for e in log}):
+        es = [e for e in log if e["ac"] == c]
+        st = {str(h): stats(es, h) for h in SIG_H}
+        if any(v and v["n"] >= 5 for v in st.values()): by[c] = st
+    return {"updated": datetime.now(timezone.utc).isoformat(), "since": min((e["d"] for e in log), default=None),
+            "total": len(log), "horizons": list(SIG_H), "summary": summary, "byClass": by, "log": log}
+
 # ---------- avvisi ----------
 def telegram(text):
     tok, chat = os.getenv("TG_TOKEN"), os.getenv("TG_CHAT")
@@ -754,6 +811,11 @@ def main():
     else:
         print("[insider] SEC_USER_AGENT non impostato (nome e email): salto gli acquisti degli insider", file=sys.stderr)
     rows, market = analyse(series, uni, prev, watch_x, insiders, {"get_fund": get_fund, "next_earnings": next_earnings})
+    try:
+        SIG.parent.mkdir(parents=True, exist_ok=True)
+        SIG.write_text(json.dumps(signals_update(load_json(SIG) or {}, rows, market.get("regime")), separators=(",", ":")))
+    except Exception as ex:
+        print(f"[segnali] registro non aggiornato: {ex}", file=sys.stderr)
     watch_t = {str(w["t"]).upper() for w in watch_x}
     items_all = pack(rows, watch_t)
     items = [i for i in pack(rows, set()) if i["t"] not in EXTRA]          # pubblico: nulla che riveli la tua watchlist

@@ -137,6 +137,7 @@ body.locked>*:not(#lock){visibility:hidden}
   <div class="banner" id="demoBanner"><b>Modalità demo.</b> Prezzi e fondamentali sono <b>simulati</b> per mostrarti come funziona il radar: non sono quotazioni reali e non indicano cosa comprare. I dati veri arrivano dallo scanner Python (vedi README).</div>
   <div id="mktCard"></div>
   <div id="btCard"></div>
+  <div id="liveCard"></div>
   <div class="srow"><input id="q" type="search" placeholder="Cerca ticker o nome" autocomplete="off" aria-label="Cerca titolo"><select id="sortSel" aria-label="Ordina per" style="width:auto"><option value="score">Score</option><option value="rs">Forza relativa</option><option value="ins">Insider</option></select></div>
   <div class="chips" id="secChips"></div>
   <div class="note" id="radarSum" style="margin:4px 0 10px"></div>
@@ -431,6 +432,7 @@ function mergeExtras(){const ex=state.extras&&state.extras.items;if(!Array.isArr
 async function loadData(){
   let d=null;
   try{const r=await fetch('data/market.json',{cache:'no-store'});if(r.ok){d=await r.json();if(!d.items||!d.items.length)d=null}}catch(e){}
+  try{const r2=await fetch('data/signals.json',{cache:'no-store'});if(r2.ok){const sg=await r2.json();if(sg&&typeof sg==='object'&&Array.isArray(sg.log))state.sig=sg}}catch(e){}
   state.data=d||demoData();
   const L=state.data.items.filter(okItem).map(prepItem);
   if(!L.some(i=>i.rs!=null)){const rk=rsRank(L.filter(i=>i.s!=='ETF'&&i.c).map(i=>({t:i.t,p:perf(i.c)})));
@@ -441,7 +443,7 @@ async function loadData(){
   $('srcChip').className='chip '+(live&&!stale?'live':'demo');
   $('srcTxt').textContent=live?((stale?'Dati vecchi · ':'Live · ')+new Date(state.data.updated).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'Dati demo';
   $('demoBanner').style.display=live?'none':'block';
-  mergeExtras();renderMarket();renderRadar();
+  mergeExtras();renderMarket();renderRadar();renderLive();
 }
 const kfmt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln':Math.round(v/1e3)+'k';
 const daysTo=iso=>Math.max(0,Math.ceil((new Date(iso+'T12:00:00')-Date.now())/864e5));
@@ -457,6 +459,21 @@ function renderBt(){const b=state.bt,el=$('btCard');if(!el)return;if(!b||!b.setu
   <p style="margin:10px 0 4px;font-weight:600;font-size:14px">R medio per regime di mercato</p>
   <div style="overflow:auto"><table class="bt"><tr><th>Setup</th><th>Rialz.</th><th>Cauto</th><th>Ribass.</th></tr>${['all',...keys].map(k=>b.setups[k]?`<tr><td>${esc(b.setups[k].label)}</td>${regRow(k)}</tr>`:'').join('')}</table></div>
   <p class="note" style="margin-top:8px">Limiti: solo titoli oggi presenti negli indici (i falliti mancano, il che gonfia i risultati), niente costi e tasse, solo la parte tecnica. Serve a capire quali regole e quali fasi di mercato valgono la pena, non a prevedere.</p></details>`}
+function renderLive(){const g=state.sig,el=$('liveCard');if(!el)return;if(!g||!g.log){el.innerHTML='';return}
+  const f=v=>v==null?'–':String(v).replace('.',','),sg=v=>v>0?'+':'',H=(g.horizons||[5,20,60]).filter(h=>[5,20,60].includes(+h));
+  const nEv=Math.max(0,...H.map(h=>((g.summary||{})[h]||{}).n||0));
+  const cell=(x,k)=>x?`<td class="num">${x.n}</td><td class="num">${x.pos}%</td><td class="num ${x.med>=0?'good':'bad'}">${sg(x.med)}${f(x.med)}%</td><td class="num ${x.exc==null?'':x.exc>=0?'good':'bad'}">${x.exc==null?'–':sg(x.exc)+f(x.exc)+'%'}</td>`:'<td colspan="4" class="note">ancora nessun caso</td>';
+  const rows=H.map(h=>`<tr><td>${esc(h)} sedute</td>${cell((g.summary||{})[h])}</tr>`).join('');
+  const cls=Object.keys(g.byClass||{}).map(c=>{const o=g.byClass[c];const x=o&&(o['20']&&o['20'].n>=5?o['20']:o['5']);const hh=o&&(o['20']&&o['20'].n>=5?20:5);return x&&x.n>=5?`<tr><td>${esc(c)}</td><td class="num">${esc(hh)}</td><td class="num">${x.n}</td><td class="num">${x.pos}%</td><td class="num ${x.exc==null?'':x.exc>=0?'good':'bad'}">${x.exc==null?'–':sg(x.exc)+f(x.exc)+'%'}</td></tr>`:''}).join('');
+  const early=nEv<30;
+  const recent=g.log.slice(-6).reverse().map(e=>{const r=e.res||{},k=r['20']?'20':r['5']?'5':null;return`<tr><td class="tk" style="font-size:13px;word-break:break-all">${esc(e.t)}</td><td class="num">${esc(String(e.d).slice(5).split('-').reverse().join('/'))}</td><td class="num">${esc(e.sc)}</td><td class="num ${k?(r[k][0]>=0?'good':'bad'):''}" style="white-space:nowrap">${k?sg(r[k][0])+f(r[k][0])+'% <span class="note">('+k+'s)</span>':'<span class="note">in corso</span>'}</td></tr>`}).join('');
+  el.innerHTML=`<details class="card" open><summary style="cursor:pointer;font-weight:700">Prova dal vivo dei segnali <span class="note">(da ${esc(g.since?String(g.since).split('-').reverse().join('/'):'oggi')} · ${esc(g.total)} segnali ENTRA registrati)</span></summary>
+  <p class="note" style="margin:8px 0">Ogni volta che l'app dice ENTRA, il segnale viene messo a registro con prezzo e punteggio. Dopo 5, 20 e 60 sedute si controlla com'è andata davvero, a confronto con l'S&amp;P 500. È una prova su carta, senza soldi veri e senza dati passati.</p>
+  ${early?`<p class="note" style="margin:6px 0;color:var(--wn)">Troppo presto per giudicare: servono almeno 30 segnali già valutati (ora ${nEv}). Fino ad allora i numeri sono solo indicativi.</p>`:''}
+  <div style="overflow:auto"><table class="bt"><tr><th>Dopo</th><th>Casi</th><th>In guadagno</th><th>Mediana</th><th>Vs S&amp;P</th></tr>${rows}</table></div>
+  ${cls?`<p style="margin:10px 0 4px;font-weight:600;font-size:14px">Per classe di attivo</p><div style="overflow:auto"><table class="bt"><tr><th>Classe</th><th>Sedute</th><th>Casi</th><th>In guadagno</th><th>Vs S&amp;P</th></tr>${cls}</table></div>`:''}
+  ${recent?`<p style="margin:10px 0 4px;font-weight:600;font-size:14px">Ultimi segnali registrati</p><div style="overflow:auto"><table class="bt"><tr><th>Titolo</th><th>Data</th><th>Punt.</th><th>Esito</th></tr>${recent}</table></div>`:''}
+  <p class="note" style="margin-top:8px">"Vs S&amp;P" = rendimento mediano meno quello dell'S&amp;P 500 nello stesso periodo. Sono prezzi di chiusura Yahoo, senza costi e tasse. Un segnale già registrato non viene ripetuto per 14 giorni. Conta il risultato ripetuto in più periodi e fasi di mercato, non un caso singolo.</p></details>`}
 function renderMarket(){const k=state.market,el=$('mktCard');if(!k){el.innerHTML='';return}
   const col={rialzista:'var(--up)',cauto:'var(--wn)',ribassista:'var(--dn)'}[k.regime]||'var(--mu)';
   const txt={rialzista:'Mercato in trend rialzista: il contesto aiuta gli ingressi.',cauto:'Mercato incerto: meno rischio per trade e più selettività.',ribassista:'Mercato sotto la media a 200 giorni: la regola è stare fermi o ridurre molto.'}[k.regime]||'';
