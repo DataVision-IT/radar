@@ -213,6 +213,22 @@ body.locked>*:not(#lock){visibility:hidden}
     <p class="note" style="margin-top:8px">Per titoli in dollari inserisci il cambio EUR/USD del momento; per titoli in euro lascia 1.</p>
   </div>
   <div id="calcOut"></div>
+  <div class="card" id="btpCard">
+    <div style="font-weight:700;font-size:16px">Calcolatore BTP</div>
+    <p class="note" style="margin:6px 0 10px">Quanto rende un BTP tenuto fino a scadenza, al netto della tassa del 12,5%. Compila i dati dall'app della banca o scegli un esempio.</p>
+    <div class="chips" id="btpPre"><button type="button" data-p="99.09|3|2029-09-15|BTP 3% 2029">BTP 3% set 2029</button><button type="button" data-p="97.22|3.35|2033-09-15|BTP 3,35% 2033">BTP 3,35% set 2033</button></div>
+    <div class="grid3" style="margin-top:10px">
+      <div><label for="bPrice">Prezzo (100 = alla pari)</label><input id="bPrice" type="number" inputmode="decimal" step="any" value="99.09"></div>
+      <div><label for="bCpn">Cedola annua %</label><input id="bCpn" type="number" inputmode="decimal" step="any" value="3"></div>
+      <div><label for="bMat">Scadenza</label><input id="bMat" type="date" value="2029-09-15"></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="bNom">Valore nominale (€)</label><input id="bNom" type="number" inputmode="decimal" value="4000"></div>
+      <div><label for="bFee">Commissioni totali (€)</label><input id="bFee" type="number" inputmode="decimal" step="any" value="0"></div>
+    </div>
+    <div id="btpOut" style="margin-top:10px"></div>
+    <p class="note" style="margin-top:8px">I due esempi usano il prezzo d'asta dell'11/12/2026 (fonte Banca d'Italia), non la quotazione di oggi: prima di comprare controlla il prezzo vero nella tua app. Il calcolo tiene conto del rateo di cedola e tiene i titoli fino a scadenza; il rimborso a 100 è garantito solo se lo Stato non fallisce. Se vendi prima, il prezzo può essere più basso o più alto.</p>
+  </div>
 </section>
 
 <!-- ============ DIARIO ============ -->
@@ -601,6 +617,22 @@ function renderDD(){const h=+$('ddHigh').value,n=+$('ddNow').value;
   else{$('ddOut').className='note';$('ddOut').textContent=`Calo ${sgn(dd)}: sotto la soglia del −4%, la Tranche 2 resta a gennaio.`}}
 
 /* ============ CALCOLATORE ============ */
+function renderBtp(){
+  const out=$('btpOut'),pr=+$('bPrice').value,cp=+$('bCpn').value,N=+$('bNom').value,fee=+$('bFee').value||0,md=$('bMat').value;
+  const fmt=(n,d=2)=>n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}),pc=n=>(n>0?'+':'')+fmt(n)+'%';
+  const mat=md?new Date(md+'T12:00:00'):null,now=new Date();now.setHours(12,0,0,0);
+  if(!(pr>20&&pr<200&&cp>=0&&cp<20&&N>0&&N<1e7&&fee>=0)||!mat||isNaN(mat)||mat<=now){out.innerHTML='<div class="empty">Inserisci prezzo, cedola, scadenza futura e nominale.</div>';return}
+  const addM=(d,m)=>{const x=new Date(d.getTime());const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+m);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
+  let d=new Date(mat.getTime());const cf=[];
+  while(d>now){cf.unshift(new Date(d.getTime()));d=addM(d,-6);if(cf.length>200)break}
+  const prev=d,nxt=cf[0],dayMs=864e5,acc=cp/2*((now-prev)/dayMs)/((nxt-prev)/dayMs),dirty=pr+acc;
+  const yrs=cf.map(x=>(x-now)/dayMs/365),flows=cf.map((x,i)=>cp/2+(i===cf.length-1?100:0));
+  const pv=y=>flows.reduce((a,f,i)=>a+f/Math.pow(1+y,yrs[i]),0);let lo=-.5,hi=1;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(pv(m)>dirty)lo=m;else hi=m}
+  const ytm=(lo+hi)/2*100,cost=N*dirty/100+fee,cpns=cp/2*cf.length,gross=N*(cpns+100-dirty)/100-fee,taxable=Math.max(0,N*(cpns-acc+(100-pr))/100),tax=taxable*.125,net=gross-tax,netPct=net/cost*100,ny=yrs[yrs.length-1],ann=(Math.pow(1+net/cost,1/ny)-1)*100;
+  const etf=netPct/.74;
+  out.innerHTML=`<div class="card" style="margin:0"><div class="row between"><div><div class="note">Guadagno netto a scadenza</div><div class="num" style="font-weight:700;font-size:22px;color:${net>=0?'var(--up)':'var(--dn)'}">${fmt(net)} €</div></div><div class="num" style="text-align:right"><div class="note">sul capitale versato</div><b style="font-size:18px">${pc(netPct)}</b></div></div>
+  <table class="bt" style="margin-top:10px"><tr><td>Rendimento lordo annuo a scadenza</td><td class="num">${fmt(ytm)}%</td></tr><tr><td>Netto annuo (dopo 12,5%)</td><td class="num">${pc(ann)}</td></tr><tr><td>Esborso oggi (con rateo ${fmt(acc)}%)</td><td class="num">${fmt(cost)} €</td></tr><tr><td>Cedole lorde fino a scadenza</td><td class="num">${fmt(N*cpns/100)} €</td></tr><tr><td>Imposta 12,5%</td><td class="num">−${fmt(tax)} €</td></tr><tr><td>Durata</td><td class="num">${fmt(ny,1)} anni</td></tr></table>
+  <p class="note" style="margin-top:8px">Per avere lo stesso netto da un ETF (tassa 26%) servirebbe un rendimento lordo totale di circa <b>${pc(etf)}</b> nello stesso periodo, senza contare i costi.</p></div>`}
 function renderCalc(){
   const cap=+$('cCap').value,rk=+$('cRisk').value,en=+$('cEntry').value,st=+$('cStop').value,tg=+$('cTarget').value,sat=+$('cSat').value,fx=+$('cFx').value||1;
   const out=$('calcOut');
@@ -771,6 +803,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('q').addEventListener('input',()=>{state.q=$('q').value;state.shown=40;renderRadar()});
 $('sortSel').addEventListener('change',()=>{state.sort=$('sortSel').value;state.shown=40;renderRadar()});
 ['cCap','cRisk','cEntry','cStop','cTarget','cSat','cFx'].forEach(id=>$(id).addEventListener('input',renderCalc));
+['bPrice','bCpn','bMat','bNom','bFee'].forEach(id=>$(id).addEventListener('input',renderBtp));
+$('btpPre').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const [p,c,m]=b.dataset.p.split('|');$('bPrice').value=p;$('bCpn').value=c;$('bMat').value=m;renderBtp()});
 $('cEntry').addEventListener('input',()=>{state.calcT='';state.calcIsin=''});   // cambi prezzo a mano: la scheda ordine non riporta più il ticker di prima
 $('wAdd').addEventListener('click',()=>{const t=$('wTk').value.trim().toUpperCase();if(!t){$('wTk').focus();return}
   const w={t,note:$('wNote').value.trim(),target:+$('wTg').value||0,addedAt:new Date().toISOString()};
@@ -794,7 +828,7 @@ $('jAdd').addEventListener('click',()=>{const t=$('jTk').value.trim().toUpperCas
 $('jTk').addEventListener('input',resetCool);
 
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
-syncPlanInputs();renderPlan();renderSim();renderCalc();renderDiary();
+syncPlanInputs();renderPlan();renderSim();renderCalc();renderBtp();renderDiary();
 loadData().then(()=>{renderDiary();initDb();if(state.pendingCfg)openSettings()});
 </script>
 </body>
