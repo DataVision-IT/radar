@@ -672,7 +672,7 @@ function renderCalc(){
   if(!(cap>0&&rk>0&&en>0&&st>0)){out.innerHTML='<div class="empty">Inserisci ingresso e stop-loss per calcolare la dimensione della posizione.</div>';return}
   if(st>=en){out.innerHTML='<div class="card bad"><b>Lo stop-loss deve stare sotto il prezzo d\'ingresso</b> (operazioni long).</div>';return}
   const budget=cap*rk/100,perShare=(en-st),rawSh=Math.floor(budget*fx/perShare),satCap=cap*sat/100,shSat=Math.floor(satCap*fx/en),sh=Math.max(0,Math.min(rawSh,shSat));
-  const cost=sh*en/fx,realRisk=sh*perShare/fx,fee=Math.max(1.5,cost*.0019)*2;
+  const cost=sh*en/fx,realRisk=sh*perShare/fx,fee=Math.max(3.5,cost*.0024)*2;
   const rr=tg>en?Math.round((tg-en)/perShare*100)/100:null,reward=tg>en?sh*(tg-en)/fx:null;
   const flags=[];
   if(rk>1.5)flags.push(['bad',`Rischio ${f2(rk)}% oltre il massimo tollerato (1-1,5%).`]);
