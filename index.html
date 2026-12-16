@@ -556,13 +556,18 @@ function spark(c){const a=c.slice(-60);if(a.length<2)return'';const up=a[a.lengt
   return`<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up?'var(--up)':'var(--dn)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`}
 function liteChart(a){if(!a||a.length<2)return'';const W=330,H=110,mn=Math.min(...a),mx=Math.max(...a),X=i=>i/(a.length-1)*(W-44),Y=v=>6+(1-(v-mn)/((mx-mn)||1))*(H-18);
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento ultimi 60 giorni"><path d="${a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--tx)" stroke-width="1.7" stroke-linejoin="round"/><text x="${W-40}" y="${Y(mx)+3}">${f2(mx)}</text><text x="${W-40}" y="${Y(mn)+3}">${f2(mn)}</text><text x="2" y="${H-2}">Ultimi 60 giorni: grafico semplificato</text></svg>`}
-function chartSVG(x){const N=170,c=x.c,s50=smaSeries(c,50),s200=smaSeries(c,200),from=c.length-N,W=330,H=160,pl=4,pr=40,pt=8,pb=16;
+function seriesDates(x){if(!x.c||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.d0||''))||!Array.isArray(x.dg)||x.dg.length!==x.c.length-1)return null;
+  let t=Date.parse(x.d0+'T12:00:00Z');if(isNaN(t))return null;const o=[t];for(const g of x.dg){const n=+g;if(!(n>=1&&n<=10))return null;t+=n*864e5;o.push(t)}return o}
+const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+function chartSVG(x){const N=170,c=x.c,s50=smaSeries(c,50),s200=smaSeries(c,200),from=c.length-N,W=330,H=176,pl=4,pr=40,pt=8,pb=32,D=seriesDates(x);
   const sl=a=>a.slice(from),cc=sl(c),a50=sl(s50),a200=sl(s200);
   const all=[...cc,...a50.filter(v=>v!=null),...a200.filter(v=>v!=null)],mn=Math.min(...all),mx=Math.max(...all);
   const X=i=>pl+i/(N-1)*(W-pl-pr),Y=v=>pt+(1-(v-mn)/((mx-mn)||1))*(H-pt-pb);
   const line=(a,col,w,dash)=>{let d='',pen=false;a.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});return`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="'+dash+'"':''} stroke-linejoin="round"/>`};
   const grid=[0,.5,1].map(f=>{const v=mn+(mx-mn)*f;return`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" stroke-width=".6"/><text x="${W-pr+4}" y="${Y(v)+3}">${f2(v)}</text>`}).join('');
-  return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafico prezzo con medie mobili 50 e 200">${grid}${line(a200,'var(--dn)',1.3)}${line(a50,'var(--wn)',1.3)}${line(cc,'var(--tx)',1.7)}
+  const ax=D?[0,Math.round((N-1)/3),Math.round(2*(N-1)/3),N-1].map((i,k)=>{const d=new Date(D[from+i]),lab=`${d.getUTCDate()} ${MESI[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`;
+    return`<line x1="${X(i)}" x2="${X(i)}" y1="${H-pb}" y2="${H-pb+3}" stroke="var(--bd)" stroke-width=".8"/><text x="${X(i)}" y="${H-pb+12}" text-anchor="${k===0?'start':k===3?'end':'middle'}" style="font-size:8px">${esc(lab)}</text>`}).join(''):'';
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafico prezzo con medie mobili 50 e 200">${grid}${ax}${line(a200,'var(--dn)',1.3)}${line(a50,'var(--wn)',1.3)}${line(cc,'var(--tx)',1.7)}
   <g transform="translate(${pl+4},${H-3})"><text fill="var(--tx)">— Prezzo</text><text x="62" style="fill:var(--wn)">— SMA50</text><text x="118" style="fill:var(--dn)">— SMA200</text></g></svg>`}
 function whyBlock(x){const e=x.x||{},o=[];
   if(e.er){const d=daysTo(e.er);o.push(`<p class="why"><b>Conti in arrivo (${e.er.slice(8,10)}/${e.er.slice(5,7)}, tra ${d} gg).</b> Entrare prima di un bilancio espone a gap in entrambe le direzioni: molti aspettano dopo.</p>`)}

@@ -570,7 +570,12 @@ def pack(rows, watch_t):
         if ref and not r["t"].endswith("-USD") and s["d"][-1] < ref:
             dq.insert(0, f"ultimo prezzo del {s['d'][-1][8:10]}/{s['d'][-1][5:7]}, mentre le altre quotazioni sono del {ref[8:10]}/{ref[5:7]}: titolo poco scambiato o dato in ritardo, il prezzo può non essere aggiornato")
         if dq: it["dq"] = dq[:3]
-        if r["t"] in full: it.update(c=s["c"], h=s["h"], l=s["l"], v=s["v"])
+        if r["t"] in full:
+            it.update(c=s["c"], h=s["h"], l=s["l"], v=s["v"])
+            try:   # date delle sedute in forma compatta: prima data + distanza in giorni tra una seduta e la successiva
+                ds = [datetime.fromisoformat(x[:10]).date() for x in s["d"]]
+                it["d0"] = s["d"][0][:10]; it["dg"] = [(b - a).days for a, b in zip(ds, ds[1:])]
+            except (ValueError, TypeError, KeyError): pass
         else: it["spark"] = s["c"][-60:]
         out.append(it)
     return out
