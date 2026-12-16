@@ -619,6 +619,47 @@ function idBlock(x){const isin=ISIN_RE.test(x.isin||'')?x.isin:'',etf=x.s==='ETF
   const note=etf?(isin?'':'<p class="note">ISIN non indicato: cercalo sulla scheda del fondo.</p>')+'<p class="note" style="margin-top:6px">Per gli ETF il KID è obbligatorio: leggilo prima di comprare (costi, rischio, orizzonte).</p>'
     :(isin?'':'<p class="note">ISIN non ancora disponibile per questo titolo: nella tua app cerca il ticker e controlla che il nome dell\'azienda coincida.</p>')+'<p class="note" style="margin-top:6px">Le azioni non hanno il KID (vale per ETF e fondi): le informazioni stanno nel bilancio e nel sito dell\'azienda.</p>';
   return`<h3>Identificativi per il tuo broker</h3><div class="card">${row}${link}${note}</div>`}
+
+/* Avviso rapido: un tocco per metterti un livello di prezzo in watchlist (un solo avviso per titolo) */
+const QA=[['down',5,'Scende del 5%'],['down',10,'Scende del 10%'],['up',10,'Sale del 10%']];
+function qaLevel(price,dir,pc){return Math.round(price*(dir==='down'?1-pc/100:1+pc/100)*100)/100}
+function qaCurrent(t){const w=state.watch.find(w=>w.t===t&&w.target>0);return w?`Avviso attivo: ${w.dir==='down'?'scende':'sale'} a <b class="num">${f2(w.target)}</b>. <button class="btn ghost sm" type="button" data-qa-off="${esc(t)}">Togli</button>`:'Nessun avviso su questo titolo.'}
+function quickAlertBlock(x){const p=x.m&&x.m.price;if(!(p>0))return'';
+  return`<h3>Avviso rapido</h3><div class="card" id="qaBox"><p class="note" style="margin:0 0 8px">Scegli un livello rispetto al prezzo di oggi (<span class="num">${f2(p)}</span>). Ti avviso in app e su Telegram. Un solo avviso per titolo: il nuovo sostituisce il vecchio.</p>
+  <div class="chips" style="flex-wrap:wrap;overflow:visible">${QA.map(([d,pc,l])=>`<button type="button" data-qa="${d}|${pc}|${esc(x.t)}">${l} · <span class="num">${f2(qaLevel(p,d,pc))}</span></button>`).join('')}</div>
+  <p class="note" id="qaMsg" style="margin:8px 0 0">${qaCurrent(x.t)}</p></div>`}
+function setQuickAlert(t,dir,pc){const x=state.items.find(i=>i.t===t);if(!x||!(x.m&&x.m.price>0)||!(dir==='down'||dir==='up')||!(pc>0&&pc<=50))return null;
+  const old=state.watch.find(w=>w.t===t),w={t,note:old?old.note||'':'',target:qaLevel(x.m.price,dir,pc),dir,addedAt:new Date().toISOString()};
+  state.watch=state.watch.filter(v=>v.t!==t).concat(w);persist();dbSet('watch/'+safeId(t),w);renderDiary();return w}
+
+/* Simulatore PAC: stessi soldi, a rate invece che tutti subito, sui prezzi veri dell'ultimo anno */
+const PAC_FEE=(amt)=>Math.max(3.5,amt*.0024)+3;   // stima Intesa: commissione 0,24% min 3,50 € + esecuzione/conferma ~3 €
+function pacSim(c,total,n,step,fee){      // c: prezzi di chiusura, una rata ogni 'step' sedute, l'ultima oggi
+  const L=c.length;if(!(total>0)||!(n>=2)||!(step>=1)||L<2)return null;
+  const first=L-1-(n-1)*step;if(first<0)return null;
+  const lump=total-(fee?PAC_FEE(total):0),sh0=lump/c[first],end=c[L-1];
+  let sh=0,fees=0;const each=total/n;
+  for(let k=0;k<n;k++){const i=first+k*step,f=fee?PAC_FEE(each):0;sh+=(each-f)/c[i];fees+=f}
+  const vP=sh*end,vL=sh0*end;
+  return{first,n,total,lump:{val:vL,pc:(vL/total-1)*100,fees:fee?PAC_FEE(total):0,px:c[first]},pac:{val:vP,pc:(vP/total-1)*100,fees,px:sh>0?(total-fees)/sh:0},end}}
+function pacBlock(x){if(!Array.isArray(x.c)||x.c.length<60)return'';
+  return`<h3>Rate o tutto subito?</h3><div class="card" id="pacBox"><p class="note" style="margin:0 0 8px">Con i prezzi veri di questo titolo: gli stessi soldi messi in una volta o a rate, fino a oggi. È il passato: non dice cosa succederà.</p>
+  <div class="grid3"><div><label for="pacAmt">Somma (€)</label><input id="pacAmt" type="number" inputmode="decimal" min="100" step="100" value="4000"></div>
+  <div><label for="pacN">Rate</label><select id="pacN"><option value="4">4</option><option value="6">6</option><option value="12" selected>12</option></select></div>
+  <div><label for="pacStep">Ogni</label><select id="pacStep"><option value="5">settimana</option><option value="21" selected>mese</option></select></div></div>
+  <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input id="pacFee" type="checkbox" checked style="width:auto"> Conta i costi di ogni ordine (stima Intesa)</label>
+  <div id="pacOut" data-t="${esc(x.t)}"></div></div>`}
+function renderPac(){const box=$('pacOut');if(!box)return;const x=state.items.find(i=>i.t===box.dataset.t);if(!x||!x.c){box.innerHTML='';return}
+  const tot=Math.max(0,+$('pacAmt').value||0),n=+$('pacN').value,st=+$('pacStep').value,fee=$('pacFee').checked;
+  if(!(tot>=100)){box.innerHTML='<p class="note bad">Inserisci almeno 100 €.</p>';return}
+  const r=pacSim(x.c,tot,n,st,fee);
+  if(!r){box.innerHTML='<p class="note bad">Troppe rate per lo storico disponibile: scegli meno rate o un passo più corto.</p>';return}
+  const D=seriesDates(x),dt=D?new Date(D[r.first]):null,ds=dt?dt.getUTCDate()+' '+MESI[dt.getUTCMonth()]+' '+String(dt.getUTCFullYear()).slice(2):'';
+  const p2=n=>(n>=0?'+':'−')+nfmt(Math.abs(n))+'%',row=(l,o)=>`<tr><td>${l}</td><td class="num">${eur(o.val)}</td><td class="num ${o.pc>=0?'good':'bad'}">${p2(o.pc)}</td><td class="num">${eur(o.fees)}</td></tr>`;
+  const diff=r.pac.pc-r.lump.pc;
+  box.innerHTML=`<div style="overflow:auto"><table class="bt" style="margin-top:10px"><thead><tr><th></th><th>Valore oggi</th><th>Risultato</th><th>Costi</th></tr></thead><tbody>${row('Tutto subito',r.lump)}${row(r.n+' rate',r.pac)}</tbody></table></div>
+  <p class="note" style="margin:8px 0 0">Si parte${ds?` dal <b>${esc(ds)}</b>`:''}: ${r.n} rate da ${eur(r.total/r.n)}. A rate sei andato ${diff>=0?'meglio':'peggio'} di <b class="num">${nfmt(Math.abs(diff))}</b> punti percentuali.${fee?' I costi fissi pesano di più con tante rate: con '+r.n+' ordini paghi '+eur(r.pac.fees)+' contro '+eur(r.lump.fees)+'.':''}</p>
+  <p class="note" style="margin:6px 0 0">Un solo periodo: se il prezzo sale, tutto subito vince; se scende o oscilla, le rate fanno meglio. Prima di scegliere guarda anche i costi veri nella tua app.</p>`}
 function openSheet(t){
   const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
@@ -631,6 +672,8 @@ function openSheet(t){
   ${idBlock(x)}
   ${dataBlock(x)}
   <button class="btn sm" type="button" data-paper="${esc(x.t)}" style="margin:10px 0">Aggiungi al portafoglio di prova (1.000 €)</button>
+  ${quickAlertBlock(x)}
+  ${pacBlock(x)}
   ${classNote(x)}
   <h3>Come si forma lo score</h3>
   ${s.fund!=null?bar('Fondamentali (crescita, margini, cassa)',s.fund,40):'<p class="note">'+(x.s==='ETF'?'ETF: nessun fondamentale, ':'Fondamentali non disponibili: ')+'lo score usa solo la parte tecnica riscalata a 100.</p>'}
@@ -641,7 +684,7 @@ function openSheet(t){
   <div class="card kv num"><span>Ingresso</span><span>${f2(m.price)}</span><span>Stop (2 × ATR)</span><span class="bad">${f2(stop)} (${sgn(-risk/m.price*100)})</span><span>Target 1:2</span><span class="good">${f2(t2)}</span><span>Target 1:3</span><span class="good">${f2(t3)}</span></div>
   <p class="note">${s.signal==='ENTRA'?'Il titolo passa i filtri: prima di agire verifica notizie e conti in arrivo.':s.signal==='EVITA'?'Sotto la SMA200: la regola è non comprare titoli in discesa sperando nel rimbalzo.':'Nessun setup pulito oggi: si aspetta.'}</p>
   <div class="grid2" style="margin-top:12px"><button class="btn" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn ghost" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>`;
-  $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0}
+  $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0;renderPac()}
 const closeSheet=()=>$('sheet').classList.remove('on');
 
 /* ============ PIANO ============ */
@@ -888,9 +931,13 @@ $('tAdd').addEventListener('click',()=>{const m=$('tMsg'),o=btpFromForm({name:$(
   if(!o){m.className='note bad';m.textContent='Controlla i dati: prezzo, cedola, scadenza futura e nominale sono obbligatori.';return}
   if(!addBtp(o)){m.className='note bad';m.textContent='Hai raggiunto il massimo di 50 BTP.';return}
   m.className='note';m.textContent='BTP aggiunto.';['tName','tPrice','tCpn','tMat','tNom'].forEach(id=>$(id).value='')});
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#pacBox'))renderPac()});
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#pacBox'))renderPac()});
 document.addEventListener('click',e=>{const sv=e.target.closest('#btpSave');if(sv){const nm=(document.querySelector('#btpPre button.on')||{}).textContent;
     const o=btpFromForm({name:nm||'',price:$('bPrice').value,cpn:$('bCpn').value,mat:$('bMat').value,nom:$('bNom').value,fee:$('bFee').value,date:''});
     if(o&&addBtp(o)){sv.textContent='Salvato nel Diario ✓';sv.disabled=true}return}
+  const qa=e.target.closest('[data-qa]');if(qa){const [d,pc,t]=qa.dataset.qa.split('|');const w=setQuickAlert(t,d,+pc),m=$('qaMsg');if(m)m.innerHTML=w?qaCurrent(t):'<span class="bad">Non riesco a impostare l\'avviso: manca il prezzo.</span>';return}
+  const qo=e.target.closest('[data-qa-off]');if(qo){const t=qo.dataset.qaOff;state.watch=state.watch.filter(w=>w.t!==t);persist();dbDel('watch/'+safeId(t));renderDiary();const m=$('qaMsg');if(m)m.innerHTML=qaCurrent(t);return}
   const pd=e.target.closest('[data-paper-del]');if(pd){state.plan.paper=paperList().filter(p=>p.id!==pd.dataset.paperDel);savePlan();renderPaper();return}
   const pb=e.target.closest('[data-paper]');if(pb){const m=addPaper(pb.dataset.paper,1000,0);pb.textContent=m?m:'Aggiunto al portafoglio di prova ✓';pb.disabled=!m;return}
   const dl=e.target.closest('[data-btp-del]');if(dl){state.plan.btp=btpList().filter(b=>b.id!==dl.dataset.btpDel);savePlan();renderBtpDiary()}});
