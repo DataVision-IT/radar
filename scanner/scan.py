@@ -105,6 +105,18 @@ ETF_META = {"SWDA.MI": {"isin": "IE00B4L5Y983", "dom": "IE"}, "CSSPX.MI": {"isin
             "VNGA40.MI": {"isin": "IE00BMVB5M21", "dom": "IE"},
             "VNGA60.MI": {"isin": "IE00BMVB5P51", "dom": "IE"},
             "VNGA80.MI": {"isin": "IE00BMVB5R75", "dom": "IE"}}
+ETF_META.update({"CSNDX.MI": {"isin": "IE00B53SZB19", "dom": "IE"}, "IEAC.MI": {"isin": "IE00B3F81R35", "dom": "IE"},
+                 "IBGS.MI": {"isin": "IE00B14X4Q57", "dom": "IE"}, "BTP10.MI": {"isin": "LU1598691217", "dom": "LU"},
+                 "FMI.MI": {"isin": "LU1681037518", "dom": "LU"}, "SMART.MI": {"isin": "LU1190417599", "dom": "LU"}})
+# costi annui (TER, %) e politica dei proventi (acc = reinveste, dist = distribuisce), letti su justETF: la fonte che conta è il KID del fondo
+ETF_TER = {"SWDA.MI": (0.20, "acc"), "CSSPX.MI": (0.07, "acc"), "EIMI.MI": (0.18, "acc"), "XEON.MI": (0.10, "acc"), "VWCE.MI": (0.14, "acc"),
+           "SEGA.MI": (0.07, "dist"), "SGLN.MI": (0.12, "acc"), "IWDP.MI": (0.59, "dist"), "VWRL.MI": (0.14, "dist"), "VUAA.MI": (0.07, "acc"),
+           "VUSA.MI": (0.07, "dist"), "VHVE.MI": (0.12, "acc"), "VNRA.MI": (0.08, "acc"), "VEUR.MI": (0.10, "dist"), "VFEA.MI": (0.17, "acc"),
+           "VJPN.MI": (0.10, "dist"), "VAPX.MI": (0.15, "dist"), "VHYL.MI": (0.29, "dist"), "VUKE.MI": (0.09, "dist"), "VAGF.MI": (0.08, "acc"),
+           "VGEA.MI": (0.07, "acc"), "VECA.MI": (0.07, "acc"), "VUCE.MI": (0.07, "acc"), "VDTA.MI": (0.05, "acc"), "VDEA.MI": (0.23, "acc"),
+           "VNGA40.MI": (0.25, "acc"), "VNGA60.MI": (0.25, "acc"), "VNGA80.MI": (0.25, "acc"), "CSNDX.MI": (0.30, "acc"),
+           "IEAC.MI": (0.09, "dist"), "IBGS.MI": (0.10, "dist"), "BTP10.MI": (0.17, "acc"), "FMI.MI": (0.18, "acc"), "SMART.MI": (0.10, "acc")}
+for _t, (_ter, _pol) in ETF_TER.items(): ETF_META[_t].update({"ter": _ter, "pol": _pol})
 # ISIN e codici di Borsa Italiana verificati sulle schede ufficiali: SEGA (Euro Govt Bond), SGLN (oro fisico, ETC), IWDP (immobiliare globale)
 for _t in ("SPY", "QQQ", "IWM", "SMH", "XBI", "XLK", "XLV", "XLE", "XLF", "EEM",
            "TLT", "IEF", "SHY", "LQD", "HYG", "TIP", "AGG", "GLD", "SLV", "DBC", "USO", "VNQ"): ETF_META[_t] = {"dom": "US"}
@@ -125,18 +137,21 @@ ETFS += [("TLT","Treasury USA 20+ anni"),("IEF","Treasury USA 7-10 anni"),("SHY"
          ("VNQ","Immobiliare USA (REIT)"),("IWDP.MI","iShares Developed Markets Property Yield")]
 # gamma Vanguard quotata a Milano (ISIN e codici dalla gamma ufficiale Vanguard per Borsa Italiana)
 ETFS += [("VWRL.MI","Vanguard FTSE All-World (dist)"),("VUAA.MI","Vanguard S&P 500 (acc)"),("VUSA.MI","Vanguard S&P 500 (dist)"),("VHVE.MI","Vanguard FTSE Developed World (acc)"),("VNRA.MI","Vanguard FTSE North America (acc)"),("VEUR.MI","Vanguard FTSE Developed Europe (dist)"),("VFEA.MI","Vanguard FTSE Emerging Markets (acc)"),("VJPN.MI","Vanguard FTSE Japan (dist)"),("VAPX.MI","Vanguard Asia Pacifico ex Giappone (dist)"),("VHYL.MI","Vanguard FTSE All-World High Dividend (dist)"),("VUKE.MI","Vanguard FTSE 100 (dist)"),("VAGF.MI","Vanguard Global Aggregate Bond, EUR hedged (acc)"),("VGEA.MI","Vanguard Eurozone Government Bond (acc)"),("VECA.MI","Vanguard EUR Corporate Bond (acc)"),("VUCE.MI","Vanguard USD Corporate Bond (acc)"),("VDTA.MI","Vanguard USD Treasury Bond (acc)"),("VDEA.MI","Vanguard USD Emerging Markets Govt Bond (acc)"),("VNGA40.MI","Vanguard LifeStrategy 40% azioni (acc)"),("VNGA60.MI","Vanguard LifeStrategy 60% azioni (acc)"),("VNGA80.MI","Vanguard LifeStrategy 80% azioni (acc)")]
+# ETF UCITS aggiunti il 17/12/2026: ISIN, TER e codice di Milano letti sulle schede justETF (copia archiviata di ottobre 2026)
+ETFS += [("CSNDX.MI","iShares Nasdaq-100 (acc)"),("IEAC.MI","iShares Core EUR Corporate Bond (dist)"),("IBGS.MI","iShares Euro Govt Bond 1-3 anni (dist)"),
+         ("BTP10.MI","Amundi BTP Government Bond 10 anni (acc)"),("FMI.MI","Amundi Italy MIB ESG (acc)"),("SMART.MI","Amundi Smart Overnight Return (monetario, acc)")]
 # cripto-attività: prezzi in dollari da Yahoo, mercato aperto 7 giorni su 7; non hanno ISIN né KID (si comprano su un exchange, non dalla banca)
 ETFS += [("BTC-USD","Bitcoin"),("ETH-USD","Ethereum"),("SOL-USD","Solana"),("XRP-USD","XRP"),("BNB-USD","BNB"),("ADA-USD","Cardano"),("DOGE-USD","Dogecoin"),("AVAX-USD","Avalanche"),("LINK-USD","Chainlink"),("DOT-USD","Polkadot"),("LTC-USD","Litecoin")]
 for _t,_ in ETFS[-11:]: ETF_META[_t] = {"dom": "CRYPTO"}
 # classe di attivo: serve al Panorama (cosa è forte adesso) e al filtro dell'app; le azioni singole sono "Azioni"
 ETF_CLASS = {}
-for _c, _l in (("ETF azionari", "SPY QQQ IWM SMH XBI XLK XLV XLE XLF EEM SWDA.MI CSSPX.MI EIMI.MI VWCE.MI VWRL.MI VUAA.MI VUSA.MI VHVE.MI VNRA.MI VEUR.MI VFEA.MI VJPN.MI VAPX.MI VHYL.MI VUKE.MI"),
-               ("Obbligazioni", "TLT IEF SHY AGG LQD HYG TIP SEGA.MI VAGF.MI VGEA.MI VECA.MI VUCE.MI VDTA.MI VDEA.MI"),
+for _c, _l in (("ETF azionari", "SPY QQQ IWM SMH XBI XLK XLV XLE XLF EEM SWDA.MI CSSPX.MI EIMI.MI VWCE.MI VWRL.MI VUAA.MI VUSA.MI VHVE.MI VNRA.MI VEUR.MI VFEA.MI VJPN.MI VAPX.MI VHYL.MI VUKE.MI CSNDX.MI FMI.MI"),
+               ("Obbligazioni", "TLT IEF SHY AGG LQD HYG TIP IEAC.MI IBGS.MI BTP10.MI SEGA.MI VAGF.MI VGEA.MI VECA.MI VUCE.MI VDTA.MI VDEA.MI"),
                ("Materie prime", "GLD SLV DBC USO SGLN.MI"),
                ("Immobiliare", "VNQ IWDP.MI"),
                ("Bilanciati", "VNGA40.MI VNGA60.MI VNGA80.MI"),
                ("Cripto", "BTC-USD ETH-USD SOL-USD XRP-USD BNB-USD ADA-USD DOGE-USD AVAX-USD LINK-USD DOT-USD LTC-USD"),
-               ("Monetario", "XEON.MI")):
+               ("Monetario", "XEON.MI SMART.MI")):
     for _t in _l.split(): ETF_CLASS[_t] = _c
 ETF_T = {t for t, _ in ETFS} | {"^VIX"}
 GICS = {"Information Technology": "Tech/AI", "Communication Services": "Tech/AI", "Health Care": "Pharma", "Industrials": "Industria",

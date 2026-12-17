@@ -49,6 +49,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .srow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px}.why{font-size:13.5px;margin:0 0 9px}.why b{color:var(--ac)}
 .ring{width:44px;flex:none;text-align:center}.ring b{display:block;font:600 22px/1 var(--serif)}.ring i{display:block;height:3px;background:var(--s2);margin-top:5px;border-radius:2px;overflow:hidden}.ring u{display:block;height:100%;text-decoration:none}
 .spark{width:96px;height:36px;flex:none}
+.cmp{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px 8px;font-size:13.5px;align-items:baseline}.cmp .h{font-weight:700}.cmp .l{color:var(--mu)}
 .hlh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px}.hlh b{font-size:15px}
 .hl{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 12px;padding:0 14px 6px;-webkit-overflow-scrolling:touch}
 .hlc{flex:0 0 74%;max-width:290px;scroll-snap-align:start;margin:0;padding:12px}
@@ -195,6 +196,14 @@ body.locked>*:not(#lock){visibility:hidden}
       <div><label for="simRL">Perdita (R)</label><input id="simRL" type="number" inputmode="decimal" step="0.1" value="1"></div></div>
     <p class="note" style="margin-top:8px">Costi da verificare: su Intesa Sanpaolo, a Borsa Italiana, circa 6 € per ordine (0,24% con minimo 3,50 € più 2,50 €), quindi 12 € andata e ritorno; sui mercati esteri il minimo è 11 € per ordine.</p>
     <div id="simOut" style="margin-top:10px"></div>
+  </div>
+
+  <h3>Confronta due ETF</h3>
+  <div class="card" id="cmpBox">
+    <p class="note" style="margin:0 0 8px">Costi, tipo di proventi e andamento affiancati. Confronta ciò che è davvero confrontabile: due fondi su indici diversi non si sostituiscono.</p>
+    <div class="grid2"><div><label for="cmpA">Primo ETF</label><select id="cmpA"></select></div><div><label for="cmpB">Secondo ETF</label><select id="cmpB"></select></div></div>
+    <label for="cmpAmt" style="margin-top:10px">Importo (€)</label><input id="cmpAmt" type="number" inputmode="decimal" min="0" value="5000">
+    <div id="cmpOut" style="margin-top:12px"></div>
   </div>
 
   <h3>Regole del mio trading</h3>
@@ -452,6 +461,7 @@ const state={data:null,items:[],market:null,q:'',sort:'score',shown:40,sector:'T
 var RULE_COST={mi:6.5,ue:16,us:17};   // costo stimato per ordine con le tariffe lette (Intesa): da verificare sulla schermata d'ordine
 state.stress=stressClean(lsGet('ar_stress',null));
 state.rules=rulesClean(lsGet('ar_rules',null));
+state.cmp=cmpClean(lsGet('ar_cmp',null));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const safeId=s=>String(s).replace(/[^A-Za-z0-9]/g,'_');
 
@@ -536,7 +546,7 @@ async function loadData(){
   $('srcChip').className='chip '+(live&&!stale?'live':'demo');
   $('srcTxt').textContent=live?((stale?'Dati vecchi · ':'Live · ')+new Date(state.data.updated).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'Dati demo';
   $('demoBanner').style.display=live?'none':'block';
-  mergeExtras();renderMarket();renderRadar();renderLive();renderEvents();renderToday();renderBtpDiary();applyLiveBtp();renderStress();syncSetButtons();
+  mergeExtras();renderMarket();renderRadar();renderLive();renderEvents();renderToday();try{renderCompare()}catch(e){}renderBtpDiary();applyLiveBtp();renderStress();syncSetButtons();
 }
 const kfmt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln':Math.round(v/1e3)+'k';
 const daysTo=iso=>Math.max(0,Math.ceil((new Date(iso+'T12:00:00')-Date.now())/864e5));
@@ -595,6 +605,7 @@ function tagsOf(x){const t=[],m=x.m,s=x.sc,e=x.x||{};
   t.push([m.price>m.sma200?(m.sma50>m.sma200?'Trend rialzista':'Sopra SMA200'):'Sotto SMA200','']);
   t.push(['RSI '+Math.round(m.rsi),'']);t.push([sgn((m.price/m.high52-1)*100)+' da max 52w','']);
   if(!x.fund&&x.s!=='ETF')t.push(['fondamentali n.d.','']);
+  if(x.s==='ETF'){const te=num(x.ter);if(te===te)t.push(['TER '+f2(te)+'%','']);if(x.pol==='acc'||x.pol==='dist')t.push([x.pol==='acc'?'Accumulazione':'Distribuzione',''])}
   if(e.er){const d=daysTo(e.er);t.push(['Conti tra '+d+(d===1?' giorno':' giorni'),'wn'])}
   return t}
 const SEC_ORDER=['Tech/AI','Semi','Pharma','Emerging','Industria','Finanza','Consumo','Energia','Milano','Europa','ETF','Altro'],SEC_LABEL={Semi:'Semiconduttori'};
@@ -664,15 +675,53 @@ function classNote(x){if(x.s!=='ETF')return'';const n=CLS_NOTE[acOf(x)];return n
 function dataBlock(x){const d=x.asof&&/^\d{4}-\d{2}-\d{2}$/.test(x.asof)?x.asof.slice(8,10)+'/'+x.asof.slice(5,7)+'/'+x.asof.slice(0,4):'';
   const w=Array.isArray(x.dq)?x.dq.filter(q=>typeof q==='string').slice(0,3):[];
   return`<h3>Qualità del dato</h3>${w.map(q=>`<div class="card warn" style="font-size:14px;margin-bottom:8px"><b>Attenzione:</b> ${esc(q)}.</div>`).join('')}<div class="card"><p class="note" style="margin:0">Fonte: Yahoo Finance, gratuita e <b>non ufficiale</b>${d?`; ultima chiusura nel dato: <b>${esc(d)}</b>`:''}. I prezzi possono avere qualche minuto di ritardo ed errori. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
+function costBlock(x){const ter=num(x.ter),pol=x.pol==='acc'||x.pol==='dist'?x.pol:'';if(!(ter===ter)&&!pol)return'';
+  const t=ter===ter?`<p style="margin:0"><b>Costo annuo (TER): ${f2(ter)}%</b>: su 1.000 € sono <span class="num">${f2(ter*10)} €</span> l'anno, su 5.000 € <span class="num">${f2(ter*50)} €</span>. Si toglie da solo dal prezzo, non lo vedi in estratto conto.</p>`:'';
+  const p=pol==='acc'?'<p class="note" style="margin:8px 0 0"><b>Accumulazione.</b> Dividendi e cedole restano nel fondo e fanno salire il prezzo. Non incassi nulla finché non vendi, e la tassa (di norma il 26% sul guadagno) si paga alla vendita.</p>'
+    :pol==='dist'?'<p class="note" style="margin:8px 0 0"><b>Distribuzione.</b> Il fondo paga i proventi sul conto (di solito ogni trimestre o semestre) e vengono tassati subito, di norma al 26%. La parte in titoli di stato italiani ed europei virtuosi conta con aliquota 12,5%. Se vuoi reinvestire, devi ricomprare tu: costa una commissione ogni volta.</p>':'';
+  return`<h3>Costi e tasse</h3><div class="card" style="font-size:14px">${t}${p}<p class="note" style="margin:8px 0 0">TER letto su justETF a ottobre 2026: la cifra che vale è nel KID del fondo. Aliquote e regole fiscali possono cambiare: verifica con il tuo broker o con un commercialista.</p></div>`}
 function idBlock(x){const isin=ISIN_RE.test(x.isin||'')?x.isin:'',etf=x.s==='ETF';
   if(etf&&x.dom==='CRYPTO')return`<h3>Come si comprano</h3><div class="card warn" style="font-size:14px"><b>Cripto-attività: niente ISIN e niente KID.</b> Non si comprano dall'app della banca come un ETF, ma da un exchange o da un intermediario autorizzato (verifica che sia iscritto al registro OAM e che operi secondo la normativa europea MiCA). Le plusvalenze sono tassate in modo diverso dagli ETF: oggi 33% secondo le regole in vigore dal 2026, da verificare con un commercialista. Il prezzo qui è in dollari, quindi conta anche il cambio.</div>`;
   if(etf&&x.dom==='US')return`<div class="card bad" style="font-size:14px"><b>ETF domiciliato negli USA: da Italia non si può comprare.</b> Manca il KID richiesto dalla normativa PRIIPs e i broker europei bloccano gli acquisti ai privati. Qui serve solo come riferimento di mercato: per investire cerca l'equivalente UCITS (domicilio Irlanda o Lussemburgo), con il suo KID.</div>`;
   const row=isin?`<div class="row between" style="gap:8px"><div><div class="note">ISIN</div><div class="num" style="font-weight:700;letter-spacing:.03em">${esc(isin)}</div></div><button class="btn ghost sm" data-copy="${esc(isin)}">Copia</button></div>`:'';
   const link=isin&&etf?`<p style="margin:8px 0 0"><a href="https://www.justetf.com/it/etf-profile.html?isin=${esc(isin)}" target="_blank" rel="noopener noreferrer">Apri la scheda su justETF</a>: costi (TER) e documenti, KID compreso.</p>`:'';
+  const cost=etf?costBlock(x):'';
   const note=etf?(isin?'':'<p class="note">ISIN non indicato: cercalo sulla scheda del fondo.</p>')+'<p class="note" style="margin-top:6px">Per gli ETF il KID è obbligatorio: leggilo prima di comprare (costi, rischio, orizzonte).</p>'
     :(isin?'':'<p class="note">ISIN non ancora disponibile per questo titolo: nella tua app cerca il ticker e controlla che il nome dell\'azienda coincida.</p>')+'<p class="note" style="margin-top:6px">Le azioni non hanno il KID (vale per ETF e fondi): le informazioni stanno nel bilancio e nel sito dell\'azienda.</p>';
-  return`<h3>Identificativi per il tuo broker</h3><div class="card">${row}${link}${note}</div>`}
+  return`<h3>Identificativi per il tuo broker</h3><div class="card">${row}${link}${note}</div>${cost}`}
 
+/* ---- Confronto fra due ETF ---- */
+function cmpList(){return state.items.filter(x=>x&&x.s==='ETF'&&(x.dom==='IE'||x.dom==='LU')&&x.m&&x.m.price>0).sort((a,b)=>String(a.n).localeCompare(String(b.n),'it'))}
+function cmpClean(o){if(!o||typeof o!=='object')return{};const out={};if(typeof o.a==='string'&&o.a.length<24)out.a=o.a;if(typeof o.b==='string'&&o.b.length<24)out.b=o.b;const v=num(o.amt);if(v===v&&v>0)out.amt=Math.min(v,1e9);return out}
+function retOf(c,n){if(!Array.isArray(c)||c.length<=n)return null;const a=c[c.length-1],b=c[c.length-1-n];return b>0&&a>0?(a/b-1)*100:null}
+function cmpChart(A,B){const n=126,s=x=>{const c=(x.c||x.spark||[]).slice(-n);return c.length>=2&&c[0]>0?c.map(v=>v/c[0]*100):null},a=s(A),b=s(B);if(!a||!b)return'';
+  const all=[...a,...b],mn=Math.min(...all),mx=Math.max(...all),W=330,H=110,X=(i,L)=>4+i/(L-1)*(W-44),Y=v=>6+(1-(v-mn)/((mx-mn)||1))*(H-18),P=(z)=>z.map((v,i)=>(i?'L':'M')+X(i,z.length).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento a confronto, base 100"><line x1="4" x2="${W-40}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--bd)" stroke-width=".6"/><path d="${P(a)}" fill="none" stroke="var(--ac)" stroke-width="1.8" stroke-linejoin="round"/><path d="${P(b)}" fill="none" stroke="var(--tx)" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="4 3"/><text x="${W-38}" y="${Y(a[a.length-1])+3}" style="fill:var(--ac)">${f2(a[a.length-1])}</text><text x="${W-38}" y="${Y(b[b.length-1])+3}">${f2(b[b.length-1])}</text></svg>
+  <div class="note" style="margin-top:2px"><span style="color:var(--ac)">— ${esc(A.t)}</span> · <span>- - ${esc(B.t)}</span> · circa gli ultimi 6 mesi, base 100</div>`}
+function renderCompare(){const box=$('cmpBox');if(!box)return;const L=cmpList(),A=$('cmpA'),B=$('cmpB'),out=$('cmpOut');
+  if(L.length<2){out.innerHTML='<p class="note">Servono almeno due ETF UCITS nei dati.</p>';return}
+  const st=state.cmp||{};let a=st.a,b=st.b;if(!L.find(x=>x.t===a))a=(L.find(x=>x.t==='VWCE.MI')||L[0]).t;if(!L.find(x=>x.t===b)||b===a)b=(L.find(x=>x.t!==a&&x.t==='SWDA.MI')||L.find(x=>x.t!==a)).t;
+  const opts=sel=>L.map(x=>`<option value="${esc(x.t)}" ${x.t===sel?'selected':''}>${esc(x.t.replace('.MI',''))} · ${esc(x.n)}</option>`).join('');
+  if(document.activeElement!==A)A.innerHTML=opts(a);if(document.activeElement!==B)B.innerHTML=opts(b);A.value=a;B.value=b;
+  const amt=st.amt>0?st.amt:5000;if(document.activeElement!==$('cmpAmt'))$('cmpAmt').value=amt;
+  const X=L.find(x=>x.t===a),Y=L.find(x=>x.t===b),cl=x=>{const c=x.c||[];return{r3:retOf(c,63),r12:retOf(c,250),dd:x.m.high52>0?(x.m.price/x.m.high52-1)*100:null,tr:x.m.price>x.m.sma200?'sopra la media a 200 giorni':'sotto la media a 200 giorni'}},cx=cl(X),cy=cl(Y);
+  const pc=v=>v==null||v!==v?'–':sgn(v),polT=p=>p==='acc'?'Accumulazione':p==='dist'?'Distribuzione':'n.d.',ter=x=>{const t=num(x.ter);return t===t?f2(t)+'%':'n.d.'},cost=x=>{const t=num(x.ter);return t===t?eur(t/100*amt):'n.d.'};
+  const R=(l,p,q)=>`<span class="l">${l}</span><span class="num">${p}</span><span class="num">${q}</span>`;
+  let diff='';const ta=num(X.ter),tb=num(Y.ter);if(ta===ta&&tb===tb&&ta!==tb){const lo=ta<tb?X:Y,d=Math.abs(ta-tb)/100*amt;diff=`<p class="note" style="margin-top:8px">Il TER di <b>${esc(lo.t.replace('.MI',''))}</b> costa ${eur(d)} l'anno in meno su ${eur(amt)}. Vale solo se i due fondi seguono lo stesso indice.</p>`}
+  const cls=acOf(X)!==acOf(Y)?`<p class="note warn" style="margin-top:8px">Sono di tipo diverso (${esc(acOf(X))} e ${esc(acOf(Y))}): non sono alternative fra loro.</p>`:'';
+  out.innerHTML=`<div class="cmp"><span></span><span class="h">${esc(X.t.replace('.MI',''))}</span><span class="h">${esc(Y.t.replace('.MI',''))}</span>${R('Tipo',esc(acOf(X)),esc(acOf(Y)))}${R('Proventi',polT(X.pol),polT(Y.pol))}${R('TER annuo',ter(X),ter(Y))}${R('Costo su '+eur(amt),cost(X),cost(Y))}${R('Prezzo',f2(X.m.price),f2(Y.m.price))}${R('3 mesi',pc(cx.r3),pc(cy.r3))}${R('12 mesi',pc(cx.r12),pc(cy.r12))}${R('Dal massimo 52 sett.',pc(cx.dd),pc(cy.dd))}${R('Trend',esc(cx.tr),esc(cy.tr))}${R('ISIN',esc(X.isin||'n.d.'),esc(Y.isin||'n.d.'))}</div>${diff}${cls}<div style="margin-top:10px">${cmpChart(X,Y)}</div><p class="note" style="margin-top:8px">Rendimenti passati: non dicono cosa succederà. I nomi nell'elenco sono le sigle di Borsa Italiana.</p>`}
+function cmpSave(){state.cmp=cmpClean({a:$('cmpA').value,b:$('cmpB').value,amt:$('cmpAmt').value});lsSet('ar_cmp',state.cmp);renderCompare()}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.closest&&t.closest('#cmpBox'))cmpSave()});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='cmpAmt')cmpSave()});
+/* ---- Esporta i miei dati: solo contenuti tuoi, mai la chiave del cloud né il PIN ---- */
+function downloadText(name,text,type){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+const stamp=()=>new Date().toISOString().slice(0,10);
+function exportJson(){const o={app:'TradingRadar',esportato:new Date().toISOString(),piano:state.plan,regoleTrading:state.rules||null,proveDiStress:state.stress||null,confrontoEtf:state.cmp||null,diario:state.journal,watchlist:state.watch};
+  downloadText('tradingradar-dati-'+stamp()+'.json',JSON.stringify(o,null,2),'application/json')}
+function csvCell(v){let t=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'}
+function exportCsv(){const H=['Titolo','Quantità','Ingresso','Stop','Target','Stato','Aperta il','Chiusa il','Prezzo di uscita','Dopo una perdita','Nota'],iso=d=>d?String(d).slice(0,10):'';
+  const rows=state.journal.filter(j=>j&&typeof j==='object').map(j=>[j.t,j.shares,j.entry,j.stop,j.target||'',j.status==='open'?'aperta':'chiusa',iso(j.openedAt),iso(j.closedAt),j.exit==null?'':j.exit,j.cool?'sì':'no',j.note||'']);
+  downloadText('tradingradar-diario-'+stamp()+'.csv','\ufeff'+[H,...rows].map(r=>r.map(csvCell).join(';')).join('\r\n'),'text/csv')}
 /* Avviso rapido: un tocco per metterti un livello di prezzo in watchlist (un solo avviso per titolo) */
 const QA=[['down',5,'Scende del 5%'],['down',10,'Scende del 10%'],['up',10,'Sale del 10%']];
 function qaLevel(price,dir,pc){return Math.round(price*(dir==='down'?1-pc/100:1+pc/100)*100)/100}
@@ -814,6 +863,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.clo
 function renderPlan(){
   try{renderStress()}catch(e){}
   try{renderRules()}catch(e){}
+  try{renderCompare()}catch(e){}
   const p=state.plan,cap=Math.max(0,+p.capital||0),sum=(+p.core||0)+(+p.res||0)+(+p.sat||0);
   $('planWarn').textContent=sum===100?'':`Le percentuali sommano ${sum}%: devono fare 100%.`;
   const parts=[['Core ETF azionario globale',p.core,'var(--ac)','SWDA.MI (MSCI World) oppure CSSPX.MI (S&P 500), ad accumulazione'],['Riserva remunerata',p.res,'var(--wn)','ETF monetario europeo (es. XEON.MI): le "munizioni" in attesa'],['Satellite growth',p.sat,'var(--up)','1-2 titoli dal Radar, solo con segnale pulito e stop-loss']];
@@ -1060,6 +1110,8 @@ function openSettings(){
    <div id="secMsg" class="note" style="margin-top:8px" role="status"></div>
    <p class="note" style="margin-top:8px">Il PIN nasconde l\'app a chi prende in mano il telefono. Non cifra i dati salvati: la protezione di base resta il blocco schermo del dispositivo.</p>
    <button class="btn red sm" style="margin-top:10px" data-wipe>Cancella i dati di questo dispositivo</button><div class="note" style="margin-top:4px">Se sei collegato a Supabase i dati restano lì e li ritrovi collegandoti di nuovo.</div></div>
+  <h3>I tuoi dati</h3>
+  <div class="card"><p class="note" style="margin:0 0 8px">Scarica una copia di piano, regole, diario e watchlist. Non include la chiave del cloud né il PIN.</p><div class="grid2"><button class="btn ghost" data-export-json>Tutto (JSON)</button><button class="btn ghost" data-export-csv>Diario (CSV)</button></div></div>
   <h3>Avvertenze e fonti</h3>
   <div class="card note">Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare.<br><br>Fonti e licenze: i prezzi vengono da Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca: non condividere l\'indirizzo del tuo sito e non rivendere i dati. Gli acquisti degli insider vengono dai documenti pubblici SEC EDGAR. Le liste degli indici vengono da un dataset pubblico su GitHub e da Wikipedia (CC BY-SA). Non sono un consulente abilitato: se passi i segnali ad altre persone o li offri a pagamento, la consulenza in materia di investimenti è un\'attività regolata.</div>
   <h3>Dati di mercato</h3>
@@ -1093,6 +1145,8 @@ document.addEventListener('click',e=>{
     return void Lock.set(v,2).then(()=>openSettings())}
   if(g('[data-pin-off]')){const m=$('secMsg');return void Lock.check($('pinOld').value.trim()).then(r=>{if(r.ok){Lock.cfg=null;lsSet('ar_lock',null);openSettings()}else{m.className='note bad';m.textContent=r.wait?'PIN errato. Riprova tra '+r.wait+' secondi.':'PIN errato.'}})}
   if(g('[data-wipe]')){const b=g('[data-wipe]');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Premi ancora per confermare';setTimeout(()=>{b.dataset.sure='';b.textContent='Cancella i dati di questo dispositivo'},6000);return}return wipeLocal()}
+  if(g('[data-export-json]'))return exportJson();
+  if(g('[data-export-csv]'))return exportCsv();
   if(g('[data-ack]')){lsSet('ar_ack',1);$('legalBar').hidden=true;return}
   if(g('[data-cfg-save]'))return saveCfg();
   if(g('[data-cfg-invite]'))return inviteCfg();
