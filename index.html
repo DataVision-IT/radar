@@ -48,7 +48,13 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.tag{font-size:11.5px;color:var(--mu);border:1px solid var(--bd);border-radius:5px;padding:1px 6px}.tag.hl{color:var(--ac);border-color:color-mix(in srgb,var(--ac) 55%,var(--bd));background:color-mix(in srgb,var(--ac) 10%,transparent)}.tag.wn{color:var(--wn);border-color:color-mix(in srgb,var(--wn) 55%,var(--bd))}
 .srow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px}.why{font-size:13.5px;margin:0 0 9px}.why b{color:var(--ac)}
 .ring{width:44px;flex:none;text-align:center}.ring b{display:block;font:600 22px/1 var(--serif)}.ring i{display:block;height:3px;background:var(--s2);margin-top:5px;border-radius:2px;overflow:hidden}.ring u{display:block;height:100%;text-decoration:none}
-.spark{width:70px;height:28px;flex:none}
+.spark{width:96px;height:36px;flex:none}
+.hlh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px}.hlh b{font-size:15px}
+.hl{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 12px;padding:0 14px 6px;-webkit-overflow-scrolling:touch}
+.hlc{flex:0 0 74%;max-width:290px;scroll-snap-align:start;margin:0;padding:12px}
+.hlc .big{display:block;width:100%;height:64px;margin-top:8px}
+.pdet summary{cursor:pointer;color:var(--mu);font-size:13px;padding:10px 0 2px}
+#exitBox{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px}#exitBox[hidden]{display:none}#exitBox .box{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:18px;width:100%;max-width:320px;text-align:center}
 label{display:block;font-size:12px;color:var(--mu);margin-bottom:4px;font-weight:600}
 input,select,textarea{width:100%;background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px 11px;font:16px system-ui;min-width:0}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
@@ -124,18 +130,21 @@ body.locked>*:not(#lock){visibility:hidden}
 <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN"><button class="btn" id="pinGo" style="width:100%;margin-top:12px">Sblocca</button>
 <p id="pinMsg" class="note" style="margin-top:10px;min-height:20px" role="status"></p><button class="btn ghost sm" id="pinForgot" style="margin-top:6px">PIN dimenticato</button></div></div>
 
+<div id="exitBox" hidden role="dialog" aria-modal="true" aria-label="Uscire dall'app"><div class="box"><h2 style="margin-bottom:6px">Uscire da TradingRadar?</h2><p class="note" style="margin-bottom:14px">Premi Resta per continuare, oppure Esci per chiudere l'app.</p><div class="row" style="gap:8px"><button class="btn ghost" id="exitStay" style="flex:1">Resta</button><button class="btn" id="exitGo" style="flex:1">Esci</button></div></div></div>
+
 <div class="top">
   <div class="logo">
     <svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="var(--tx)" stroke-width="1.6" stroke-linecap="round"><path d="M7 20v6M7 8v0M16 13v14M25 4v22" opacity=".55"/></g><rect x="4.5" y="21" width="5" height="4" rx="1" fill="var(--mu)"/><rect x="13.5" y="16" width="5" height="9" rx="1" fill="var(--tx)"/><rect x="22.5" y="7" width="5" height="14" rx="1" fill="var(--ac)"/><circle cx="25" cy="3.2" r="1.8" fill="var(--wn)"/></svg>
     <h1>TradingRadar</h1>
   </div>
-  <div class="row" style="gap:8px"><span class="chip demo" id="srcChip"><span class="dot"></span><span id="srcTxt">Dati demo</span></span><button class="x" id="cfgBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></div>
+  <div class="row" style="gap:8px"><span class="chip demo" id="srcChip"><span class="dot"></span><span id="srcTxt">Dati demo</span></span><button class="x" id="cfgBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 </div>
 
 <!-- ============ RADAR ============ -->
 <section class="tab on" id="t-radar">
   <div class="banner" id="legalBar" hidden><b>Prima di usarla.</b> Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare. <button class="btn sm" data-ack style="margin-top:8px">Ho capito</button></div>
   <div class="banner" id="demoBanner"><b>Modalità demo.</b> Prezzi e fondamentali sono <b>simulati</b> per mostrarti come funziona il radar: non sono quotazioni reali e non indicano cosa comprare. I dati veri arrivano dallo scanner Python (vedi README).</div>
+  <div id="hlCard"></div>
   <div id="todayCard"></div>
   <div id="mktCard"></div>
   <div id="btCard"></div>
@@ -573,9 +582,9 @@ function renderMarket(){const k=state.market,el=$('mktCard');if(!k){el.innerHTML
   <div class="note" style="margin-top:8px">${txt}</div>${k.sectors&&k.sectors.length?`<div style="margin-top:10px"><div class="note">Settori per forza relativa (mediana)</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${k.sectors.slice(0,6).map((d,i)=>`<span class="badge ${i<3?'b-ENTRA':'b-NEUTRO'}">${esc(d.s)} ${esc(d.rs)}</span>`).join('')}</div></div>`:''}${panorama(k)}</div>`}
 const ST_TXT={forte:'in forza',neutra:'neutra',debole:'debole'},ST_CLS={forte:'b-ENTRA',neutra:'b-NEUTRO',debole:'b-EVITA'};
 function panorama(k){const C=Array.isArray(k.classes)?k.classes.filter(d=>d&&CLS_ORDER.includes(d.c)):[];if(!C.length)return'';
-  return`<div style="margin-top:12px"><div class="note">Panorama: cosa è forte adesso, per classe di attivo</div>
+  return`<details class="pdet" style="margin-top:6px"><summary>Panorama: cosa è forte adesso, per classe di attivo</summary>
   <div style="margin-top:6px">${C.map(d=>`<button class="pano" data-sec="cls:${esc(d.c)}" aria-label="Mostra ${esc(d.c)}"><span class="pn">${esc(d.c)}</span><span class="badge ${ST_CLS[d.st]||'b-NEUTRO'}">${esc(ST_TXT[d.st]||'neutra')}</span><span class="num ${d.r3>=0?'good':'bad'}">${sgn(+d.r3||0)}</span><span class="note num">${+d.up||0}% sopra SMA200</span></button>`).join('')}</div>
-  <p class="note" style="margin-top:6px">Rendimento mediano a 3 mesi (prezzi nella valuta di quotazione). Tocca una riga per vedere gli strumenti. Dice dove c'è slancio adesso, non cosa comprare: per decidere servono costi, tempi e rischio di ogni strumento.</p></div>`}
+  <p class="note" style="margin-top:6px">Rendimento mediano a 3 mesi (prezzi nella valuta di quotazione). Tocca una riga per vedere gli strumenti. Dice dove c'è slancio adesso, non cosa comprare: per decidere servono costi, tempi e rischio di ogni strumento.</p></details>`}
 function ring(v){const col=v>=70?'var(--up)':v>=55?'var(--wn)':'var(--mu)',w=Math.max(0,Math.min(100,+v||0));
   return`<div class="ring" title="Score ${w} su 100"><b class="num" style="color:${col}">${w}</b><i><u style="width:${w}%;background:${col}"></u></i></div>`}
 function tagsOf(x){const t=[],m=x.m,s=x.sc,e=x.x||{};
@@ -590,6 +599,7 @@ function tagsOf(x){const t=[],m=x.m,s=x.sc,e=x.x||{};
   return t}
 const SEC_ORDER=['Tech/AI','Semi','Pharma','Emerging','Industria','Finanza','Consumo','Energia','Milano','Europa','ETF','Altro'],SEC_LABEL={Semi:'Semiconduttori'};
 function renderRadar(){
+  try{renderHighlights()}catch(e){}
   const SECS=['Tutti','Segnali','Precoci',...CLS_ORDER.slice(1).filter(c=>state.items.some(i=>i.s==='ETF'&&acOf(i)===c)).map(c=>'cls:'+c),...SEC_ORDER.filter(x=>x!=='ETF'&&state.items.some(i=>i.s===x))];
   $('secChips').innerHTML=SECS.map(s=>`<button data-sec="${esc(s)}" class="${s===state.sector?'on':''}">${esc(s.startsWith('cls:')?s.slice(4):(SEC_LABEL[s]||s))}</button>`).join('');
   let L=state.items.slice();const q=state.q.trim().toLowerCase();
@@ -607,9 +617,18 @@ function renderRadar(){
     <div class="row between" style="margin-top:8px"><div><span class="num" style="font-weight:700">${f2(x.m.price)}</span> <span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${spark(x.c||x.spark||[])}</div>
     <div class="tags">${tagsOf(x).map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div></div>`).join(''):'<div class="empty">Nessun titolo in questa vista.</div>';
   const more=$('moreBtn');more.style.display=L.length>shown.length?'inline-block':'none';more.textContent=`Mostra altri ${Math.min(40,L.length-shown.length)} (restano ${L.length-shown.length})`}
-function spark(c){const a=c.slice(-60);if(a.length<2)return'';const up=a[a.length-1]>=a[0],mn=Math.min(...a),mx=Math.max(...a),w=70,h=28;
+function spark(c){const a=c.slice(-60);if(a.length<2)return'';const up=a[a.length-1]>=a[0],mn=Math.min(...a),mx=Math.max(...a),w=96,h=36;
   const pts=a.map((x,i)=>(i/(a.length-1)*w).toFixed(1)+','+(h-2-(x-mn)/((mx-mn)||1)*(h-4)).toFixed(1)).join(' ');
   return`<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up?'var(--up)':'var(--dn)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`}
+function miniChart(c,cls,n){const a=(c||[]).slice(-(n||60));if(a.length<2)return'';const up=a[a.length-1]>=a[0],mn=Math.min(...a),mx=Math.max(...a),w=200,h=64,col=up?'var(--up)':'var(--dn)',
+  P=a.map((x,i)=>[i/(a.length-1)*w,h-4-(x-mn)/((mx-mn)||1)*(h-10)]),ln=P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  return`<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${h} ${ln} ${w},${h}" fill="${col}" fill-opacity=".13"/><polyline points="${ln}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`}
+function renderHighlights(){const el=$('hlCard');if(!el)return;const L=state.items.filter(x=>x&&x.sc&&x.s!=='ETF'&&Array.isArray(x.c||x.spark)&&(x.c||x.spark).length>=2);
+  let H=L.filter(x=>x.sc.signal==='ENTRA').sort((a,b)=>b.sc.total-a.sc.total).slice(0,6);
+  if(H.length<4)H=H.concat(L.filter(x=>!H.includes(x)&&x.sc.signal==='WATCH').sort((a,b)=>b.sc.total-a.sc.total).slice(0,4-H.length));
+  if(!H.length){el.innerHTML='';return}
+  const bear=state.market&&state.market.regime==='ribassista';
+  el.innerHTML=`<div class="hlh"><b>In evidenza</b><span class="note">${bear?'Mercato ribassista: prudenza':'Per punteggio'}</span></div><div class="hl">${H.map(x=>`<div class="card item hlc s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row between"><span class="tk">${esc(x.t)}</span><span class="badge b-${esc(x.sc.signal)}">${esc(x.sc.signal)}</span></div><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.n)}</div><div class="row between" style="margin-top:6px"><span class="num" style="font-weight:700">${f2(x.m.price)}</span><span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${miniChart(x.c||x.spark,'big')}<div class="note" style="margin-top:4px">Punteggio ${esc(Math.round(x.sc.total))} · ultimi 60 giorni</div></div>`).join('')}</div>`}
 function liteChart(a){if(!a||a.length<2)return'';const W=330,H=110,mn=Math.min(...a),mx=Math.max(...a),X=i=>i/(a.length-1)*(W-44),Y=v=>6+(1-(v-mn)/((mx-mn)||1))*(H-18);
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento ultimi 60 giorni"><path d="${a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--tx)" stroke-width="1.7" stroke-linejoin="round"/><text x="${W-40}" y="${Y(mx)+3}">${f2(mx)}</text><text x="${W-40}" y="${Y(mn)+3}">${f2(mn)}</text><text x="2" y="${H-2}">Ultimi 60 giorni: grafico semplificato</text></svg>`}
 function seriesDates(x){if(!x.c||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.d0||''))||!Array.isArray(x.dg)||x.dg.length!==x.c.length-1)return null;
@@ -722,6 +741,19 @@ function openSheet(t){
   <div class="grid2" style="margin-top:12px"><button class="btn" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn ghost" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>`;
   $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0;renderPac()}
 const closeSheet=()=>$('sheet').classList.remove('on');
+/* Tasto indietro: chiude la scheda aperta, poi torna al Radar; sulla prima pagina chiede conferma prima di uscire */
+(function(){let leaving=false;try{history.replaceState({ar:0},'');history.pushState({ar:1},'')}catch(e){return}
+  const box=()=>$('exitBox');
+  window.addEventListener('popstate',()=>{if(leaving)return;try{history.pushState({ar:1},'')}catch(e){}
+    if(!$('lock').hidden)return;
+    if(!box().hidden){box().hidden=true;return}
+    if($('sheet').classList.contains('on')){closeSheet();return}
+    const on=document.querySelector('.tab.on'),cur=on?on.id.slice(2):'radar';
+    if(cur!=='radar'){goTab('radar');return}
+    box().hidden=false;$('exitStay').focus()});
+  document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
+    if(t.closest('#exitStay')||t===box())box().hidden=true;
+    if(t.closest('#exitGo')){leaving=true;box().hidden=true;history.go(-1);setTimeout(()=>{try{window.close()}catch(x){}},80)}})})();
 
 /* ============ PIANO ============ */
 function syncPlanInputs(){const p=state.plan;[['pCap','capital'],['pCore','core'],['pRes','res'],['pSat','sat']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=p[k]})}
