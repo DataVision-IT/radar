@@ -546,7 +546,7 @@ async function loadData(){
   $('srcChip').className='chip '+(live&&!stale?'live':'demo');
   $('srcTxt').textContent=live?((stale?'Dati vecchi · ':'Live · ')+new Date(state.data.updated).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'Dati demo';
   $('demoBanner').style.display=live?'none':'block';
-  mergeExtras();renderMarket();renderRadar();renderLive();renderEvents();renderToday();try{renderCompare()}catch(e){}renderBtpDiary();applyLiveBtp();renderStress();syncSetButtons();
+  mergeExtras();renderMarket();renderRadar();renderLive();renderEvents();renderToday();try{renderCompare()}catch(e){}try{renderPaper()}catch(e){}renderBtpDiary();applyLiveBtp();renderStress();syncSetButtons();
 }
 const kfmt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln':Math.round(v/1e3)+'k';
 const daysTo=iso=>Math.max(0,Math.ceil((new Date(iso+'T12:00:00')-Date.now())/864e5));
@@ -941,15 +941,30 @@ function addCompareSet(){const inP=new Set(paperList().map(p=>p.t)),r={p:[],w:[]
 function addPaper(t,amt,px){const it=paperItem(t);if(!it)return 'Titolo non trovato nell\'app: controlla il ticker (es. VNGA60.MI).';const cur=it.m&&+it.m.price;const price=+px>0?+px:cur;
   if(!(price>0))return 'Prezzo non disponibile.';if(!(+amt>0&&+amt<1e7))return 'Importo non valido.';const L=paperList();if(L.length>=40)return 'Massimo 40 posizioni di prova.';
   L.push({id:uid(),t:it.t,price,amt:+amt,date:new Date().toISOString().slice(0,10)});state.plan.paper=L;savePlan();renderPaper();return ''}
+/* Quota di azioni di uno strumento (0-100) e rendimento da una data: servono a confrontare ogni fondo con un riferimento adatto */
+function eqShare(it){if(!it)return null;if(it.s!=='ETF')return 100;const c=acOf(it);
+  if(c==='Monetario'||c==='Obbligazioni'||c==='Materie prime')return 0;
+  if(c==='Bilanciati'){const m=/(\d{1,3})\s*%\s*azioni/i.exec(String(it.n||'')),v=m?+m[1]:null;return v!=null&&v>=0&&v<=100?v:null}
+  return 100}
+function retSince(it,date){if(!it||!Array.isArray(it.c)||it.c.length<2)return null;const sd=seriesDates(it);if(!sd)return null;let k=-1;const t0=Date.parse(String(date)+'T23:00:00Z');
+  for(let i=0;i<sd.length;i++){if(sd[i]<=t0)k=i;else break}if(k<0||k>=it.c.length-1)return null;const a=it.c[it.c.length-1],b=it.c[k];return a>0&&b>0?(a/b-1)*100:null}
+function refMix(eq,date){if(!(eq>=0&&eq<=100))return null;const w=paperItem('SWDA.MI')||paperItem('SPY'),c=paperItem('XEON.MI'),rW=retSince(w,date);if(rW==null)return null;
+  let rC=0;if(eq<100){rC=retSince(c,date);if(rC==null)return null}return eq/100*rW+(1-eq/100)*rC}
 function renderPaper(){syncSetButtons();const el=$('paperList');if(!el)return;const L=paperList().sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(!L.length){el.innerHTML='';return}
   const spy=paperItem('SPY'),sd=spy&&spy.c?seriesDates(spy):null;let inv=0,val=0;
   const cards=L.map(p=>{const it=paperItem(p.t),cur=it&&it.m?+it.m.price:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
-    let vs='';if(sd&&ret!=null){let k=-1;const t0=Date.parse(p.date+'T23:00:00Z');for(let i=0;i<sd.length;i++){if(sd[i]<=t0)k=i;else break}if(k>=0&&k<spy.c.length-1){const sr=(spy.c[spy.c.length-1]/spy.c[k]-1)*100;vs=`<span>Vs S&amp;P 500</span><span class="${ret-sr>=0?'good':'bad'}">${npc(ret-sr)}</span>`}}
+    const eq=eqShare(it);let vs='';if(ret!=null&&eq!=null){if(eq===0)vs='<span>Azioni nel fondo</span><span>0%: non è fatto per battere le azioni</span>';else{const bm=refMix(eq,p.date);vs=`<span>Azioni nel fondo</span><span>${nfmt(eq,0)}%</span>`+(bm!=null?`<span>Vs mix di riferimento</span><span class="${ret-bm>=0?'good':'bad'}">${npc(ret-bm)}</span>`:'')}}
     const d=Math.max(0,Math.round((Date.now()-Date.parse(p.date+'T12:00:00Z'))/864e5));
     return`<div class="card"><div class="row between"><div class="grow"><span class="tk" style="font-size:14px">${esc(p.t)}</span> <span class="note">${esc(it?cutName(it.n):'')}</span></div><button class="x" data-paper-del="${esc(p.id)}" aria-label="Elimina posizione di prova">×</button></div>
     <div class="kv num" style="margin-top:8px"><span>Entrata</span><span>${nfmt(+p.price)} · ${esc(String(p.date).split('-').reverse().join('/'))} (${d} gg)</span><span>Ora</span><span>${cur>0?nfmt(cur):'–'}</span><span>Risultato</span><span class="${ret==null?'':ret>=0?'good':'bad'}">${ret==null?'–':npc(ret)+' ('+(ret>=0?'+':'')+nfmt(v-p.amt)+' € su '+nfmt(+p.amt,0)+' €)'}</span>${vs}</div></div>`}).join('');
   const tr=inv>0?(val/inv-1)*100:0;
-  el.innerHTML=`<div class="card"><div class="row between"><div><div class="note">Valore del portafoglio di prova</div><div class="num" style="font-weight:700;font-size:20px">${nfmt(val)} €</div></div><div class="num" style="text-align:right"><div class="note">su ${nfmt(inv,0)} € investiti</div><b class="${tr>=0?'good':'bad'}" style="font-size:18px">${npc(tr)}</b></div></div></div>${cards}`}
+  let eqA=0,eqN=0;L.forEach(p=>{const e=eqShare(paperItem(p.t));if(e!=null){eqA+=+p.amt*e;eqN+=+p.amt}});const eqW=eqN>0?eqA/eqN:null;
+  const oldest=L.reduce((m,p)=>String(p.date)<m?String(p.date):m,'9999-99-99'),days=Math.max(0,Math.round((Date.now()-Date.parse(oldest+'T12:00:00Z'))/864e5)),fee=L.length*RULE_COST.mi,fpc=inv>0?fee/inv*100:0,trF=inv>0?((val-fee)/inv-1)*100:0;
+  const sum=`<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Dopo ${days} ${days===1?'giorno':'giorni'}: ${npc(tr)} (${val-inv>=0?'+':'−'}${nfmt(Math.abs(val-inv))} €).</b>${days<30?' È troppo presto per giudicare: in pochi giorni conta il caso. Rivedi i risultati dopo almeno tre mesi.':''}</p>
+  ${eqW!=null?`<p class="note" style="margin:6px 0 0"><b style="color:var(--tx)">Azioni nel portafoglio: circa ${nfmt(eqW,0)}%.</b> È questa quota, più dei singoli fondi, a decidere quanto sale e quanto scende. Se le azioni perdessero il 20%, perderesti circa ${nfmt(inv*eqW/100*0.2,0)} € (${npc(-eqW*0.2)}): è una stima semplice, la Prova di stress nel Piano è più precisa.</p>`:''}
+  <p class="note" style="margin:6px 0 0"><b style="color:var(--tx)">Commissioni non incluse.</b> ${L.length} ${L.length===1?'acquisto':'acquisti'} a Milano costano circa ${nfmt(fee)} € (${nfmt(fpc,2)}%): dopo le commissioni il risultato è ${npc(trF)}.</p>
+  <p class="note" style="margin:6px 0 0"><b style="color:var(--tx)">Mix di riferimento:</b> la stessa quota di azioni in un ETF mondiale (SWDA) e il resto in monetario (XEON). Serve a capire se un fondo ha fatto meglio o peggio di una soluzione semplice, non a dire cosa comprare.</p>`;
+  el.innerHTML=`<div class="card"><div class="row between"><div><div class="note">Valore del portafoglio di prova</div><div class="num" style="font-weight:700;font-size:20px">${nfmt(val)} €</div></div><div class="num" style="text-align:right"><div class="note">su ${nfmt(inv,0)} € investiti</div><b class="${tr>=0?'good':'bad'}" style="font-size:18px">${npc(tr)}</b></div></div>${sum}</div>${cards}`}
 function btpMkt(b){const isin=ISIN_BTP.test(String(b.isin||'').toUpperCase())?String(b.isin).toUpperCase():'';
   if(!isin)return'<div class="note" style="margin-top:6px">Scrivi l\'ISIN (IT…) nel nome per vedere qui il prezzo di mercato in automatico.</div>';
   const v=btpLive(isin);if(!v)return`<div class="note" style="margin-top:6px">Prezzo di mercato di ${esc(isin)}: non ancora disponibile, si aggiorna a ogni scansione.</div>`;
