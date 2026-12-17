@@ -32,6 +32,7 @@ jobs:
       - run: pip install playwright && playwright install --with-deps chromium
       - run: python tests/prova_sicurezza.py
       - run: python tests/prova_mattina.py
+      - run: python tests/prova_stato_valido.py
 
   codeql:
     name: Analisi del codice (CodeQL)
