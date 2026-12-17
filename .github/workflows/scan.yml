@@ -37,7 +37,7 @@ jobs:
         run: |
           mkdir -p data
           URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
-          for f in market.json insider.json signals.json btp.json; do curl -fsSL "$URL/data/$f" -o "data/$f" || rm -f "data/$f"; done
+          for f in market.json insider.json signals.json btp.json index.json; do curl -fsSL "$URL/data/$f" -o "data/$f" || rm -f "data/$f"; done
 
       - name: Scansione
         run: python scanner/scan.py

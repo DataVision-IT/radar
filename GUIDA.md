@@ -545,3 +545,6 @@ Gli ETF UCITS ora mostrano il **costo annuo (TER)** e se **accumulano o distribu
 
 ### 7.1 sexies Portafoglio di prova più chiaro
 Sopra i fondi trovi il riepilogo in parole semplici: quanto ha reso, da quanti giorni (con l'avviso che pochi giorni non dicono nulla), **quanta parte è in azioni** e quanto perderesti se le azioni calassero del 20% (stima semplice), e le **commissioni stimate**, non incluse nei risultati. Ogni fondo ha la sua quota di azioni e il confronto con un **mix di riferimento**: la stessa quota di azioni in un ETF mondiale (SWDA) e il resto in monetario (XEON). Così XEON non viene più confrontato con l'S&P 500, e un 60/40 con un mix 60/40 invece che con le sole azioni americane.
+
+### 7.1 septies Cercare qualsiasi titolo
+L'elenco del Radar mostra i migliori titoli per punteggio, ma la ricerca guarda anche **tutti i titoli analizzati** (circa 3.300). Se scrivi un nome che non è fra i migliori, per esempio Nvidia o Amazon in un mercato debole, sotto compare "Altri titoli analizzati" con prezzo e variazione. Toccando **Segui** il titolo va in watchlist e dopo la prossima scansione (entro un paio d'ore) ha punteggio e grafico completo. I grandi nomi più cercati (Nvidia, Microsoft, Amazon, Apple, Alphabet, Meta, Tesla e altri) restano sempre nei dati.

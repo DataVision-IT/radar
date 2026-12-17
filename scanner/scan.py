@@ -25,7 +25,10 @@ BTPF = ROOT / "data" / "btp.json"
 # Titoli che l'app deve sempre avere nei dati (i pulsanti "set" del Diario li cercano): ETF di confronto e azioni di Milano a costi bassi
 PIN_NAMES = {"DIA.MI": "Diasorin", "RACE.MI": "Ferrari", "LDO.MI": "Leonardo", "ISP.MI": "Intesa Sanpaolo", "UCG.MI": "UniCredit",
              "ENEL.MI": "Enel", "ENI.MI": "Eni"}
-PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VWCE.MI"}
+# Grandi nomi che le persone cercano per prima cosa: restano sempre nei dati, anche quando il mercato è debole e il punteggio basso
+BIG = {"NVDA", "MSFT", "AMZN", "AAPL", "GOOGL", "META", "TSLA", "AVGO", "NFLX", "AMD", "ORCL", "JPM", "V", "MA", "LLY", "WMT", "COST", "BRK-B",
+       "XOM", "UNH", "PLTR", "CRM", "ADBE", "INTC", "QCOM", "DIS", "BA", "MU", "KO", "PEP", "ASML.AS", "SAP.DE", "MC.PA", "SIE.DE"}
+PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VWCE.MI"} | BIG
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
 FUND_MAX_AGE = timedelta(hours=20)
@@ -964,6 +967,11 @@ def main():
     btp_update()
     try: (OUT.parent / "events.json").write_text((Path(__file__).parent / "events.json").read_text(encoding="utf-8"), encoding="utf-8")
     except OSError as ex: print(f"[eventi] calendario non copiato: {ex}", file=sys.stderr)
+    try:   # indice leggero di tutti i titoli analizzati: l'app lo usa per la ricerca anche quando un titolo non è tra i migliori
+        (OUT.parent / "index.json").write_text(json.dumps({"updated": datetime.now(timezone.utc).isoformat(), "i": [
+            [r["t"], str(r["n"])[:42], r["s"], round(r["sc"]["total"]), round(r["m"]["price"], 4), round(r["m"].get("chg1d", 0), 2)]
+            for r in sorted(rows.values(), key=lambda r: -r["sc"]["total"])]}, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    except (OSError, KeyError, TypeError) as ex: print(f"[indice] non scritto: {ex}", file=sys.stderr)
     OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
                                "stats": {"universe": len(uni), "scanned": len(rows)}, "items": items}, separators=(",", ":")))
     msg = digest(items_all, prev_doc.get("items", []) + old_priv, watch, market, prev_doc.get("market"))

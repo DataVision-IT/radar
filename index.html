@@ -50,6 +50,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .ring{width:44px;flex:none;text-align:center}.ring b{display:block;font:600 22px/1 var(--serif)}.ring i{display:block;height:3px;background:var(--s2);margin-top:5px;border-radius:2px;overflow:hidden}.ring u{display:block;height:100%;text-decoration:none}
 .spark{width:96px;height:36px;flex:none}
 .cmp{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px 8px;font-size:13.5px;align-items:baseline}.cmp .h{font-weight:700}.cmp .l{color:var(--mu)}
+.idxr{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 8px}.idxr .grow{min-width:0}.idxr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hlh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px}.hlh b{font-size:15px}
 .hl{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 12px;padding:0 14px 6px;-webkit-overflow-scrolling:touch}
 .hlc{flex:0 0 74%;max-width:290px;scroll-snap-align:start;margin:0;padding:12px}
@@ -155,6 +156,7 @@ body.locked>*:not(#lock){visibility:hidden}
   <div class="chips" id="secChips"></div>
   <div class="note" id="radarSum" style="margin:4px 0 10px"></div>
   <div id="radarList"></div>
+  <div id="idxBox"></div>
   <div style="text-align:center"><button class="btn ghost" id="moreBtn" style="display:none">Mostra altri</button></div>
   <p class="note" style="margin-top:12px">Lo score (0-100) combina fondamentali (40), trend (30), setup d'ingresso (20) e momentum (10). I segnali precoci (RS, base stretta, insider) non entrano nello score: servono a notare un titolo prima che parta. È uno strumento di screening, non una raccomandazione personalizzata: ogni ingresso passa dal Calcolatore e ha uno stop-loss scritto.</p>
 </section>
@@ -722,6 +724,19 @@ function csvCell(v){let t=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t
 function exportCsv(){const H=['Titolo','Quantità','Ingresso','Stop','Target','Stato','Aperta il','Chiusa il','Prezzo di uscita','Dopo una perdita','Nota'],iso=d=>d?String(d).slice(0,10):'';
   const rows=state.journal.filter(j=>j&&typeof j==='object').map(j=>[j.t,j.shares,j.entry,j.stop,j.target||'',j.status==='open'?'aperta':'chiusa',iso(j.openedAt),iso(j.closedAt),j.exit==null?'':j.exit,j.cool?'sì':'no',j.note||'']);
   downloadText('tradingradar-diario-'+stamp()+'.csv','\ufeff'+[H,...rows].map(r=>r.map(csvCell).join(';')).join('\r\n'),'text/csv')}
+/* Ricerca estesa: l'elenco mostra i migliori titoli, ma l'indice contiene tutti quelli analizzati */
+const TK_OK=/^[A-Z0-9.^=\-]{1,12}$/;
+async function loadIndex(){if(state.index!==undefined)return;state.index=null;try{const r=await fetch('data/index.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();
+  state.index=Array.isArray(j.i)?j.i.filter(a=>Array.isArray(a)&&typeof a[0]==='string'&&TK_OK.test(a[0])).map(a=>[a[0],String(a[1]||''),String(a[2]||''),num(a[3]),num(a[4]),num(a[5])]):[]}catch(e){state.index=[];state.indexErr=true}renderIdx()}
+function idxMatches(){const q=state.q.trim().toLowerCase();if(q.length<2||!Array.isArray(state.index))return[];const have=new Set(state.items.map(i=>i.t));
+  return state.index.filter(a=>!have.has(a[0])&&(a[0].toLowerCase().includes(q)||a[1].toLowerCase().includes(q))).sort((a,b)=>{const ea=+(a[0].toLowerCase()===q||a[0].toLowerCase().startsWith(q)),eb=+(b[0].toLowerCase()===q||b[0].toLowerCase().startsWith(q));return eb-ea||(b[3]||0)-(a[3]||0)}).slice(0,8)}
+function renderIdx(){const el=$('idxBox');if(!el)return;const q=state.q.trim();if(q.length<2){el.innerHTML='';return}
+  if(state.index===undefined){loadIndex();return}
+  const M=idxMatches(),listEmpty=!$('radarList').querySelector('.item');
+  if(!M.length){el.innerHTML=listEmpty?`<div class="note" style="margin:8px 2px">${state.index===null?'Sto cercando fra tutti i titoli analizzati…':state.indexErr?'Non riesco a leggere l\'elenco completo dei titoli. Riprova fra poco.':'Nessun titolo con questo nome tra quelli analizzati. Se è quotato in una borsa che non seguiamo (per esempio Londra o l\'Asia) non c\'è.'}</div>`:'';return}
+  const fol=new Set(state.watch.map(w=>w.t));
+  el.innerHTML=`<div class="hlh"><b>Altri titoli analizzati</b><span class="note">non fra i migliori</span></div>${M.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[0])}</div><div class="nm note">${esc(a[1])}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${f2(a[4])}</div><div class="num ${a[5]>=0?'good':'bad'}" style="font-size:12.5px">${sgn(a[5])}</div></div><button class="btn ghost sm" data-idx-follow="${esc(a[0])}" ${fol.has(a[0])?'disabled':''}>${fol.has(a[0])?'Seguito':'Segui'}</button></div>`).join('')}<p class="note" style="margin:0 2px">Punteggio e grafico completo compaiono dopo la prossima scansione: tocca Segui e il titolo viene aggiunto alla watchlist (entro un paio d'ore).</p>`}
+function followFromSearch(t){if(!TK_OK.test(t)||state.watch.some(w=>w.t===t))return;const w={t,note:'Dalla ricerca',target:0,addedAt:new Date().toISOString()};state.watch.push(w);dbSet('watch/'+safeId(t),w);persist();renderIdx();renderDiary()}
 /* Avviso rapido: un tocco per metterti un livello di prezzo in watchlist (un solo avviso per titolo) */
 const QA=[['down',5,'Scende del 5%'],['down',10,'Scende del 10%'],['up',10,'Sale del 10%']];
 function qaLevel(price,dir,pc){return Math.round(price*(dir==='down'?1-pc/100:1+pc/100)*100)/100}
@@ -1160,6 +1175,7 @@ document.addEventListener('click',e=>{
     return void Lock.set(v,2).then(()=>openSettings())}
   if(g('[data-pin-off]')){const m=$('secMsg');return void Lock.check($('pinOld').value.trim()).then(r=>{if(r.ok){Lock.cfg=null;lsSet('ar_lock',null);openSettings()}else{m.className='note bad';m.textContent=r.wait?'PIN errato. Riprova tra '+r.wait+' secondi.':'PIN errato.'}})}
   if(g('[data-wipe]')){const b=g('[data-wipe]');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Premi ancora per confermare';setTimeout(()=>{b.dataset.sure='';b.textContent='Cancella i dati di questo dispositivo'},6000);return}return wipeLocal()}
+  if(g('[data-idx-follow]'))return followFromSearch(g('[data-idx-follow]').dataset.idxFollow);
   if(g('[data-export-json]'))return exportJson();
   if(g('[data-export-csv]'))return exportCsv();
   if(g('[data-ack]')){lsSet('ar_ack',1);$('legalBar').hidden=true;return}
@@ -1188,7 +1204,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 ['pCap','pCore','pRes','pSat'].forEach((id,i)=>$(id).addEventListener('input',()=>{const k=['capital','core','res','sat'][i];state.plan[k]=+$(id).value||0;savePlan();renderPlan();renderSim();renderDD()}));
 ['ddHigh','ddNow'].forEach(id=>$(id).addEventListener('input',renderDD));
 ['simSrc','simN','simRisk','simCost','simWin','simRW','simRL'].forEach(id=>$(id).addEventListener('input',renderSim));
-$('q').addEventListener('input',()=>{state.q=$('q').value;state.shown=40;renderRadar()});
+$('q').addEventListener('input',()=>{state.q=$('q').value;state.shown=40;renderRadar();renderIdx()});
 $('sortSel').addEventListener('change',()=>{state.sort=$('sortSel').value;state.shown=40;renderRadar()});
 ['cCap','cRisk','cEntry','cStop','cTarget','cSat','cFx'].forEach(id=>$(id).addEventListener('input',renderCalc));
 $('bFee').addEventListener('input',()=>{$('bFee').dataset.manual='1'});
