@@ -581,3 +581,6 @@ Per i titoli americani i fondamentali (crescita dei ricavi, margine lordo, cassa
 
 ### 7.1 quaterdecies - Costi del piano di accumulo a confronto
 Il simulatore "Rate o tutto subito?" ha un menu "Costi di ogni ordine": stima Intesa, PAC gratis con ordine unico a 1 EUR, Fineco 2,95 EUR a rata, nessun costo, o un importo scelto da te. Le tariffe sono lette sui siti dei broker e su justETF a dicembre 2026 e vanno ricontrollate (costante FEE_SETS in index.html). Gli ISIN delle azioni USA arrivano da Wikidata (scanner/isinwd.py).
+
+### 7.1 quindecies - Grafico dal vivo
+Toccando una posizione del portafoglio di prova (o il pulsante nella scheda di un titolo) si apre il grafico di TradingView in un riquadro. Il riquadro si carica solo al tocco; la CSP ammette solo https://s.tradingview.com come frame-src. I prezzi di molte borse sono ritardati, quindi non è un flusso garantito in tempo reale. Il simbolo si ricava dal ticker (tvSymbol in index.html: USA e Milano; le altre borse mostrano solo un avviso).

@@ -33,6 +33,7 @@ def prova_csp():
     check("'unsafe-inline'" not in d["script-src"] and "'unsafe-eval'" not in d["script-src"] and "*" not in d["script-src"], "script-src senza unsafe-inline/unsafe-eval/jolly")
     check(not re.search(r"<script[^>]*\bsrc=", out), "nessuno script esterno")
     check(set(d["connect-src"].split()) <= {"'self'", "https://*.supabase.co"}, "connessioni solo a questo sito e a Supabase")
+    check(d.get("frame-src") == "https://s.tradingview.com", "frame-src solo TradingView (grafico dal vivo)")
     check(d.get("object-src") == "'none'" and d.get("base-uri") == "'none'" and d.get("form-action") == "'none'", "object-src, base-uri, form-action chiusi")
     check("upgrade-insecure-requests" in d, "upgrade-insecure-requests")
     check("self!==top" in out, "anti-iframe presente")

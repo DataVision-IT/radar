@@ -897,6 +897,22 @@ function verdictBlock(x,stop,risk,t2,t3){const m=x.m,s=x.sc,p=m.price,bear=state
   <li><b>Trend.</b> Sotto la media a 50 giorni (${f2(m.sma50)}) il trend si indebolisce; sotto quella a 200 (${f2(m.sma200)}) è finito.</li>
   <li><b>Conti in arrivo.</b> Valuta di ridurre prima: il prezzo può saltare.</li></ol>
   <p class="note" style="margin:8px 0 0">Se registri l'operazione nel Diario, l'app ti avvisa su Telegram quando uno di questi punti scatta. Non è un consiglio personalizzato: la decisione resta tua.</p></div>`}
+/* GRAFICO LIVE: pagina di TradingView in un riquadro, solo quando tocchi. Simbolo ricostruito dal ticker e controllato; borse non note: solo link */
+const TV_EX={MI:'MIL',DE:'XETR',PA:'EURONEXT',AS:'EURONEXT',L:'LSE'};
+function tvSymbol(t){t=String(t||'').toUpperCase();if(!/^[A-Z0-9][A-Z0-9.-]{0,14}$/.test(t))return null;
+  const m=t.match(/^([A-Z0-9-]{1,12})\.([A-Z]{1,2})$/);
+  if(m)return TV_EX[m[2]]?TV_EX[m[2]]+':'+m[1].replace(/-/g,'.'):null;
+  return /^[A-Z]{1,5}(-[A-Z])?$/.test(t)?t.replace('-','.'):null}
+function openLive(t){const x=state.items.find(i=>i.t===t);if(!x)return;const sym=tvSymbol(x.t);
+  const url=sym?'https://s.tradingview.com/widgetembed/?symbol='+encodeURIComponent(sym)+'&interval=D&theme=dark&style=1&locale=it&timezone=Europe%2FRome&hide_side_toolbar=1&allow_symbol_change=0&saveimage=0&withdateranges=1':'';
+  const ext=sym?'https://www.tradingview.com/chart/?symbol='+encodeURIComponent(sym):'';
+  $('sheetBody').innerHTML=`<div class="row between"><div><span class="tk" style="font-size:20px">${esc(x.t)}</span><div class="nm">${esc(cutName(x.n))}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
+  ${sym?`<iframe title="Grafico di ${esc(x.t)}" src="${esc(url)}" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy" style="width:100%;height:440px;border:0;border-radius:12px;margin:10px 0;background:#0b0d12"></iframe>
+  <p class="note" style="margin:0 0 8px">Grafico fornito da TradingView, che vede il tuo indirizzo IP mentre è aperto. Su molte borse i prezzi sono ritardati (spesso circa 15 minuti), quindi non è un flusso garantito in tempo reale. Se il riquadro resta vuoto, apri il grafico qui sotto.</p>
+  <a class="btn ghost" style="display:block;text-align:center;margin-bottom:8px;text-decoration:none" href="${esc(ext)}" target="_blank" rel="noopener noreferrer">Apri il grafico su TradingView</a>`
+  :`<div class="card warn" style="margin:10px 0;font-size:14px">Per questo titolo non conosco il simbolo giusto per il grafico dal vivo. Cercalo con il ticker <b>${esc(x.t)}</b> nell'app del tuo broker.</div>`}
+  <button class="btn" data-open-full="${esc(x.t)}">Scheda completa dell'app</button>`;
+  $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0}
 function openSheet(t){
   const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
@@ -907,6 +923,7 @@ function openSheet(t){
   ${x.c?'<div id="ichHost"></div>':liteChart(x.spark)}
   ${verdictBlock(x,stop,risk,t2,t3)}
   <div class="grid2" style="margin:12px 0"><button class="btn" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn ghost" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>
+  <button class="btn ghost" style="width:100%;margin:-4px 0 12px" data-live="${esc(x.t)}">Grafico dal vivo (TradingView)</button>
   ${quickAlertBlock(x)}
   ${whyBlock(x)}
   ${x.s==='ETF'?classNote(x)+idBlock(x)+pacBlock(x):''}
@@ -1090,8 +1107,8 @@ function renderPaper(){syncSetButtons();const el=$('paperList');if(!el)return;co
   const cards=L.map(p=>{const it=paperItem(p.t),cur=it&&it.m?+it.m.price:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
     const eq=eqShare(it);let vs='';if(ret!=null&&eq!=null){if(eq===0)vs='<span>Azioni nel fondo</span><span>0%: non è fatto per battere le azioni</span>';else{const bm=refMix(eq,p.date);vs=`<span>Azioni nel fondo</span><span>${nfmt(eq,0)}%</span>`+(bm!=null?`<span>Vs mix di riferimento</span><span class="${ret-bm>=0?'good':'bad'}">${npc(ret-bm)}</span>`:'')}}
     const d=Math.max(0,Math.round((Date.now()-Date.parse(p.date+'T12:00:00Z'))/864e5));
-    return`<div class="card"><div class="row between"><div class="grow"><span class="tk" style="font-size:14px">${esc(p.t)}</span> <span class="note">${esc(it?cutName(it.n):'')}</span></div><button class="x" data-paper-del="${esc(p.id)}" aria-label="Elimina posizione di prova">×</button></div>
-    <div class="kv num" style="margin-top:8px"><span>Entrata</span><span>${nfmt(+p.price)} · ${esc(String(p.date).split('-').reverse().join('/'))} (${d} gg)</span><span>Ora</span><span>${cur>0?nfmt(cur):'–'}</span><span>Risultato</span><span class="${ret==null?'':ret>=0?'good':'bad'}">${ret==null?'–':npc(ret)+' ('+(ret>=0?'+':'')+nfmt(v-p.amt)+' € su '+nfmt(+p.amt,0)+' €)'}</span>${vs}</div></div>`}).join('');
+    return`<div class="card" data-live="${esc(p.t)}" style="cursor:pointer" role="button" tabindex="0" aria-label="Apri il grafico di ${esc(p.t)}"><div class="row between"><div class="grow"><span class="tk" style="font-size:14px">${esc(p.t)}</span> <span class="note">${esc(it?cutName(it.n):'')}</span></div><button class="x" data-paper-del="${esc(p.id)}" aria-label="Elimina posizione di prova">×</button></div>
+    <div class="kv num" style="margin-top:8px"><span>Entrata</span><span>${nfmt(+p.price)} · ${esc(String(p.date).split('-').reverse().join('/'))} (${d} gg)</span><span>Ora</span><span>${cur>0?nfmt(cur):'–'}</span><span>Risultato</span><span class="${ret==null?'':ret>=0?'good':'bad'}">${ret==null?'–':npc(ret)+' ('+(ret>=0?'+':'')+nfmt(v-p.amt)+' € su '+nfmt(+p.amt,0)+' €)'}</span>${vs}</div><div class="note" style="margin-top:8px;color:var(--ac)">Tocca per il grafico dal vivo ›</div></div>`}).join('');
   const tr=inv>0?(val/inv-1)*100:0;
   let eqA=0,eqN=0;L.forEach(p=>{const e=eqShare(paperItem(p.t));if(e!=null){eqA+=+p.amt*e;eqN+=+p.amt}});const eqW=eqN>0?eqA/eqN:null;
   const oldest=L.reduce((m,p)=>String(p.date)<m?String(p.date):m,'9999-99-99'),days=Math.max(0,Math.round((Date.now()-Date.parse(oldest+'T12:00:00Z'))/864e5)),fee=L.length*RULE_COST.mi,fpc=inv>0?fee/inv*100:0,trF=inv>0?((val-fee)/inv-1)*100:0;
@@ -1281,10 +1298,10 @@ const LEGAL=[
   <p>Gli strumenti hanno rischi diversi: azioni e ETF azionari oscillano molto; i BTP hanno rischio di tasso e di emittente; i titoli in valuta estera hanno anche il rischio di cambio.</p>`],
  ['Interessi e conflitti',`<p>Nell\'app non c\'è alcun accordo, compenso o link di affiliazione con emittenti, broker o piattaforme citati. I titoli e gli ETF negli esempi servono a mostrare come funziona l\'app, non sono una scelta fatta per conto di qualcuno.</p>
   <p>Il gestore dell\'app può possedere gli stessi strumenti che l\'app mostra. Se in futuro cambia qualcosa (un accordo, un compenso, un link di affiliazione), va scritto qui prima di usarlo.</p>`],
- ['Fonti dei dati e limiti',`<p>Prezzi e bilanci: Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca. Bilanci dei titoli americani e acquisti degli insider: documenti pubblici depositati alla SEC (EDGAR). Controllo incrociato dei prezzi dei titoli americani: Twelve Data, piano gratuito per uso personale. Elenchi degli indici: un dataset pubblico su GitHub e Wikipedia (CC BY-SA). Costi degli ETF e codici ISIN: schede pubbliche di justETF. BTP: pagine pubbliche di Borsa Italiana.</p>
+ ['Fonti dei dati e limiti',`<p>Il pulsante «Grafico dal vivo» mostra una pagina di TradingView, un servizio esterno: i prezzi possono essere ritardati e non sono garantiti in tempo reale. Prezzi e bilanci: Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca. Bilanci dei titoli americani e acquisti degli insider: documenti pubblici depositati alla SEC (EDGAR). Controllo incrociato dei prezzi dei titoli americani: Twelve Data, piano gratuito per uso personale. Elenchi degli indici: un dataset pubblico su GitHub e Wikipedia (CC BY-SA). Costi degli ETF e codici ISIN: schede pubbliche di justETF. BTP: pagine pubbliche di Borsa Italiana.</p>
   <p>Sono fonti gratuite e non ufficiali: i dati possono essere in ritardo, incompleti o sbagliati. Prima di operare controlla prezzo, costi e tasse con il tuo intermediario.</p>
   <p>I dati servono per uso personale: non condividere l\'indirizzo del sito e non rivendere i dati.</p>`],
- ['Privacy',`<p>L\'app non usa pubblicità, statistiche di visita né cookie di tracciamento.</p>
+ ['Privacy',`<p>L\'app non usa pubblicità, statistiche di visita né cookie di tracciamento. Solo se tocchi il grafico dal vivo, il browser carica una pagina di TradingView, che vede il tuo indirizzo IP e il simbolo del titolo; l\'app non le invia altro.</p>
   <p>Piano, diario, watchlist, regole e simulatore stanno sul tuo dispositivo. Se colleghi Supabase, una copia viene salvata nel tuo progetto Supabase privato, protetta dal tuo codice personale: non condividerlo e non pubblicarlo. Il sito pubblico contiene solo dati di mercato, mai la tua watchlist né il tuo diario.</p>
   <p>Gli avvisi Telegram, se li attivi, passano dal tuo bot e dalla tua chat. Puoi cancellare i dati di questo dispositivo da Impostazioni, e scaricarne una copia con Esporta.</p>
   <p>I dati sono tuoi e li gestisci tu. Oltre a te, li vedono solo i servizi che scegli di collegare: GitHub (ospita il sito e lo scanner), Supabase (copia di piano e diario), Telegram (avvisi).</p>`],
@@ -1557,7 +1574,7 @@ document.addEventListener('click',e=>{
   if(el=g('[data-tr]')){state.plan[el.dataset.tr]=el.checked;return savePlan()}
   if(el=g('[data-ck]')){state.plan.checks[+el.dataset.ck]=el.checked;return savePlan()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();const lv=(e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-live][role=button]');if(lv){e.preventDefault();openLive(e.target.dataset.live)}});
 ['pCap','pCore','pRes','pSat'].forEach((id,i)=>$(id).addEventListener('input',()=>{const k=['capital','core','res','sat'][i];state.plan[k]=+$(id).value||0;savePlan();renderPlan();renderSim();renderDD()}));
 ['ddHigh','ddNow'].forEach(id=>$(id).addEventListener('input',renderDD));
 ['simSrc','simN','simRisk','simCost','simWin','simRW','simRL'].forEach(id=>$(id).addEventListener('input',renderSim));
@@ -1587,6 +1604,8 @@ document.addEventListener('click',e=>{const sv=e.target.closest('#btpSave');if(s
   const qa=e.target.closest('[data-qa]');if(qa){const [d,pc,t]=qa.dataset.qa.split('|');const w=setQuickAlert(t,d,+pc),m=$('qaMsg');if(m)m.innerHTML=w?qaCurrent(t):'<span class="bad">Non riesco a impostare l\'avviso: manca il prezzo.</span>';return}
   const qo=e.target.closest('[data-qa-off]');if(qo){const t=qo.dataset.qaOff;state.watch=state.watch.filter(w=>w.t!==t);persist();dbDel('watch/'+safeId(t));renderDiary();const m=$('qaMsg');if(m)m.innerHTML=qaCurrent(t);return}
   const pd=e.target.closest('[data-paper-del]');if(pd){state.plan.paper=paperList().filter(p=>p.id!==pd.dataset.paperDel);savePlan();renderPaper();return}
+  const of=e.target.closest('[data-open-full]');if(of){openSheet(of.dataset.openFull);return}
+  const lv=e.target.closest('[data-live]');if(lv){openLive(lv.dataset.live);return}
   const pb=e.target.closest('[data-paper]');if(pb){const m=addPaper(pb.dataset.paper,1000,0);pb.textContent=m?m:'Aggiunto al portafoglio di prova ✓';pb.disabled=!m;return}
   const dl=e.target.closest('[data-btp-del]');if(dl){state.plan.btp=btpList().filter(b=>b.id!==dl.dataset.btpDel);savePlan();renderBtpDiary()}});
 $('btpPre').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const [p,c,m]=b.dataset.p.split('|');$('bPrice').value=p;delete $('bPrice').dataset.manual;$('bCpn').value=c;$('bMat').value=m;[...$('btpPre').children].forEach(x=>x.classList.toggle('on',x===b));renderBtp();applyLiveBtp()});
