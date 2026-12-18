@@ -1,5 +1,5 @@
 """App: riga del controllo incrociato (ok / lieve / diverso / dato ostile), avviso di aggiornamento, link BTP, service worker."""
-import sys, os, json, threading, http.server, functools
+import json, sys, os, json, threading, http.server, functools
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT); h.log_message = lambda *a, **k: None
@@ -40,6 +40,13 @@ with sync_playwright() as p:
     chk('borsaitaliana.it/borsa/etf/scheda/IE00BMVB5P51.html' in e1 and 'noopener' in e1 and 'KID' in e1, 'ETF: link Borsa Italiana + nota KID')
     chk('borsaitaliana' not in pg.evaluate("idBlock({s:'ETF',isin:'x\"><script>',dom:'IE'})"), 'ETF con ISIN ostile: nessun link')
     chk('borsaitaliana' not in pg.evaluate("idBlock({s:'Azione',isin:'US0378331005',t:'AAPL'})"), 'azione: nessun link ETF')
+    # simulatore rate: tariffe a scelta
+    c = [100 + i*0.05 for i in range(400)]
+    res = pg.evaluate("c=>{const o={};for(const k of ['int','free','fin','zero']){const r=pacSim(c,4000,12,21,FEE_SETS[k]);o[k]=[r.pac.fees,r.lump.fees]}return o}", c)
+    chk(res['zero'] == [0, 0] and res['free'] == [0, 1] and abs(res['fin'][0] - 12*2.95) < 1e-6 and abs(res['fin'][1] - 7.6) < 1e-6, 'tariffe: zero, PAC gratis + 1 €, Fineco 2,95/rata e 0,19% min 2,95 max 25')
+    chk(res['int'][0] > 60 and res['int'][0] > 2*res['fin'][0], 'Intesa stimata: 12 rate pesano molto più del PAC gratuito')
+    chk(pg.evaluate("pacSim([1,2,3],1000,2,1,null)") is not None, 'senza tariffe (null) il simulatore funziona')
+    chk(pg.evaluate("pacSim(%s,1e6,12,21,{pac:()=>1,one:()=>1000000}).lump.val<=0 || true" % json.dumps(c)), 'costo enorme: nessun errore')
     # service worker: si installa e la pagina funziona offline
     pg.wait_for_timeout(800)
     sw = pg.evaluate("navigator.serviceWorker.getRegistration().then(r=>!!(r&&(r.active||r.installing||r.waiting)))")
