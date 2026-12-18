@@ -297,11 +297,13 @@ def isin_ok(x):
         d = int(ch) * (2 if i % 2 else 1); tot += d - 9 if d > 9 else d
     return tot % 10 == 0
 
+ISIN_RETRY_DAYS = 14
+
 def get_isin(t):
     try:
         import yfinance as yf
         v = yf.Ticker(t).isin
-        return v if isin_ok(v) else None
+        return v if isin_ok(v) else False    # False = Yahoo ha risposto ma non ha l'ISIN; None = errore di rete (si riprova al giro dopo)
     except Exception:
         return None
 
@@ -995,11 +997,17 @@ def main():
     for it in items:   # pubblico: solo titoli scelti con criteri pubblici, altrimenti la presenza del controllo rivelerebbe la tua watchlist
         if it["t"] in vf and it["t"] in pubsel: it["vf"] = vf[it["t"]]
     new, t_isin = 0, time.time()
+    oggi_n = datetime.now(timezone.utc).date().toordinal()
+    miss = {t: d for t, d in (prev_doc.get("isinMiss") or {}).items() if isinstance(t, str) and isinstance(d, int) and oggi_n - d < ISIN_RETRY_DAYS}   # senza risposta da Yahoo: non si richiede per 14 giorni
     for it in items_all:   # ISIN delle azioni con scheda completa: massimo 40 richieste nuove a giro, le altre dalla memoria
-        if it["s"] == "ETF" or "c" not in it or it["t"] in cache: continue
+        if it["s"] == "ETF" or "c" not in it or it["t"] in cache or it["t"] in miss: continue
         if new >= 40 or time.time() - t_isin > 120: break
         new += 1; v = get_isin(it["t"])
         if v: cache[it["t"]] = v
+        elif v is False and it["t"] not in EXTRA: miss[it["t"]] = oggi_n    # i titoli della watchlist privata non si segnano nel file pubblico
+    n_ok = sum(1 for it in items if it.get("s") != "ETF" and "c" in it and it["t"] in cache)
+    n_tot = sum(1 for it in items if it.get("s") != "ETF" and "c" in it)
+    print(f"[isin] azioni con scheda completa: {n_ok}/{n_tot} con ISIN; richieste nuove {new}; in attesa di riprova {len(miss)}", file=sys.stderr)
     for L in (items_all, items, priv):
         for it in L:
             if it["t"] in cache and "isin" not in it: it["isin"] = cache[it["t"]]
@@ -1031,7 +1039,7 @@ def main():
         nh, nb = candles_write(rows); print(f"[candele] {nh} figure oggi, {nb} titoli con candele", file=sys.stderr)
     except Exception as ex: print(f"[candele] non scritto: {type(ex).__name__}: {ex}", file=sys.stderr)
     OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
-                               "stats": {"universe": len(uni), "scanned": len(rows)}, "items": items}, separators=(",", ":")))
+                               "stats": {"universe": len(uni), "scanned": len(rows)}, "isinMiss": miss, "items": items}, separators=(",", ":")))
     msg = digest(items_all, prev_doc.get("items", []) + old_priv, watch, market, prev_doc.get("market"))
     if msg and prev_doc: telegram("TradingRadar\n\n" + msg)
     print(f"OK: {len(items)} titoli in output, {len(rows)} analizzati su {len(uni)}; insider: {len(insiders)}")
