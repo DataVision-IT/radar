@@ -56,7 +56,11 @@ def isin_us(tickers, aprire=urllib.request.urlopen, max_s=90, pausa=2.0):
         try:
             out.update(parse(scarica(blocco, aprire), set(blocco)))
         except Exception as e:
-            print(f"[isin] Wikidata non raggiungibile: {type(e).__name__}", flush=True)
+            dettaglio = ""
+            if hasattr(e, "code"):
+                try: dettaglio = f" {e.code} {str(e.read(300).decode('utf-8', 'replace'))[:200]!r}"
+                except Exception: dettaglio = f" {e.code}"
+            print(f"[isin] Wikidata non raggiungibile: {type(e).__name__}{dettaglio}", flush=True)
             break
         if pausa and i + CHUNK < len(ok): time.sleep(pausa)
     return out
