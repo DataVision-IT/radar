@@ -568,3 +568,10 @@ Limiti: dati giornalieri, non in tempo reale; le statistiche coprono circa un an
 
 ### 7.1 decies Informazioni legali
 In Impostazioni, sezione "Informazioni legali": cos'è e cosa non è l'app, rischi, interessi e conflitti, fonti dei dati, privacy, costi e tasse, cosa fare se qualcosa non va. Testo in `LEGAL` dentro `index.html`, versione in `LEGAL_VER`: va aggiornato se cambia una fonte, un accordo o il modo in cui l'app tratta i dati. Test: `tests/prova_legale.py`. Valido per l'uso personale: per altri utenti servono termini d'uso, privacy e reclami rivisti da un legale.
+
+
+### 7.1 undecies Controllo incrociato dei prezzi (Twelve Data)
+Facoltativo. Se nei segreti di GitHub c'è `TWELVEDATA_API_KEY` (piano gratuito, uso personale), a ogni scansione `scanner/verifica.py` confronta l'ultima chiusura completa di Yahoo con quella di Twelve Data per al massimo 24 titoli americani: prima le tue posizioni e la tua watchlist, poi i titoli fissati e i 20 migliori per punteggio. Scarto fino allo 0,5% = conferma; fino al 2% = piccolo scarto (può essere un dividendo staccato dopo quella seduta); oltre = avviso nella scheda del titolo. Non include Milano, Europa, ETF UCITS, indici, cambi e cripto: il piano gratuito copre solo gli USA. Limiti rispettati: 8 crediti al minuto (pausa tra gruppi da 8) e 800 al giorno (i titoli già controllati per la stessa seduta non vengono richiesti di nuovo). Senza chiave non succede nulla. La chiave la inserisci tu in GitHub, Settings, Secrets and variables, Actions: mai in chat e mai nell'app. Pubblico: il risultato compare solo sui titoli scelti con criteri pubblici; per quelli della tua watchlist resta nella tua copia privata. Test: `tests/prova_verifica.py`, `tests/prova_verifica_app.py`.
+
+### 7.1 duodecies Aggiornamenti dell'app
+Il service worker chiede sempre al server se i file sono cambiati (`cache: "no-cache"`: la cache del browser di GitHub Pages dura 10 minuti e serviva una versione vecchia). Se mentre l'app è aperta arriva una versione nuova, compare "Aggiornamento disponibile · Ricarica". Nelle schede BTP c'è il link alla scheda su Borsa Italiana e il bottone per copiare l'ISIN.

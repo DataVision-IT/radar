@@ -36,6 +36,8 @@ jobs:
       - run: python tests/prova_candele.py
       - run: python tests/prova_candele_scanner.py
       - run: python tests/prova_legale.py
+      - run: python tests/prova_verifica.py
+      - run: python tests/prova_verifica_app.py
 
   codeql:
     name: Analisi del codice (CodeQL)

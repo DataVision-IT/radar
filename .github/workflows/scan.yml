@@ -46,6 +46,7 @@ jobs:
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           ROOM_CODE: ${{ secrets.ROOM_CODE }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
 

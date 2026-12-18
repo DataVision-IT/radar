@@ -162,6 +162,7 @@ body.locked>*:not(#lock){visibility:hidden}
 
 <!-- ============ RADAR ============ -->
 <section class="tab on" id="t-radar">
+  <div class="banner" id="updBar" hidden role="status"><b>Aggiornamento disponibile.</b> Ricarica per vedere la versione nuova. <button class="btn sm" style="margin-left:8px" data-reload>Ricarica</button></div>
   <div class="banner" id="legalBar" hidden><b>Prima di usarla.</b> Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare. <button class="btn sm" data-ack style="margin-top:8px">Ho capito</button></div>
   <div class="banner" id="demoBanner"><b>Modalità demo.</b> Prezzi e fondamentali sono <b>simulati</b> per mostrarti come funziona il radar: non sono quotazioni reali e non indicano cosa comprare. I dati veri arrivano dallo scanner Python (vedi README).</div>
   <div id="hlCard"></div>
@@ -705,9 +706,15 @@ const CLS_NOTE={'Obbligazioni':'Le obbligazioni si muovono in senso opposto ai t
  'Cripto':'Le cripto-attività oscillano molto più di azioni e ETF (cali del 50% o più non sono rari), il mercato è aperto 7 giorni su 7 e i prezzi qui sono in dollari. Non hanno ISIN né KID e non sono coperte dalle tutele dei prodotti finanziari tradizionali. Lo score misura solo il trend del prezzo e non dice se il progetto vale: lo stop va messo più largo e la quantità più piccola.',
  'Monetario':'Segue il tasso a breve termine e oscilla pochissimo: serve come riserva, non come occasione. Il rendimento e la tassazione vanno verificati sulla scheda del prodotto.'};
 function classNote(x){if(x.s!=='ETF')return'';const n=CLS_NOTE[acOf(x)];return n?`<div class="card" style="font-size:14px"><b>${esc(acOf(x))}: cosa tenere presente</b><p class="note" style="margin:6px 0 0">${n}</p></div>`:''}
+function vfBlock(x){const v=x&&x.vf;if(!v||typeof v!=='object')return'';
+  const p=Number(v.p),ok=/^\d{4}-\d{2}-\d{2}$/.test(v.d||'');if(!isFinite(p)||Math.abs(p)>100||!ok)return'';
+  const d=v.d.slice(8,10)+'/'+v.d.slice(5,7),a=Math.abs(p);
+  if(a<=0.5)return`<div class="card" style="font-size:14px;margin-bottom:8px"><b>Prezzo controllato con una seconda fonte.</b> La chiusura del ${d} coincide con quella di Twelve Data (scarto ${f2(a)}%).</div>`;
+  if(a<=2)return`<div class="card" style="font-size:14px;margin-bottom:8px"><b>Piccolo scarto tra due fonti:</b> ${f2(a)}% sulla chiusura del ${d} (Yahoo contro Twelve Data). Può dipendere da un dividendo staccato dopo quella seduta, perché Yahoo ricalcola i prezzi passati.</div>`;
+  return`<div class="card warn" style="font-size:14px;margin-bottom:8px"><b>Attenzione: i prezzi non coincidono.</b> Per la chiusura del ${d} Yahoo e Twelve Data differiscono del ${f2(a)}%. Controlla il prezzo sul tuo broker prima di decidere.</div>`}
 function dataBlock(x){const d=x.asof&&/^\d{4}-\d{2}-\d{2}$/.test(x.asof)?x.asof.slice(8,10)+'/'+x.asof.slice(5,7)+'/'+x.asof.slice(0,4):'';
   const w=Array.isArray(x.dq)?x.dq.filter(q=>typeof q==='string').slice(0,3):[];
-  return`<h3>Qualità del dato</h3>${w.map(q=>`<div class="card warn" style="font-size:14px;margin-bottom:8px"><b>Attenzione:</b> ${esc(q)}.</div>`).join('')}<div class="card"><p class="note" style="margin:0">Fonte: Yahoo Finance, gratuita e <b>non ufficiale</b>${d?`; ultima chiusura nel dato: <b>${esc(d)}</b>`:''}. I prezzi possono avere qualche minuto di ritardo ed errori. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
+  return`<h3>Qualità del dato</h3>${w.map(q=>`<div class="card warn" style="font-size:14px;margin-bottom:8px"><b>Attenzione:</b> ${esc(q)}.</div>`).join('')}${vfBlock(x)}<div class="card"><p class="note" style="margin:0">Fonte: Yahoo Finance, gratuita e <b>non ufficiale</b>${d?`; ultima chiusura nel dato: <b>${esc(d)}</b>`:''}. I prezzi possono avere qualche minuto di ritardo ed errori. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
 function costBlock(x){const ter=num(x.ter),pol=x.pol==='acc'||x.pol==='dist'?x.pol:'';if(!(ter===ter)&&!pol)return'';
   const t=ter===ter?`<p style="margin:0"><b>Costo annuo (TER): ${f2(ter)}%</b>: su 1.000 € sono <span class="num">${f2(ter*10)} €</span> l'anno, su 5.000 € <span class="num">${f2(ter*50)} €</span>. Si toglie da solo dal prezzo, non lo vedi in estratto conto.</p>`:'';
   const p=pol==='acc'?'<p class="note" style="margin:8px 0 0"><b>Accumulazione.</b> Dividendi e cedole restano nel fondo e fanno salire il prezzo. Non incassi nulla finché non vendi, e la tassa (di norma il 26% sul guadagno) si paga alla vendita.</p>'
@@ -1084,12 +1091,13 @@ function renderPaper(){syncSetButtons();const el=$('paperList');if(!el)return;co
   el.innerHTML=`<div class="card"><div class="row between"><div><div class="note">Valore del portafoglio di prova</div><div class="num" style="font-weight:700;font-size:20px">${nfmt(val)} €</div></div><div class="num" style="text-align:right"><div class="note">su ${nfmt(inv,0)} € investiti</div><b class="${tr>=0?'good':'bad'}" style="font-size:18px">${npc(tr)}</b></div></div>${sum}</div>${cards}`}
 function btpMkt(b){const isin=ISIN_BTP.test(String(b.isin||'').toUpperCase())?String(b.isin).toUpperCase():'';
   if(!isin)return'<div class="note" style="margin-top:6px">Scrivi l\'ISIN (IT…) nel nome per vedere qui il prezzo di mercato in automatico.</div>';
-  const v=btpLive(isin);if(!v)return`<div class="note" style="margin-top:6px">Prezzo di mercato di ${esc(isin)}: non ancora disponibile, si aggiorna a ogni scansione.</div>`;
+  const lk=`<div class="row" style="gap:10px;margin-top:6px"><a href="https://www.borsaitaliana.it/borsa/obbligazioni/mot/btp/scheda/${esc(isin)}.html?lang=it" target="_blank" rel="noopener noreferrer">Scheda su Borsa Italiana</a><button class="btn ghost sm" data-copy="${esc(isin)}">Copia ISIN</button></div>`;
+  const v=btpLive(isin);if(!v)return`<div class="note" style="margin-top:6px">Prezzo di mercato di ${esc(isin)}: non ancora disponibile, si aggiorna a ogni scansione.</div>${lk}`;
   const nom=+b.nom,cost=+b.price,d=nom*(v.p-cost)/100,pc=(v.p/cost-1)*100;
   return`<div class="card" style="margin:8px 0 0;font-size:14px"><div class="row between"><span class="note">Prezzo di mercato (${esc(btpWhen(v))})</span><b class="num">${nfmt(v.p)}</b></div>
   <div class="row between"><span class="note">Rispetto a quanto hai pagato</span><b class="num ${d>=0?'good':'bad'}">${d>=0?'+':'−'}${nfmt(Math.abs(d))} € (${npc(pc)})</b></div>
   ${v.y!=null?`<div class="row between"><span class="note">Rendimento lordo a scadenza oggi</span><b class="num">${nfmt(+v.y)}%</b></div>`:''}
-  <div class="note" style="margin-top:4px">Il prezzo del BTP sale e scende con i tassi; a scadenza rimborsa comunque 100. ${btpStale(v)?'<span class="bad">Dato non recente.</span> ':''}Dati Borsa Italiana, anche in ritardo.</div></div>`}
+  <div class="note" style="margin-top:4px">Il prezzo del BTP sale e scende con i tassi; a scadenza rimborsa comunque 100. ${btpStale(v)?'<span class="bad">Dato non recente.</span> ':''}Dati Borsa Italiana, anche in ritardo.</div>${lk}</div>`}
 function renderBtpDiary(){const el=$('btpList');if(!el)return;const L=btpList().sort((a,b)=>String(a.mat).localeCompare(String(b.mat)));
   if(!L.length){el.innerHTML='';return}
   let tot=0;
@@ -1247,7 +1255,7 @@ function openSettings(){
   <h3>Informazioni legali</h3>
   <div class="card"><p class="note" style="margin:0 0 8px">Cos\'è e cosa non è questa app, rischi, interessi, fonti dei dati, privacy e costi. Una pagina da leggere una volta.</p><button class="btn" data-legal>Apri le informazioni legali</button></div>
   <h3>Avvertenze e fonti</h3>
-  <div class="card note">Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare.<br><br>Fonti e licenze: i prezzi vengono da Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca: non condividere l\'indirizzo del tuo sito e non rivendere i dati. Gli acquisti degli insider vengono dai documenti pubblici SEC EDGAR. Le liste degli indici vengono da un dataset pubblico su GitHub e da Wikipedia (CC BY-SA). Non sono un consulente abilitato: se passi i segnali ad altre persone o li offri a pagamento, la consulenza in materia di investimenti è un\'attività regolata.</div>
+  <div class="card note">Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare.<br><br>Fonti e licenze: i prezzi vengono da Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca: non condividere l\'indirizzo del tuo sito e non rivendere i dati. Gli acquisti degli insider vengono dai documenti pubblici SEC EDGAR. Per i titoli americani, un secondo prezzo di controllo viene da Twelve Data (piano gratuito, uso personale). Le liste degli indici vengono da un dataset pubblico su GitHub e da Wikipedia (CC BY-SA). Non sono un consulente abilitato: se passi i segnali ad altre persone o li offri a pagamento, la consulenza in materia di investimenti è un\'attività regolata.</div>
   <h3>Dati di mercato</h3>
   <div class="card note">${live?'Fonti: Yahoo Finance (prezzi e bilanci) e SEC EDGAR (acquisti degli insider) tramite lo scanner'+(state.data.stats?', '+esc(state.data.stats.scanned)+' titoli analizzati su '+esc(state.data.stats.universe):'')+'. Ultimo aggiornamento: '+new Date(state.data.updated).toLocaleString('it-IT')+'. I ticker che aggiungi alla watchlist entrano nel radar al prossimo scan.':'Stai vedendo dati demo simulati. Per quelli veri pubblica il repository e avvia lo scanner (README).'}</div>`;
   $('sheet').classList.add('on')}
@@ -1262,7 +1270,7 @@ const LEGAL=[
   <p>Gli strumenti hanno rischi diversi: azioni e ETF azionari oscillano molto; i BTP hanno rischio di tasso e di emittente; i titoli in valuta estera hanno anche il rischio di cambio.</p>`],
  ['Interessi e conflitti',`<p>Nell\'app non c\'è alcun accordo, compenso o link di affiliazione con emittenti, broker o piattaforme citati. I titoli e gli ETF negli esempi servono a mostrare come funziona l\'app, non sono una scelta fatta per conto di qualcuno.</p>
   <p>Il gestore dell\'app può possedere gli stessi strumenti che l\'app mostra. Se in futuro cambia qualcosa (un accordo, un compenso, un link di affiliazione), va scritto qui prima di usarlo.</p>`],
- ['Fonti dei dati e limiti',`<p>Prezzi e bilanci: Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca. Acquisti degli insider: documenti pubblici SEC EDGAR. Elenchi degli indici: un dataset pubblico su GitHub e Wikipedia (CC BY-SA). Costi degli ETF e codici ISIN: schede pubbliche di justETF. BTP: pagine pubbliche di Borsa Italiana.</p>
+ ['Fonti dei dati e limiti',`<p>Prezzi e bilanci: Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca. Acquisti degli insider: documenti pubblici SEC EDGAR. Controllo incrociato dei prezzi dei titoli americani: Twelve Data, piano gratuito per uso personale. Elenchi degli indici: un dataset pubblico su GitHub e Wikipedia (CC BY-SA). Costi degli ETF e codici ISIN: schede pubbliche di justETF. BTP: pagine pubbliche di Borsa Italiana.</p>
   <p>Sono fonti gratuite e non ufficiali: i dati possono essere in ritardo, incompleti o sbagliati. Prima di operare controlla prezzo, costi e tasse con il tuo intermediario.</p>
   <p>I dati servono per uso personale: non condividere l\'indirizzo del sito e non rivendere i dati.</p>`],
  ['Privacy',`<p>L\'app non usa pubblicità, statistiche di visita né cookie di tracciamento.</p>
@@ -1511,6 +1519,7 @@ document.addEventListener('click',e=>{
   if(g('[data-wipe]')){const b=g('[data-wipe]');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Premi ancora per confermare';setTimeout(()=>{b.dataset.sure='';b.textContent='Cancella i dati di questo dispositivo'},6000);return}return wipeLocal()}
   const ib=g('[data-ich-r],[data-ich-sma],[data-ich-vol],[data-ich-full]');if(ib)return ichClick(ib);
   if(g('[data-idx-follow]'))return followFromSearch(g('[data-idx-follow]').dataset.idxFollow);
+  if(g('[data-reload]'))return location.reload();
   if(g('[data-legal]'))return openLegal();
   if(g('[data-legal-back]'))return openSettings();
   if(g('[data-export-json]'))return exportJson();
@@ -1594,7 +1603,7 @@ $('jAdd').addEventListener('click',()=>{const t=$('jTk').value.trim().toUpperCas
   const rr=tg>en?Math.round((tg-en)/(en-st)*100)/100:null;msg.className='note '+(rr!==null&&rr<2?'warn':'good');msg.textContent='Operazione registrata. '+(rr===null?'Manca il target.':(rr<2?`R:R 1:${f2(rr)} è sotto il minimo 1:2.`:`R:R 1:${f2(rr)}.`));renderDiary()});
 $('jTk').addEventListener('input',resetCool);
 
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){const u=$('updBar');if(u)u.hidden=false}})}catch(e){}}
 syncPlanInputs();renderPlan();renderSim();renderCalc();renderBtp();renderBtpDiary();renderPaper();renderDiary();
 loadData().then(()=>{renderDiary();initDb();if(state.pendingCfg)openSettings()});
 </script>

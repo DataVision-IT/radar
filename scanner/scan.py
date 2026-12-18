@@ -18,6 +18,7 @@ import insider as ins
 import btp as btpmod
 import mattina as mattinamod
 import candele as candelemod
+import verifica as verificamod
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
@@ -903,6 +904,27 @@ def btp_update():
     except Exception as e:
         print(f"[btp] non aggiornato: {e}", file=sys.stderr)
 
+def cross_check(rows, watch_t, prev_items):
+    """Seconda fonte per i titoli americani che contano. Ritorna ({ticker: vf}, insieme dei ticker pubblicabili). Mai bloccante."""
+    key = os.getenv("TWELVEDATA_API_KEY", "").strip()
+    pub = [r for r in sorted(rows.values(), key=lambda r: -r["sc"]["total"]) if r["t"] not in EXTRA]
+    pubsel = set(PINNED) | {r["t"] for r in pub[:20]}
+    if not key:
+        print("[verifica] TWELVEDATA_API_KEY non impostata: controllo incrociato saltato", file=sys.stderr)
+        return {}, pubsel
+    try:
+        from zoneinfo import ZoneInfo
+        oggi = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
+        prec = {i["t"]: i["vf"] for i in prev_items if isinstance(i.get("vf"), dict)}
+        ordine = sorted(watch_t) + [t for t in sorted(pubsel, key=lambda t: -rows[t]["sc"]["total"] if t in rows else 0) if t not in watch_t]
+        vf = verificamod.verifica(rows, ordine, key, oggi, prec)
+        c = {k: sum(1 for v in vf.values() if v["e"] == k) for k in ("ok", "lieve", "diverso")}
+        print(f"[verifica] {len(vf)} titoli controllati: {c['ok']} ok, {c['lieve']} scarto lieve, {c['diverso']} diversi", file=sys.stderr)
+        return vf, pubsel
+    except Exception as ex:
+        print(f"[verifica] non eseguita: {type(ex).__name__}", file=sys.stderr)
+        return {}, pubsel
+
 def main():
     prev_doc = load_json(OUT) or {}
     prev = {i["t"]: i for i in prev_doc.get("items", [])}
@@ -940,6 +962,11 @@ def main():
     priv = [i for i in items_all if i["t"] in watch_t]                     # privato: solo su Supabase, nella tua stanza
     old_priv = ((cloud_get("extras", "latest") or {}).get("items") or []) if cloud_ready() else []
     cache = {i["t"]: i["isin"] for i in prev_doc.get("items", []) + old_priv if isin_ok(i.get("isin"))}
+    vf, pubsel = cross_check(rows, watch_t, prev_doc.get("items", []) + old_priv)
+    for it in items_all:
+        if it["t"] in vf: it["vf"] = vf[it["t"]]
+    for it in items:   # pubblico: solo titoli scelti con criteri pubblici, altrimenti la presenza del controllo rivelerebbe la tua watchlist
+        if it["t"] in vf and it["t"] in pubsel: it["vf"] = vf[it["t"]]
     new, t_isin = 0, time.time()
     for it in items_all:   # ISIN delle azioni con scheda completa: massimo 40 richieste nuove a giro, le altre dalla memoria
         if it["s"] == "ETF" or "c" not in it or it["t"] in cache: continue
