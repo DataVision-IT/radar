@@ -464,7 +464,7 @@ def get_fund(ticker):
         rev, gm = info.get("revenueGrowth"), info.get("grossMargins")
         cash, debt = info.get("totalCash") or 0, info.get("totalDebt") or 0
         if rev is not None and gm is not None:
-            return {"rev": round(rev*100, 1), "gm": round(gm*100, 1), "cash": bool(cash > debt)}
+            return {"rev": round(rev*100, 1), "gm": round(gm*100, 1), "cash": bool(cash > debt), "src": "yahoo"}
     except Exception as e:
         print(f"[warn] fondamentali {ticker}: {e}", file=sys.stderr)
     return None
@@ -583,12 +583,17 @@ def analyse(series, uni, prev, watch, insiders, args):
     now = datetime.now(timezone.utc)
     for t in cand:
         old = prev.get(t)
-        if old and old.get("fundAt") and now - datetime.fromisoformat(old["fundAt"]) < (FUND_MAX_AGE_SEC if (old.get("fund") or {}).get("src") == "sec" else FUND_MAX_AGE):
+        src = (old.get("fund") or {}).get("src") if old else None
+        eta = FUND_MAX_AGE_SEC if (src == "sec" or (SEC is not None and src == "yahoo")) else FUND_MAX_AGE   # i dati senza fonte (vecchi) con la SEC attiva si rileggono una volta
+        if old and old.get("fundAt") and now - datetime.fromisoformat(old["fundAt"]) < eta and not (SEC is not None and old.get("fund") and not src):
             rows[t]["fund"], rows[t]["fundAt"] = old.get("fund"), old["fundAt"]
         else:
             f = args["get_fund"](t)
             if f: rows[t]["fund"], rows[t]["fundAt"] = f, now.isoformat()
             elif old: rows[t]["fund"], rows[t]["fundAt"] = old.get("fund"), old.get("fundAt")
+    from collections import Counter
+    cf = Counter(((rows[t]["fund"] or {}).get("src") or "yahoo (vecchio)") if rows[t].get("fund") else "nessuno" for t in cand if t in rows)
+    print(f"[fondamentali] {len(cand)} candidati: " + ", ".join(f"{k} {v}" for k, v in sorted(cf.items())), file=sys.stderr)
     bd, bc = (spy["d"], spy["c"]) if spy else ([], [])
     for t, r in rows.items():
         r["sc"] = score(r, r["m"])
