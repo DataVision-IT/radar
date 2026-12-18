@@ -22,6 +22,11 @@ with sync_playwright() as p:
     chk('warn' in r and 'non coincidono' in r and 'broker' in r, 'scarto grande: avviso')
     for brutto in [None, 'x', {'p': 'abc', 'd': '2026-12-17'}, {'p': 5, 'd': '<img src=x onerror=alert(1)>'}, {'p': 1e9, 'd': '2026-12-17'}, {'p': 1, 'd': 'ieri'}, [], 7]:
         chk(blocco(brutto) == '', 'dato ostile ignorato: ' + json.dumps(brutto)[:40])
+    # fonte dei bilanci
+    r1 = pg.evaluate("x=>dataBlock(x)", {'t': 'AAPL', 'fund': {'rev': 15, 'gm': 47, 'cash': True, 'src': 'sec'}, 'asof': '2026-12-17'})
+    r2 = pg.evaluate("x=>dataBlock(x)", {'t': 'AAPL', 'fund': {'rev': 15, 'gm': 47, 'cash': True, 'src': '<img src=x>'}, 'asof': '2026-12-17'})
+    r3 = pg.evaluate("x=>dataBlock(x)", {'t': 'AAPL', 'fund': {'rev': 15, 'gm': 47, 'cash': True}})
+    chk('depositati alla <b>SEC</b>' in r1 and 'SEC' not in r2 and 'SEC' not in r3 and '<img' not in r2, 'fonte dei bilanci mostrata solo se è la SEC')
     # avviso di aggiornamento
     chk(pg.evaluate("document.getElementById('updBar').hidden") is True, 'avviso nascosto di default')
     pg.evaluate("document.getElementById('updBar').hidden=false")

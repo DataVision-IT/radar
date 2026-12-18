@@ -37,6 +37,7 @@ jobs:
       - run: python tests/prova_candele_scanner.py
       - run: python tests/prova_legale.py
       - run: python tests/prova_verifica.py
+      - run: python tests/prova_sec.py
       - run: python tests/prova_verifica_app.py
 
   codeql:

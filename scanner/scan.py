@@ -9,7 +9,7 @@ Imbuto:
   5. regime di mercato e ampiezza (quanti titoli sopra la media a 200 giorni)
 Scrive data/market.json e manda un solo riepilogo Telegram con le novità.
 La logica di score è identica a quella di index.html: se la cambi qui, cambiala anche lì."""
-import csv, io, json, math, os, re, sys, time, urllib.parse, urllib.request
+import csv, io, json, math, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -19,6 +19,7 @@ import btp as btpmod
 import mattina as mattinamod
 import candele as candelemod
 import verifica as verificamod
+import secfund as secmod
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
@@ -34,6 +35,7 @@ PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VW
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
 FUND_MAX_AGE = timedelta(hours=20)
+FUND_MAX_AGE_SEC = timedelta(days=3)   # i bilanci della SEC cambiano al massimo ogni trimestre: niente ricarico a ogni giro
 UA_WEB = "Mozilla/5.0 (TradingRadar)"
 SP500_CSV = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
 WIKI = {"sp400": "https://en.wikipedia.org/wiki/List_of_S%26P_400_companies",
@@ -438,7 +440,24 @@ def download_all(tickers, chunk=100):
         time.sleep(1)
     return res
 
+SEC = None            # lettore dei bilanci SEC: creato in main se c'è SEC_USER_AGENT (nome e email)
+SEC_BUDGET_S = 900    # oltre questo tempo si passa a Yahoo per i titoli rimasti
+SEC_T0 = 0.0
+
 def get_fund(ticker):
+    global SEC
+    if SEC is not None:
+        if time.time() - SEC_T0 > SEC_BUDGET_S:
+            print("[sec] tempo a disposizione finito: per gli altri titoli si usa Yahoo", file=sys.stderr); SEC = None
+        else:
+            try:
+                f = SEC.fund(ticker)
+                if f: return f
+            except urllib.error.HTTPError as e:
+                if e.code in (403, 429):   # la SEC ci sta limitando: si smette per questo giro e si usa Yahoo
+                    print(f"[sec] limite o blocco (HTTP {e.code}): per gli altri titoli si usa Yahoo", file=sys.stderr); SEC = None
+            except Exception as e:
+                print(f"[sec] {ticker}: {type(e).__name__}", file=sys.stderr)
     try:
         import yfinance as yf
         info = yf.Ticker(ticker).info
@@ -564,7 +583,7 @@ def analyse(series, uni, prev, watch, insiders, args):
     now = datetime.now(timezone.utc)
     for t in cand:
         old = prev.get(t)
-        if old and old.get("fundAt") and now - datetime.fromisoformat(old["fundAt"]) < FUND_MAX_AGE:
+        if old and old.get("fundAt") and now - datetime.fromisoformat(old["fundAt"]) < (FUND_MAX_AGE_SEC if (old.get("fund") or {}).get("src") == "sec" else FUND_MAX_AGE):
             rows[t]["fund"], rows[t]["fundAt"] = old.get("fund"), old["fundAt"]
         else:
             f = args["get_fund"](t)
@@ -931,6 +950,9 @@ def main():
     watch = load_watch()
     per_j = each_room(load_journal)                     # posizioni aperte, una lista per stanza
     watch_x = watch + [{"t": str(j["t"]).upper()} for lst in per_j for j in lst if j.get("t")]   # le tue posizioni vengono sempre analizzate
+    global SEC, SEC_T0
+    SEC = secmod.crea(os.getenv("SEC_USER_AGENT", "")); SEC_T0 = time.time()
+    print("[sec] bilanci ufficiali SEC attivi (Yahoo come ripiego)" if SEC else "[sec] SEC_USER_AGENT non impostato: bilanci da Yahoo", file=sys.stderr)
     uni = build_universe(watch_x)
     print(f"[universo] {len(uni)} titoli", file=sys.stderr)
     series = download_all([t for t, _, _ in uni] + ["^VIX"])
