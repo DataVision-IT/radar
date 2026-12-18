@@ -35,6 +35,11 @@ with sync_playwright() as p:
     html = pg.evaluate("btpMkt({isin:'IT0005716839',nom:1000,price:99})")
     chk('borsaitaliana.it/borsa/obbligazioni/mot/btp/scheda/IT0005716839.html' in html and 'noopener' in html and 'data-copy="IT0005716839"' in html, 'link BTP a Borsa Italiana + copia ISIN')
     chk('borsaitaliana' not in pg.evaluate("btpMkt({isin:'zzz<script>',nom:1,price:1})"), 'ISIN non valido: nessun link')
+    # link ETF: scheda Borsa Italiana solo con ISIN valido, niente per azioni e ISIN ostili
+    e1 = pg.evaluate("idBlock({s:'ETF',isin:'IE00BMVB5P51',dom:'IE',t:'VNGA60.MI'})")
+    chk('borsaitaliana.it/borsa/etf/scheda/IE00BMVB5P51.html' in e1 and 'noopener' in e1 and 'KID' in e1, 'ETF: link Borsa Italiana + nota KID')
+    chk('borsaitaliana' not in pg.evaluate("idBlock({s:'ETF',isin:'x\"><script>',dom:'IE'})"), 'ETF con ISIN ostile: nessun link')
+    chk('borsaitaliana' not in pg.evaluate("idBlock({s:'Azione',isin:'US0378331005',t:'AAPL'})"), 'azione: nessun link ETF')
     # service worker: si installa e la pagina funziona offline
     pg.wait_for_timeout(800)
     sw = pg.evaluate("navigator.serviceWorker.getRegistration().then(r=>!!(r&&(r.active||r.installing||r.waiting)))")
