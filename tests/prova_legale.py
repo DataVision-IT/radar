@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.click('[data-legal]'); pg.wait_for_timeout(200)
     t=pg.inner_text('#sheetBody')
     chk('Informazioni legali' in t and 'Rischi' in t and 'Privacy' in t,'sezioni presenti')
-    chk(pg.locator('#sheetBody details').count()==7,'7 sezioni ripiegabili')
+    chk(pg.locator('#sheetBody details').count()==8,'8 sezioni ripiegabili')
     chk('non è consulenza' in t.lower() or 'Non è' in t,'dichiara cosa non è')
     pg.click('#sheetBody details:nth-of-type(5) summary'); pg.wait_for_timeout(100)
     chk(pg.locator('#sheetBody details[open]').count()>=3,'si può aprire una sezione')
