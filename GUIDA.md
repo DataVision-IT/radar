@@ -564,3 +564,7 @@ La scheda **Candele** (accanto a Radar) mostra le candele giornaliere chiuse e l
 Dati: lo scanner scrive `data/candles.json` a ogni scansione (figure di oggi, ultime 60 candele per i titoli utili, statistiche, 40 casi per l'allenamento). Nulla dipende dalla watchlist privata. Le regole di riconoscimento sono in `scanner/candele.py` e nella funzione `candPat` di `index.html`: `tests/prova_candele.py` controlla che diano lo stesso risultato.
 
 Limiti: dati giornalieri, non in tempo reale; le statistiche coprono circa un anno; non è un segnale di acquisto o vendita.
+
+
+### 7.1 decies Informazioni legali
+In Impostazioni, sezione "Informazioni legali": cos'è e cosa non è l'app, rischi, interessi e conflitti, fonti dei dati, privacy, costi e tasse, cosa fare se qualcosa non va. Testo in `LEGAL` dentro `index.html`, versione in `LEGAL_VER`: va aggiornato se cambia una fonte, un accordo o il modo in cui l'app tratta i dati. Test: `tests/prova_legale.py`. Valido per l'uso personale: per altri utenti servono termini d'uso, privacy e reclami rivisti da un legale.

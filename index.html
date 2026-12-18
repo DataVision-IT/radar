@@ -71,6 +71,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .hl{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 12px;padding:0 14px 6px;-webkit-overflow-scrolling:touch}
 .hlc{flex:0 0 74%;max-width:290px;scroll-snap-align:start;margin:0;padding:12px}
 .hlc .big{display:block;width:100%;height:64px;margin-top:8px}
+.lg p{margin:0 0 9px}.lg p:last-child{margin:0}
 .pdet summary{cursor:pointer;color:var(--mu);font-size:13px;padding:10px 0 2px}
 #exitBox{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px}#exitBox[hidden]{display:none}#exitBox .box{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:18px;width:100%;max-width:320px;text-align:center}
 label{display:block;font-size:12px;color:var(--mu);margin-bottom:4px;font-weight:600}
@@ -1243,11 +1244,40 @@ function openSettings(){
    <button class="btn red sm" style="margin-top:10px" data-wipe>Cancella i dati di questo dispositivo</button><div class="note" style="margin-top:4px">Se sei collegato a Supabase i dati restano lì e li ritrovi collegandoti di nuovo.</div></div>
   <h3>I tuoi dati</h3>
   <div class="card"><p class="note" style="margin:0 0 8px">Scarica una copia di piano, regole, diario e watchlist. Non include la chiave del cloud né il PIN.</p><div class="grid2"><button class="btn ghost" data-export-json>Tutto (JSON)</button><button class="btn ghost" data-export-csv>Diario (CSV)</button></div></div>
+  <h3>Informazioni legali</h3>
+  <div class="card"><p class="note" style="margin:0 0 8px">Cos\'è e cosa non è questa app, rischi, interessi, fonti dei dati, privacy e costi. Una pagina da leggere una volta.</p><button class="btn" data-legal>Apri le informazioni legali</button></div>
   <h3>Avvertenze e fonti</h3>
   <div class="card note">Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare.<br><br>Fonti e licenze: i prezzi vengono da Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca: non condividere l\'indirizzo del tuo sito e non rivendere i dati. Gli acquisti degli insider vengono dai documenti pubblici SEC EDGAR. Le liste degli indici vengono da un dataset pubblico su GitHub e da Wikipedia (CC BY-SA). Non sono un consulente abilitato: se passi i segnali ad altre persone o li offri a pagamento, la consulenza in materia di investimenti è un\'attività regolata.</div>
   <h3>Dati di mercato</h3>
   <div class="card note">${live?'Fonti: Yahoo Finance (prezzi e bilanci) e SEC EDGAR (acquisti degli insider) tramite lo scanner'+(state.data.stats?', '+esc(state.data.stats.scanned)+' titoli analizzati su '+esc(state.data.stats.universe):'')+'. Ultimo aggiornamento: '+new Date(state.data.updated).toLocaleString('it-IT')+'. I ticker che aggiungi alla watchlist entrano nel radar al prossimo scan.':'Stai vedendo dati demo simulati. Per quelli veri pubblica il repository e avvia lo scanner (README).'}</div>`;
   $('sheet').classList.add('on')}
+/* ============ INFORMAZIONI LEGALI ============ */
+const LEGAL_VER='18 dicembre 2026';
+const LEGAL=[
+ ['Cos\'è e cosa non è',`<p>TradingRadar è uno strumento personale di studio e di informazione. Raccoglie dati di mercato pubblici, li ordina e mostra statistiche e criteri di lettura.</p>
+  <p><b>Non è</b> consulenza in materia di investimenti, né una raccomandazione personalizzata, né un invito a comprare o vendere. Punteggi, verdetti, livelli di stop e target sono calcoli su regole fisse, che puoi leggere nell\'app: non tengono conto della tua situazione.</p>
+  <p>Non esegue ordini, non è collegata al tuo conto e non custodisce denaro né titoli. Ogni operazione la fai tu, con il tuo intermediario, sotto la tua responsabilità.</p>`],
+ ['Rischi',`<p>Investire comporta il rischio di perdere parte o tutto il capitale. I rendimenti passati e i backtest non garantiscono risultati futuri.</p>
+  <p>Le statistiche mostrate (anche quelle sulle candele) sono calcolate su un periodo limitato, con giorni tra loro correlati: tendono a sembrare migliori di quanto saranno dal vivo. Nessun segnale ha dimostrato di anticipare i prezzi in modo affidabile.</p>
+  <p>Gli strumenti hanno rischi diversi: azioni e ETF azionari oscillano molto; i BTP hanno rischio di tasso e di emittente; i titoli in valuta estera hanno anche il rischio di cambio.</p>`],
+ ['Interessi e conflitti',`<p>Nell\'app non c\'è alcun accordo, compenso o link di affiliazione con emittenti, broker o piattaforme citati. I titoli e gli ETF negli esempi servono a mostrare come funziona l\'app, non sono una scelta fatta per conto di qualcuno.</p>
+  <p>Il gestore dell\'app può possedere gli stessi strumenti che l\'app mostra. Se in futuro cambia qualcosa (un accordo, un compenso, un link di affiliazione), va scritto qui prima di usarlo.</p>`],
+ ['Fonti dei dati e limiti',`<p>Prezzi e bilanci: Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca. Acquisti degli insider: documenti pubblici SEC EDGAR. Elenchi degli indici: un dataset pubblico su GitHub e Wikipedia (CC BY-SA). Costi degli ETF e codici ISIN: schede pubbliche di justETF. BTP: pagine pubbliche di Borsa Italiana.</p>
+  <p>Sono fonti gratuite e non ufficiali: i dati possono essere in ritardo, incompleti o sbagliati. Prima di operare controlla prezzo, costi e tasse con il tuo intermediario.</p>
+  <p>I dati servono per uso personale: non condividere l\'indirizzo del sito e non rivendere i dati.</p>`],
+ ['Privacy',`<p>L\'app non usa pubblicità, statistiche di visita né cookie di tracciamento.</p>
+  <p>Piano, diario, watchlist, regole e simulatore stanno sul tuo dispositivo. Se colleghi Supabase, una copia viene salvata nel tuo progetto Supabase privato, protetta dal tuo codice personale: non condividerlo e non pubblicarlo. Il sito pubblico contiene solo dati di mercato, mai la tua watchlist né il tuo diario.</p>
+  <p>Gli avvisi Telegram, se li attivi, passano dal tuo bot e dalla tua chat. Puoi cancellare i dati di questo dispositivo da Impostazioni, e scaricarne una copia con Esporta.</p>`],
+ ['Costi e tasse',`<p>I costi mostrati (commissioni, TER, spread) sono stime basate su listini pubblici e possono cambiare. Il costo vero è quello del tuo intermediario al momento dell\'ordine. Le tasse dipendono dalla tua situazione: l\'app non fa calcoli fiscali per tuo conto.</p>`],
+ ['Se qualcosa non va',`<p>Se un dato sembra sbagliato o l\'app si comporta in modo strano, annotalo con data e schermata (senza chiavi, codici o dati del conto) e controlla il prezzo sulla fonte originale prima di decidere.</p>
+  <p>Questo testo vale per l\'uso personale dell\'app. Se l\'app venisse messa a disposizione di altre persone, andrebbero rifatti con un legale termini d\'uso, informativa privacy, gestione dei reclami e, se si danno indicazioni su cosa comprare o vendere, la parte sulla consulenza regolata.</p>`]
+];
+function openLegal(){
+  $('sheetBody').innerHTML=`<div class="row between"><h2 style="margin:0">Informazioni legali</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  <p class="note" style="margin:6px 0 10px">Versione del ${LEGAL_VER}. Non sono un consulente abilitato né un legale: sono informazioni generali sull\'uso dell\'app.</p>
+  ${LEGAL.map((x,i)=>`<details class="card"${i<2?' open':''}><summary style="font-weight:600;cursor:pointer">${esc(x[0])}</summary><div class="note lg" style="margin-top:8px;line-height:1.5">${x[1]}</div></details>`).join('')}
+  <button class="btn ghost" style="margin-top:10px" data-legal-back>Torna alle impostazioni</button>`;
+  $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0}
 function saveCfg(){const url=$('cfgUrl').value.trim(),key=$('cfgKey').value.trim(),room=$('cfgRoom').value.trim(),m=$('cfgMsg'),bad=t=>{m.className='note bad';m.textContent=t};
   if(!okUrl(url))return bad('L\'URL deve essere quello del tuo progetto Supabase, tipo https://abcdefgh.supabase.co, senza altro dopo.');
   if(key.length<20)return bad('Chiave anon mancante o troppo corta.');
@@ -1477,6 +1507,8 @@ document.addEventListener('click',e=>{
   if(g('[data-wipe]')){const b=g('[data-wipe]');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Premi ancora per confermare';setTimeout(()=>{b.dataset.sure='';b.textContent='Cancella i dati di questo dispositivo'},6000);return}return wipeLocal()}
   const ib=g('[data-ich-r],[data-ich-sma],[data-ich-vol],[data-ich-full]');if(ib)return ichClick(ib);
   if(g('[data-idx-follow]'))return followFromSearch(g('[data-idx-follow]').dataset.idxFollow);
+  if(g('[data-legal]'))return openLegal();
+  if(g('[data-legal-back]'))return openSettings();
   if(g('[data-export-json]'))return exportJson();
   if(g('[data-export-csv]'))return exportCsv();
   if(g('[data-ack]')){lsSet('ar_ack',1);$('legalBar').hidden=true;return}
