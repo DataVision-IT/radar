@@ -551,3 +551,16 @@ L'elenco del Radar mostra i migliori titoli per punteggio, ma la ricerca guarda 
 
 ### 7.1 octies Scheda del titolo: grafico interattivo e verdetto
 Aprendo un titolo vedi subito il **grafico interattivo**: trascina il dito per leggere data e prezzo (il prezzo grande in alto si aggiorna), scegli il periodo (1S, 1M, 3M, 6M, 1A, Tutto), attiva Medie e Volumi, oppure tocca l'icona a quattro angoli per lo schermo intero (il tasto indietro lo chiude). Sotto c'è il **verdetto**: se il setup è valido, a che prezzo entri, dove metti lo stop, qual è l'obiettivo e **quando vendere** (stop, obiettivo, trend rotto, conti in arrivo). I dettagli tecnici (score, indicatori, qualità dei dati) sono ripiegati in "Dettagli tecnici e dati". Per gli ETF restano visibili ISIN, costi e tasse e il simulatore di versamenti.
+
+### 7.1 nonies Candele: schermata, statistiche e allenamento
+
+La scheda **Candele** (accanto a Radar) mostra le candele giornaliere chiuse e le figure riconosciute sull'ultima candela: martello, stella cadente, doji, inglobante rialzista e ribassista, candela di forza.
+
+- **Oggi:** elenco dei titoli con una figura, con un mini grafico. Toccando una riga si apre il grafico a candele (trascina il dito per leggere apertura, massimo, minimo, chiusura e forma di ogni seduta), la spiegazione della figura e il contesto. Il contesto va da 0 a 3 punti: movimento precedente opposto, vicino ai minimi o ai massimi di 20 sedute, volume sopra la media. Si può cercare un titolo anche senza figura.
+- **Guida:** come si legge una candela e cosa suggerisce, e cosa non dice, ogni figura.
+- **Allenati:** casi veri del passato fermati prima della mossa; scegli sale, laterale o scende nelle 5 sedute successive e vedi com'è andata. Il punteggio resta sul telefono (`ar_qz`).
+- **Statistiche:** per ogni figura, quante volte il prezzo era più alto dopo 5 sedute, confrontato con una seduta qualunque e con il margine di errore. Dice onestamente quando la differenza è dentro il caso.
+
+Dati: lo scanner scrive `data/candles.json` a ogni scansione (figure di oggi, ultime 60 candele per i titoli utili, statistiche, 40 casi per l'allenamento). Nulla dipende dalla watchlist privata. Le regole di riconoscimento sono in `scanner/candele.py` e nella funzione `candPat` di `index.html`: `tests/prova_candele.py` controlla che diano lo stesso risultato.
+
+Limiti: dati giornalieri, non in tempo reale; le statistiche coprono circa un anno; non è un segnale di acquisto o vendita.

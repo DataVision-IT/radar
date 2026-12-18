@@ -28,6 +28,17 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .note{font-size:13px;color:var(--mu)}.warn{color:var(--wn)}.bad{color:var(--dn)}.good{color:var(--up)}
 .banner{border:1px solid color-mix(in srgb,var(--wn) 40%,var(--bd));background:color-mix(in srgb,var(--wn) 8%,var(--s1));border-radius:var(--r);padding:10px 12px;font-size:13px;margin-bottom:12px}
 .tab{display:none}.tab.on{display:block}
+.cdch{margin-top:8px}.cdsvg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}.cdsvg text{font-size:9px;fill:var(--mu);font-family:inherit}
+.cdrd{font-size:12.5px;min-height:38px;margin-top:6px;line-height:1.4}.cdmini{width:96px;height:40px;flex:none}.cdill{width:104px;height:78px;flex:none}
+.cdtop{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}.cdl{min-width:0}.cdtags{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:5px}
+.cdpill{font-size:11.5px;border-radius:5px;padding:1px 7px;border:1px solid var(--bd);color:var(--mu);white-space:nowrap}.cdpill.u{color:var(--up);border-color:color-mix(in srgb,var(--up) 45%,var(--bd))}.cdpill.d{color:var(--dn);border-color:color-mix(in srgb,var(--dn) 45%,var(--bd))}
+.cdx{color:var(--ac);letter-spacing:1px;font-size:11px}.cdrow{padding:12px}.cdrow:active{background:var(--s2)}.cdrow.sel{border-color:var(--ac)}.cdd{margin-top:10px;border-top:1px solid var(--bd);padding-top:6px;cursor:default}
+.cdsum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;text-align:center}.cdsum b{display:block;font:600 22px var(--serif)}.cdsum span{font-size:11px;color:var(--mu);line-height:1.2;display:block}
+.cdleg{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--mu);margin-top:6px}.cdleg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.cdleg i.ln{width:12px;height:2px;border-radius:0;background:var(--ac);vertical-align:middle}
+.cdans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cdans .btn{padding:10px 4px;font-size:15px;line-height:1.3}.cdans small{font-weight:500;color:var(--mu);font-size:11.5px}
+.cdres{border-radius:8px;padding:10px 12px;margin:10px 0 8px;font-size:14px}.cdres.ok{background:color-mix(in srgb,var(--up) 12%,var(--s1));border:1px solid color-mix(in srgb,var(--up) 40%,var(--bd))}.cdres.ko{background:color-mix(in srgb,var(--wn) 10%,var(--s1));border:1px solid color-mix(in srgb,var(--wn) 40%,var(--bd))}
+.tw{overflow-x:auto}.cdt{font-size:12.5px}.cdt td,.cdt th{padding:6px 5px}.cdg{padding:12px}
+
 .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--bd);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
 .tabbar>div{display:flex;width:100%;max-width:720px;gap:4px}
 .tabbar button{flex:1;background:none;border:0;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px system-ui;padding:6px 0;border-radius:10px;cursor:pointer}
@@ -165,6 +176,14 @@ body.locked>*:not(#lock){visibility:hidden}
   <div id="idxBox"></div>
   <div style="text-align:center"><button class="btn ghost" id="moreBtn" style="display:none">Mostra altri</button></div>
   <p class="note" style="margin-top:12px">Lo score (0-100) combina fondamentali (40), trend (30), setup d'ingresso (20) e momentum (10). I segnali precoci (RS, base stretta, insider) non entrano nello score: servono a notare un titolo prima che parta. È uno strumento di screening, non una raccomandazione personalizzata: ogni ingresso passa dal Calcolatore e ha uno stop-loss scritto.</p>
+</section>
+
+<!-- ============ CANDELE ============ -->
+<section class="tab" id="t-candles">
+  <h2 style="margin:6px 0 2px">Candele</h2>
+  <p class="note" style="margin-bottom:10px">Cosa dicono le ultime candele, titolo per titolo, e quanto le figure hanno funzionato davvero.</p>
+  <div id="cdBox"></div>
+  <p class="note" style="margin-top:12px">Strumento di studio: non è consulenza né un segnale di acquisto o vendita.</p>
 </section>
 
 <!-- ============ PIANO ============ -->
@@ -361,6 +380,7 @@ body.locked>*:not(#lock){visibility:hidden}
 
 <nav class="tabbar" aria-label="Sezioni"><div>
   <button class="on" data-tab="radar"><svg viewBox="0 0 24 24"><path d="M6 20v-5M12 20V9M18 20V4"/><path d="M4 20h16"/></svg>Radar</button>
+  <button data-tab="candles"><svg viewBox="0 0 24 24"><path d="M7 3v3M7 14v4M17 5v3M17 17v3"/><rect x="5" y="6" width="4" height="8" rx="1"/><rect x="15" y="8" width="4" height="9" rx="1"/></svg>Candele</button>
   <button data-tab="plan"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Piano</button>
   <button data-tab="calc"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0"/></svg>Calcola</button>
   <button data-tab="diary"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/></svg>Diario</button>
@@ -467,7 +487,9 @@ const state={data:null,items:[],market:null,q:'',sort:'score',shown:40,sector:'T
   plan:Object.assign({capital:1000,core:70,res:20,sat:10,t1:false,t2:false,checks:[false,false,false]},lsGet('ar_plan',{})),
   journal:lsGet('ar_journal',[]),watch:lsGet('ar_watch',[]),db:null};
 var RULE_COST={mi:6.5,ue:16,us:17};   // costo stimato per ordine con le tariffe lette (Intesa): da verificare sulla schermata d'ordine
+var CD_PAT={ham:{n:'Martello',d:1,a:'un'},star:{n:'Stella cadente',d:-1,a:'una'},doji:{n:'Doji',d:0,a:'un'},beng:{n:'Inglobante rialzista',d:1,a:'un'},seng:{n:'Inglobante ribassista',d:-1,a:'un'},maru:{n:'Candela di forza',d:0,a:'una'}};   // prima di qzClean: evita l'errore di inizializzazione al riavvio
 state.stress=stressClean(lsGet('ar_stress',null));
+state.qz=qzClean(lsGet('ar_qz',null));
 state.rules=rulesClean(lsGet('ar_rules',null));
 state.cmp=cmpClean(lsGet('ar_cmp',null));
 var ICH_R=[['1S',5],['1M',21],['3M',63],['6M',126],['1A',252],['Tutto',1e9]],GG=['dom','lun','mar','mer','gio','ven','sab'];
@@ -1236,8 +1258,207 @@ async function inviteCfg(){if(!Cloud.on())return;const link=location.href.split(
   let ok=false;try{await navigator.clipboard.writeText(link);ok=true}catch(e){}
   m.className='note';m.textContent=ok?'Link copiato. Aprilo sull\'altro tuo dispositivo e non condividerlo: contiene la chiave e il codice personale.':'Copia questo link e aprilo sull\'altro tuo dispositivo, senza condividerlo: '+link}
 
+/* ============ CANDELE ============ */
+// Le regole di riconoscimento sono le stesse dello scanner (scanner/candele.py): un test le confronta.
+function candPat(o,h,l,c,i){
+  if(i<1)return null;
+  const r=h[i]-l[i];if(!(r>0))return null;
+  const body=Math.abs(c[i]-o[i]),top=Math.max(o[i],c[i]),bot=Math.min(o[i],c[i]),uw=h[i]-top,lw=bot-l[i],pb=Math.abs(c[i-1]-o[i-1]);
+  if(c[i-1]<o[i-1]&&c[i]>o[i]&&o[i]<=c[i-1]&&c[i]>=o[i-1]&&body>pb)return'beng';
+  if(c[i-1]>o[i-1]&&c[i]<o[i]&&o[i]>=c[i-1]&&c[i]<=o[i-1]&&body>pb)return'seng';
+  if(lw>=0.6*r&&body<=0.3*r&&uw<=0.1*r)return'ham';
+  if(uw>=0.6*r&&body<=0.3*r&&lw<=0.1*r)return'star';
+  if(body<=0.1*r)return'doji';
+  if(body>=0.9*r&&i>=14){let s=0;for(let k=i-13;k<=i;k++)s+=Math.max(h[k]-l[k],Math.abs(h[k]-c[k-1]),Math.abs(l[k]-c[k-1]));if(r>=1.2*(s/14))return'maru'}
+  return null}
+function candCtx(o,h,l,c,v,i,dir){
+  if(dir===0||i<20)return[];
+  const w=[];
+  if(dir>0){if(c[i-1]<c[i-6])w.push('dopo 5 sedute di ribasso');let m=Infinity;for(let k=i-19;k<=i;k++)m=Math.min(m,l[k]);if(l[i]<=m*1.01)w.push('vicino ai minimi di 20 sedute')}
+  else{if(c[i-1]>c[i-6])w.push('dopo 5 sedute di rialzo');let m=-Infinity;for(let k=i-19;k<=i;k++)m=Math.max(m,h[k]);if(h[i]>=m*0.99)w.push('vicino ai massimi di 20 sedute')}
+  if(v&&v.length>i){let a=0;for(let k=i-20;k<i;k++)a+=v[k];a/=20;if(a>0&&v[i]>=1.3*a)w.push('volume sopra la media')}
+  return w}
+const CD_INFO={
+  ham:{what:'Corpo piccolo in alto e una lunga ombra sotto (almeno il 60% dell\'intervallo): nella seduta i venditori hanno spinto il prezzo in basso, poi i compratori lo hanno riportato su.',
+    says:'Possibile rifiuto dei prezzi bassi. Pesa di più dopo un ribasso, vicino ai minimi e con volume alto.',not:'Non dice che il ribasso è finito. La stessa forma dopo un rialzo si chiama uomo impiccato e ha un altro significato.'},
+  star:{what:'Corpo piccolo in basso e una lunga ombra sopra: i compratori hanno spinto il prezzo in alto, ma i venditori lo hanno respinto.',
+    says:'Possibile rifiuto dei prezzi alti. Pesa di più dopo un rialzo, vicino ai massimi e con volume alto.',not:'Non dice che il rialzo è finito: molti titoli ne fanno una e poi salgono ancora.'},
+  doji:{what:'Apertura e chiusura quasi uguali (corpo sotto il 10% dell\'intervallo): la seduta è finita dove era cominciata.',
+    says:'Indecisione: compratori e venditori si sono pareggiati.',not:'Non indica nessuna direzione. Conta la candela che viene dopo.'},
+  beng:{what:'Dopo una candela rossa ne arriva una verde con il corpo più grande, che apre sotto la chiusura precedente e chiude sopra la sua apertura: "ingloba" la rossa.',
+    says:'I compratori hanno preso il controllo nella seduta. Pesa di più dopo un ribasso e vicino ai minimi.',not:'Una candela sola non cambia il trend. Serve conferma nelle sedute dopo.'},
+  seng:{what:'Dopo una candela verde ne arriva una rossa con il corpo più grande, che apre sopra la chiusura precedente e chiude sotto la sua apertura.',
+    says:'I venditori hanno preso il controllo nella seduta. Pesa di più dopo un rialzo e vicino ai massimi.',not:'Non è un ordine di vendita: nei trend forti viene spesso assorbita dai compratori.'},
+  maru:{what:'Corpo quasi pieno (almeno il 90% dell\'intervallo) e seduta più ampia del normale (1,2 volte la volatilità media): quasi nessuna ombra.',
+    says:'Pressione forte in una sola direzione per tutta la seduta: verde compratori, rossa venditori.',not:'Non dice che continuerà: dopo una mossa grande è frequente una pausa.'}};
+const CD_ILL={ham:[[90,92,80,82],[82,84,72,74],[74,76,64,66],[66,68,40,67]],star:[[10,20,8,18],[18,28,16,26],[26,36,24,34],[34,60,33,35]],
+  doji:[[40,52,38,50],[50,62,48,60],[60,72,50,60.5]],beng:[[80,82,66,68],[68,70,58,60],[56,76,55,75]],seng:[[20,36,18,34],[34,44,32,42],[46,47,26,28]],
+  maru:[[50,54,48,52],[52,55,50,51],[50,80,49,79]]};
+const cdD=s=>s?String(s).slice(8,10)+'/'+String(s).slice(5,7):'';
+const cdPatName=p=>CD_PAT[p]?CD_PAT[p].n:'';
+function cdClean(j){
+  if(!j||typeof j!=='object')return null;
+  const isN=x=>typeof x==='number'&&Number.isFinite(x),arr=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(isN),dt=x=>/^\d{4}-\d{2}-\d{2}/.test(String(x))?String(x).slice(0,10):'';
+  const out={updated:typeof j.updated==='string'?j.updated.slice(0,40):'',hits:[],bars:{},names:{},stats:null,quiz:[]};
+  if(j.bars&&typeof j.bars==='object')for(const t of Object.keys(j.bars)){
+    if(!TK_OK.test(t))continue;const b=j.bars[t];if(!b||typeof b!=='object'||!Array.isArray(b.c))continue;const n=b.c.length;
+    if(n<20||n>120||!arr(b.o,n)||!arr(b.h,n)||!arr(b.l,n)||!arr(b.c,n)||!Array.isArray(b.d)||b.d.length!==n)continue;
+    out.bars[t]={o:b.o,h:b.h,l:b.l,c:b.c,v:arr(b.v,n)?b.v:null,d:b.d.map(dt)}}
+  if(j.names&&typeof j.names==='object')for(const t of Object.keys(out.bars))if(typeof j.names[t]==='string')out.names[t]=j.names[t].slice(0,40);
+  if(Array.isArray(j.hits))for(const h of j.hits.slice(0,120)){
+    if(!h||typeof h!=='object'||typeof h.t!=='string'||!TK_OK.test(h.t)||!CD_PAT[h.p])continue;
+    out.hits.push({t:h.t,n:String(h.n||'').slice(0,40),s:String(h.s||'').slice(0,20),p:h.p,x:Math.max(0,Math.min(3,Math.floor(num(h.x))||0)),
+      w:Array.isArray(h.w)?h.w.filter(s=>typeof s==='string').map(s=>s.slice(0,40)).slice(0,3):[],d:dt(h.d),chg:isN(h.chg)?h.chg:0,sc:isN(h.sc)?h.sc:0,keep:h.keep===true})}
+  const st=j.stats;
+  if(st&&typeof st==='object'&&st.base&&isN(st.base.n)&&isN(st.base.up)&&isN(st.base.avg)&&st.p&&typeof st.p==='object'){
+    const P={};for(const k of Object.keys(st.p)){if(!/^(ham|star|doji|beng|seng|maru)\+?$/.test(k))continue;const a=st.p[k];if(a&&isN(a.n)&&isN(a.up)&&isN(a.avg))P[k]={n:a.n,up:a.up,avg:a.avg}}
+    out.stats={h:isN(st.h)?Math.max(1,Math.min(20,Math.floor(st.h))):5,base:{n:st.base.n,up:st.base.up,avg:st.base.avg},p:P}}
+  if(Array.isArray(j.quiz))for(const q of j.quiz.slice(0,80)){
+    if(!q||typeof q!=='object'||typeof q.t!=='string'||!TK_OK.test(q.t)||!Array.isArray(q.c))continue;const n=q.c.length;
+    if(n<20||n>80||!arr(q.o,n)||!arr(q.h,n)||!arr(q.l,n)||!arr(q.f,5)||!arr(q.fo,5)||!arr(q.fh,5)||!arr(q.fl,5)||!isN(q.r)||!isN(q.th)||q.th<=0)continue;
+    out.quiz.push({t:q.t,d:dt(q.d),o:q.o,h:q.h,l:q.l,c:q.c,f:q.f,fo:q.fo,fh:q.fh,fl:q.fl,r:q.r,th:q.th,p:CD_PAT[q.p]?q.p:null})}
+  return out}
+function qzClean(o){const out={n:0,ok:0,by:{},seen:[]};if(!o||typeof o!=='object')return out;
+  const n=num(o.n),k=num(o.ok);if(n===n&&n>=0)out.n=Math.min(Math.floor(n),1e5);if(k===k&&k>=0)out.ok=Math.min(Math.floor(k),out.n);
+  if(o.by&&typeof o.by==='object')for(const id of Object.keys(CD_PAT).concat('nes')){const a=o.by[id];if(Array.isArray(a)){const x=num(a[0]),y=num(a[1]);if(x===x&&y===y&&x>=0&&y>=0){const xx=Math.min(Math.floor(x),1e5);out.by[id]=[xx,Math.min(Math.floor(y),xx)]}}}
+  if(Array.isArray(o.seen))out.seen=o.seen.filter(s=>typeof s==='string'&&s.length<=30).slice(-200);
+  return out}
+async function cdLoad(){if(state.cd!==undefined)return;state.cd=null;state.cdLoading=true;
+  try{const r=await fetch('data/candles.json',{cache:'no-cache'});if(!r.ok)throw 0;state.cd=cdClean(await r.json());if(state.cd&&!state.cd.hits.length&&!Object.keys(state.cd.bars).length)state.cd=null}catch(e){state.cd=null}
+  state.cdLoading=false;renderCandles()}
+function cdOpen(){state.cdView=state.cdView||'oggi';renderCandles()}
+/* grafico a candele (SVG) */
+var CD_CH={};
+function candSVG(key,b,o){o=o||{};const n=b.c.length,W=340,H=o.h||190,pl=4,pr=40,pt=10,pb=14,vh=(b.v&&o.vol!==false)?28:0,ph=H-pt-pb-(vh?vh+6:0);
+  let lo=Infinity,hi=-Infinity;for(let i=0;i<n;i++){if(b.l[i]<lo)lo=b.l[i];if(b.h[i]>hi)hi=b.h[i]}
+  if(!(hi>lo))hi=lo+1;const pad=(hi-lo)*.06;lo-=pad;hi+=pad;
+  const sl=(W-pl-pr)/n,X=i=>pl+sl*(i+.5),Y=p=>pt+(hi-p)/(hi-lo)*ph,bw=Math.max(2,sl*.62),split=o.split==null?n:o.split;
+  CD_CH[key]={b,sl,split};
+  let g='',s='';
+  for(let k=0;k<=3;k++){const p=lo+(hi-lo)*k/3,y=Y(p);g+=`<line x1="${pl}" x2="${W-pr+2}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--bd)" stroke-width=".6" opacity=".7"/><text x="${W-pr+5}" y="${(y+3).toFixed(1)}">${esc(f2(p))}</text>`}
+  if(split<n)g+=`<rect x="${(X(split)-sl/2).toFixed(1)}" y="${pt}" width="${(W-pr-X(split)+sl/2).toFixed(1)}" height="${ph}" fill="var(--s2)" opacity=".55"/><text x="${(X(split)-sl/2+3).toFixed(1)}" y="${pt+9}">dopo</text>`;
+  if(vh){let vm=0;for(let i=0;i<n;i++)vm=Math.max(vm,b.v[i]);if(vm>0)for(let i=0;i<n;i++){const hh=Math.max(.5,b.v[i]/vm*vh);g+=`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-pb-hh).toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" fill="${b.c[i]>=b.o[i]?'var(--up)':'var(--dn)'}" opacity=".28"/>`}}
+  for(let i=0;i<n;i++){const up=b.c[i]>=b.o[i],col=up?'var(--up)':'var(--dn)',yo=Y(b.o[i]),yc=Y(b.c[i]),x=X(i);
+    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Y(b.h[i]).toFixed(1)}" y2="${Y(b.l[i]).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(x-bw/2).toFixed(1)}" y="${Math.min(yo,yc).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,Math.abs(yo-yc)).toFixed(1)}" fill="${col}"/>`}
+  if(o.sma&&n>=20){let d='';for(let i=19;i<n;i++){let a=0;for(let k=i-19;k<=i;k++)a+=b.c[k];d+=(d?'L':'M')+X(i).toFixed(1)+' '+Y(a/20).toFixed(1)}s+=`<path d="${d}" fill="none" stroke="var(--ac)" stroke-width="1.2" opacity=".85"/>`}
+  if(o.mk)for(let i=14;i<n;i++){if(!o.mk(i))continue;const p=candPat(b.o,b.h,b.l,b.c,i);if(!p)continue;const d=CD_PAT[p].d,cy=d<0?Y(b.h[i])-6:Y(b.l[i])+6;
+    s+=`<circle cx="${X(i).toFixed(1)}" cy="${cy.toFixed(1)}" r="2.8" fill="${d>0?'var(--up)':d<0?'var(--dn)':'var(--mu)'}" stroke="var(--bg)" stroke-width="1"/>`}
+  const dl=[0,Math.floor((n-1)/2),n-1];let ax='';for(const i of dl)ax+=`<text x="${X(i).toFixed(1)}" y="${H-2}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${esc(cdD(b.d[i]))}</text>`;
+  return`<div class="cdch"><svg class="cdsvg" data-cdk="${esc(key)}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafico a candele">${g}${s}${ax}<line data-cdx x1="0" x2="0" y1="${pt}" y2="${H-pb}" stroke="var(--tx)" stroke-width=".8" stroke-dasharray="2 3" opacity="0"/></svg><div class="cdrd">${cdRead(b,n-1)}</div></div>`}
+function cdRead(b,i){const r=b.h[i]-b.l[i],body=Math.abs(b.c[i]-b.o[i]),top=Math.max(b.o[i],b.c[i]),bot=Math.min(b.o[i],b.c[i]),pc=i>0?b.c[i-1]:b.o[i],ch=pc>0?(b.c[i]/pc-1)*100:0,p=i>=14?candPat(b.o,b.h,b.l,b.c,i):null,pc2=x=>r>0?Math.round(x/r*100):0;
+  return`<div>${b.d[i]?'<b>'+esc(cdD(b.d[i]))+'</b> · ':''}apertura <span class="num">${esc(f2(b.o[i]))}</span> · max <span class="num">${esc(f2(b.h[i]))}</span> · min <span class="num">${esc(f2(b.l[i]))}</span> · chiusura <span class="num">${esc(f2(b.c[i]))}</span> <span class="${ch>=0?'good':'bad'}">${esc(sgn(ch))}</span></div><div class="note">corpo ${pc2(body)}% · ombra sopra ${pc2(b.h[i]-top)}% · sotto ${pc2(bot-b.l[i])}%${p?' · <b>'+esc(cdPatName(p))+'</b>':''}</div>`}
+function cdMove(s,x){const ch=CD_CH[s.dataset.cdk];if(!ch)return;const rc=s.getBoundingClientRect();if(!(rc.width>0))return;
+  const ux=(x-rc.left)*340/rc.width,n=ch.b.c.length,i=Math.max(0,Math.min(n-1,Math.floor((ux-4)/ch.sl)));
+  const ln=s.querySelector('[data-cdx]');if(ln){const px=(4+ch.sl*(i+.5)).toFixed(1);ln.setAttribute('x1',px);ln.setAttribute('x2',px);ln.setAttribute('opacity','.7')}
+  const rd=s.parentNode.querySelector('.cdrd');if(rd)rd.innerHTML=cdRead(ch.b,i)}
+var cdDrag=null;
+document.addEventListener('pointerdown',e=>{const s=e.target&&e.target.closest&&e.target.closest('.cdsvg');if(!s)return;cdDrag=s;try{s.setPointerCapture(e.pointerId)}catch(_){}cdMove(s,e.clientX)});
+document.addEventListener('pointermove',e=>{if(cdDrag){cdMove(cdDrag,e.clientX);return}if(e.pointerType==='mouse'){const s=e.target&&e.target.closest&&e.target.closest('.cdsvg');if(s)cdMove(s,e.clientX)}});
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{cdDrag=null}));
+function cdMini(b,n){n=Math.min(n||24,b.c.length);const a=b.c.length-n;let lo=Infinity,hi=-Infinity;for(let i=a;i<b.c.length;i++){lo=Math.min(lo,b.l[i]);hi=Math.max(hi,b.h[i])}if(!(hi>lo))hi=lo+1;
+  const W=96,H=40,sl=W/n,bw=Math.max(1.5,sl*.6),Y=p=>2+(hi-p)/(hi-lo)*(H-4);let s='';
+  for(let i=a;i<b.c.length;i++){const up=b.c[i]>=b.o[i],col=up?'var(--up)':'var(--dn)',x=(i-a+.5)*sl,yo=Y(b.o[i]),yc=Y(b.c[i]);
+    s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Y(b.h[i]).toFixed(1)}" y2="${Y(b.l[i]).toFixed(1)}" stroke="${col}" stroke-width=".8"/><rect x="${(x-bw/2).toFixed(1)}" y="${Math.min(yo,yc).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(.8,Math.abs(yo-yc)).toFixed(1)}" fill="${col}"/>`}
+  return`<svg class="cdmini" viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`}
+function cdIll(id){const a=CD_ILL[id];if(!a)return'';const W=84,H=64,sl=W/(a.length+.6),bw=sl*.62,Y=p=>H-4-p/100*(H-8);let s='';
+  a.forEach((k,i)=>{const [o,h,l,c]=k,col=c>=o?'var(--up)':'var(--dn)',x=(i+.8)*sl;s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Y(h).toFixed(1)}" y2="${Y(l).toFixed(1)}" stroke="${col}" stroke-width="1.2"/><rect x="${(x-bw/2).toFixed(1)}" y="${Math.min(Y(o),Y(c)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1.5,Math.abs(Y(o)-Y(c))).toFixed(1)}" fill="${col}"/>`});
+  return`<svg class="cdill" viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`}
+/* statistiche */
+function cdEdge(key){const st=state.cd&&state.cd.stats;if(!st||!st.p[key]||st.p[key].n<30)return null;const a=st.p[key],p=st.base.up/100,se=100*Math.sqrt(p*(1-p)/a.n),diff=a.up-st.base.up;return{n:a.n,up:a.up,avg:a.avg,diff,se,sig:Math.abs(diff)>2*se}}
+function cdStatLine(p,x){const st=state.cd&&state.cd.stats;if(!st)return'';const key=(x>=2&&CD_PAT[p].d!==0)?p+'+':p;let e=cdEdge(key);if(!e&&key!==p)e=cdEdge(p);if(!e)return'';
+  const kk=(key!==p&&state.cd.stats.p[key]&&state.cd.stats.p[key].n>=30)?' con almeno 2 punti di contesto':'';
+  return`In passato, dopo ${esc(CD_PAT[p].a)} ${esc(cdPatName(p).toLowerCase())}${kk} il prezzo era più alto dopo ${st.h} sedute il <b>${esc(String(e.up).replace('.',','))}%</b> delle volte (dopo una seduta qualunque: ${esc(String(st.base.up).replace('.',','))}%), su ${esc(e.n.toLocaleString('it-IT'))} casi. ${e.sig?'La differenza è oltre il margine del caso.':'La differenza è dentro il margine del caso: da sola la figura non aggiunge molto.'}`}
+/* schermata */
+function renderCandles(){const el=$('cdBox');if(!el)return;const v=state.cdView||'oggi';
+  const tabs=[['oggi','Oggi'],['guida','Guida'],['allena','Allenati'],['stat','Statistiche']];
+  let h=`<div class="chips cdtabs">${tabs.map(([k,n])=>`<button data-cd-view="${k}" class="${v===k?'on':''}">${n}</button>`).join('')}</div>`;
+  if(state.cd===undefined){cdLoad();h+='<div class="card note">Carico le candele…</div>'}
+  else if(state.cdLoading){h+='<div class="card note">Carico le candele…</div>'}
+  else if(v==='guida')h+=cdGuide();
+  else if(state.cd===null)h+='<div class="card"><b>Candele non disponibili</b><p class="note" style="margin-top:6px">Le candele arrivano dallo scanner a ogni scansione (ogni 2 ore nei giorni di borsa). In modalità demo, o prima della prima scansione dopo l\'aggiornamento, non ci sono. Riprova più tardi.</p></div>';
+  else h+=v==='oggi'?cdToday():v==='allena'?cdTrain():cdStats();
+  el.innerHTML=h}
+function cdMine(h){return h.keep||state.watch.some(w=>w&&w.t===h.t)||state.journal.some(j=>j&&j.t===h.t&&j.status==='open')}
+function cdFiltered(){const F=state.cdF||'all',L=state.cd.hits;
+  return L.filter(h=>F==='all'||(F==='up'&&CD_PAT[h.p].d>0)||(F==='dn'&&CD_PAT[h.p].d<0)||(F==='neu'&&CD_PAT[h.p].d===0)||(F==='ctx'&&h.x>=2)||(F==='mine'&&cdMine(h)))}
+function cdToday(){const c=state.cd,L=c.hits,up=L.filter(h=>CD_PAT[h.p].d>0).length,dn=L.filter(h=>CD_PAT[h.p].d<0).length,ne=L.length-up-dn,cx=L.filter(h=>h.x>=2).length,last=L.length?L.reduce((a,h)=>h.d>a?h.d:a,''):'';
+  const F=state.cdF||'all',fl=[['all','Tutte'],['up','Rialzo'],['dn','Ribasso'],['neu','Indecisione'],['ctx','Contesto forte'],['mine','Miei e ETF']];
+  return`<div class="card"><div class="note">Ultime candele chiuse${last?' al <b>'+esc(cdD(last))+'</b>':''}. Dati giornalieri, aggiornati a ogni scansione: non è un grafico in tempo reale.</div>
+    <div class="cdsum"><div><b class="good">${up}</b><span>figure rialziste</span></div><div><b class="bad">${dn}</b><span>figure ribassiste</span></div><div><b>${ne}</b><span>neutre</span></div><div><b class="warn">${cx}</b><span>con contesto forte</span></div></div>
+    <p class="note" style="margin-top:8px">La figura da sola vale poco. Il contesto forte vuol dire almeno 2 di questi 3: movimento precedente opposto, vicino ai minimi o massimi di 20 sedute, volume sopra la media.</p></div>
+    <div class="srow"><input id="cdSearch" type="search" placeholder="Cerca un titolo per vedere le sue candele" autocomplete="off" aria-label="Cerca titolo" value="${esc(state.cdS||'')}"><span></span></div>
+    <div class="chips">${fl.map(([k,n])=>`<button data-cd-f="${k}" class="${F===k?'on':''}">${n}</button>`).join('')}</div>
+    <div id="cdList">${cdListHTML()}</div>`}
+function cdRow(t,h){const b=state.cd.bars[t],sel=state.cdSel===t,p=h?h.p:null,nm=h?h.n:(state.cd.names[t]||''),
+  ch=h?h.chg:(b&&b.c.length>1?(b.c[b.c.length-1]/b.c[b.c.length-2]-1)*100:0);
+  let det='';
+  if(sel&&b){const lastI=b.c.length-1;det=`<div class="cdd">${candSVG('sel',b,{sma:true,mk:i=>true,split:null})}
+    <div class="cdleg"><span><i style="background:var(--up)"></i>figura rialzista</span><span><i style="background:var(--dn)"></i>ribassista</span><span><i style="background:var(--mu)"></i>neutra</span><span><i class="ln"></i>media 20</span></div>`;
+    if(p){const x=h.x,I=CD_INFO[p];det+=`<h3>${esc(cdPatName(p))} sull'ultima candela</h3><p class="why">${esc(I.what)}</p><p class="why"><b>Cosa suggerisce.</b> ${esc(I.says)}</p><p class="why"><b>Cosa non dice.</b> ${esc(I.not)}</p>`;
+      if(CD_PAT[p].d!==0)det+=`<p class="why"><b>Contesto: ${x} su 3.</b> ${h.w.length?esc(h.w.join(', '))+'.':'Nessuno dei tre punti è presente: la figura è debole.'}</p>`;
+      const sl=cdStatLine(p,x);if(sl)det+=`<p class="note">${sl}</p>`}
+    else det+=`<p class="note" style="margin-top:8px">Nessuna figura riconosciuta sull'ultima candela. Trascina il dito sul grafico per leggere le singole sedute: i puntini colorati segnano le figure passate.</p>`;
+    det+=`<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${state.items.some(i=>i.t===t)?`<button class="btn sm ghost" data-today-t="${esc(t)}">Apri la scheda del titolo</button>`:''}<button class="btn sm ghost" data-cd-close>Chiudi</button></div></div>`}
+  const dir=p?CD_PAT[p].d:0,pill=p?`<span class="cdpill ${dir>0?'u':dir<0?'d':'n'}">${esc(cdPatName(p))}</span>`:'<span class="cdpill n">nessuna figura oggi</span>',dots=p&&dir!==0?`<span class="cdx" title="punti di contesto">${'●'.repeat(h.x)}${'○'.repeat(3-h.x)}</span>`:'';
+  return`<div class="card cdrow${sel?' sel':''}"><div class="cdtop" data-cd-t="${esc(t)}"><div class="cdl"><div><b>${esc(t)}</b> <span class="note">${esc(nm)}</span></div><div class="cdtags">${pill}${dots}<span class="${ch>=0?'good':'bad'} num" style="font-size:12.5px">${esc(sgn(ch))}</span></div></div>${b?cdMini(b,24):''}</div>${det}</div>`}
+function cdListHTML(){const c=state.cd,q=(state.cdS||'').trim().toLowerCase();
+  if(q.length>=1){const hm={};c.hits.forEach(h=>hm[h.t]=h);const ks=Object.keys(c.bars).filter(t=>t.toLowerCase().includes(q)||(c.names[t]||'').toLowerCase().includes(q)).sort((a,b)=>(+(b.toLowerCase().startsWith(q)))-(+(a.toLowerCase().startsWith(q)))||a.localeCompare(b)).slice(0,12);
+    if(!ks.length)return'<div class="card note">Nessun titolo con candele per questa ricerca. Le candele sono disponibili per i titoli con una figura oggi, per ETF e grandi nomi e per i primi del radar.</div>';
+    return ks.map(t=>cdRow(t,hm[t]||null)).join('')}
+  const L=cdFiltered(),n=state.cdN||12;
+  if(!L.length)return'<div class="card note">Nessun titolo con questo filtro. Prova con "Tutte".</div>';
+  return L.slice(0,n).map(h=>cdRow(h.t,h)).join('')+(L.length>n?`<div style="text-align:center"><button class="btn ghost" data-cd-more>Mostra altri (${L.length-n})</button></div>`:'')}
+function cdGuide(){
+  const rd=`<div class="card"><h3 style="margin-top:0">Come si legge una candela</h3><div class="row" style="gap:14px;align-items:center"><svg class="cdill" style="width:96px;height:96px" viewBox="0 0 96 96" aria-hidden="true"><line x1="40" x2="40" y1="8" y2="88" stroke="var(--up)" stroke-width="1.6"/><rect x="30" y="26" width="20" height="40" fill="var(--up)"/><text x="56" y="14" style="font-size:9px;fill:var(--mu)">massimo</text><text x="56" y="32" style="font-size:9px;fill:var(--mu)">chiusura</text><text x="56" y="70" style="font-size:9px;fill:var(--mu)">apertura</text><text x="56" y="90" style="font-size:9px;fill:var(--mu)">minimo</text></svg>
+    <p class="why" style="margin:0">Ogni candela è una seduta. Il corpo va dall'apertura alla chiusura, le ombre arrivano a massimo e minimo. <b class="good">Verde</b>: chiude sopra l'apertura. <b class="bad">Rossa</b>: chiude sotto.</p></div>
+    <p class="why" style="margin-top:10px"><b>Il contesto vale più della figura.</b> Una figura pesa quando compare dopo un movimento opposto, vicino ai minimi o ai massimi recenti e con volume sopra la media. Nella schermata Oggi i puntini ●●○ contano questi tre punti.</p>
+    <p class="note">Questa è una guida per capire, non un segnale di acquisto o vendita. Nelle statistiche vedi quanto queste figure hanno funzionato davvero.</p></div>`;
+  return rd+Object.keys(CD_PAT).map(id=>{const I=CD_INFO[id],d=CD_PAT[id].d;return`<div class="card cdg"><div class="row" style="gap:12px;align-items:flex-start">${cdIll(id)}<div><b>${esc(CD_PAT[id].n)}</b> <span class="cdpill ${d>0?'u':d<0?'d':'n'}">${d>0?'di solito letta come rialzista':d<0?'di solito letta come ribassista':'neutra'}</span><p class="why" style="margin:6px 0 0">${esc(I.what)}</p></div></div>
+    <details class="pdet"><summary>Cosa suggerisce e cosa no</summary><p class="why" style="margin-top:6px"><b>Cosa suggerisce.</b> ${esc(I.says)}</p><p class="why"><b>Cosa non dice.</b> ${esc(I.not)}</p></details></div>`}).join('')}
+function cdStats(){const st=state.cd.stats;if(!st)return'<div class="card note">Statistiche non ancora disponibili: arrivano con la prossima scansione.</div>';
+  const base=st.base,rows=Object.keys(CD_PAT).map(id=>{const out=[];for(const key of [id,id+'+']){const e=cdEdge(key);if(!e&&key===id)return'';if(!e)continue;const d=CD_PAT[id].d,edge=d>0?e.diff:d<0?-e.diff:0;
+      const vr=e.sig?(d===0?'diversa dal caso':(edge>0?'<span class="good">meglio del caso</span>':'<span class="bad">peggio del caso</span>')):'<span class="note">come il caso</span>';
+      out.push(`<tr><td>${key===id?'<b>'+esc(CD_PAT[id].n)+'</b>':'<span class="note">con contesto forte</span>'}</td><td class="num">${esc(e.n.toLocaleString('it-IT'))}</td><td class="num">${esc(String(e.up).replace('.',','))}%</td><td class="num">${esc((e.diff>=0?'+':'−')+Math.abs(e.diff).toFixed(1).replace('.',','))} <span class="note">±${esc(e.se.toFixed(1).replace('.',','))}</span></td><td>${vr}</td></tr>`)}
+    return out.join('')}).join('');
+  return`<div class="card"><h3 style="margin-top:0">Quanto hanno funzionato davvero</h3><p class="why">Per ogni figura trovata nello storico dei titoli analizzati: in quanti casi il prezzo, ${st.h} sedute dopo, era più alto di quello alla chiusura della figura. Il confronto giusto è con una seduta qualunque: <b>${esc(String(base.up).replace('.',','))}%</b> (su ${esc(base.n.toLocaleString('it-IT'))} sedute).</p>
+    <div class="tw"><table class="bt cdt"><thead><tr><th>Figura</th><th>Casi</th><th>Più alto</th><th>Dal caso</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="note">Pochi casi per ora.</td></tr>'}</tbody></table></div>
+    <p class="note" style="margin-top:8px">"Dal caso" è la differenza in punti percentuali rispetto a una seduta qualunque, con il margine di errore (±). Se la differenza sta dentro il margine, la figura non ha aggiunto niente.</p></div>
+    <div class="card"><h3 style="margin-top:0">Da tenere presente</h3><p class="why">I dati coprono circa un anno e sono giorni del mercato, quindi tanti casi arrivano dallo stesso periodo e non sono indipendenti. Non ci sono commissioni né scivolamenti. Il passato non garantisce il futuro, e queste statistiche non sono una previsione né un consiglio.</p></div>`}
+/* allenamento */
+function cdKey(q){return(q.t+q.d).slice(0,30)}
+function cdPick(){const c=state.cd;if(!c||!c.quiz.length)return null;let pool=c.quiz.filter(q=>!state.qz.seen.includes(cdKey(q)));if(!pool.length){state.qz.seen=[];lsSet('ar_qz',state.qz);pool=c.quiz}
+  return pool[Math.floor(Math.random()*pool.length)]}
+function cdTrain(){const c=state.cd;if(!c.quiz.length)return'<div class="card note">I casi per l\'allenamento arrivano con la prossima scansione.</div>';
+  if(!state.cdCase)state.cdCase=cdPick();const q=state.cdCase,z=state.qz,a=state.cdAns;
+  const n=q.c.length,b={o:q.o.concat(a?q.fo:[]),h:q.h.concat(a?q.fh:[]),l:q.l.concat(a?q.fl:[]),c:q.c.concat(a?q.f:[]),v:null,d:q.c.concat(a?q.f:[]).map((_,i)=>i===n-1?q.d:'')},
+    sc=z.n?`<div class="note" style="margin-bottom:8px">Risposte: <b>${z.n}</b> · giuste: <b>${z.ok}</b> (${Math.round(100*z.ok/z.n)}%). Tirando a caso se ne indovina circa 1 su 3.</div>`:'<div class="note" style="margin-bottom:8px">Guarda le ultime candele e scegli cosa farà il prezzo nelle prossime 5 sedute. Non c\'è fretta e non conta il colpo singolo: conta il punteggio su molti casi.</div>';
+  const th=String(q.th).replace('.',',');
+  let h=`<div class="card">${sc}${candSVG('qz',b,{split:a?n:null,sma:true,vol:false,h:200,mk:null})}`;
+  if(!a)h+=`<p class="why" style="margin-top:10px"><b>Chiusura tra 5 sedute rispetto a ora?</b></p><div class="cdans"><button class="btn ghost" data-cd-a="up">Sale<br><small>oltre +${esc(th)}%</small></button><button class="btn ghost" data-cd-a="flat">Laterale<br><small>entro ±${esc(th)}%</small></button><button class="btn ghost" data-cd-a="dn">Scende<br><small>oltre −${esc(th)}%</small></button></div>`;
+  else{const out=q.r>q.th?'up':q.r<-q.th?'dn':'flat',ok=a===out,lab={up:'saliva',dn:'scendeva',flat:'restava laterale'}[out],nm=c.names[q.t]||'';
+    h+=`<div class="cdres ${ok?'ok':'ko'}"><b>${ok?'Giusto.':'Non questa volta.'}</b> ${esc(nm?nm+' ('+q.t+')':q.t)}, seduta del ${esc(cdD(q.d))}: dopo 5 sedute <b class="${q.r>=0?'good':'bad'}">${esc(sgn(q.r))}</b>, quindi ${lab}.</div>`;
+    if(q.p){const d=CD_PAT[q.p].d,w=d===0?'':(d>0?q.r>0:q.r<0)?' In questo caso è andata come la teoria dice.':' In questo caso è andata al contrario di ciò che la teoria dice: succede spesso.';h+=`<p class="why">Sull'ultima candela prima della domanda c'era: <b>${esc(cdPatName(q.p))}</b>.${esc(w)}</p>`}
+    else h+='<p class="why">Sull\'ultima candela non c\'era nessuna delle figure della guida.</p>';
+    h+='<p class="note">Un caso solo non dimostra niente: anche una figura che funziona il 55% delle volte sbaglia quasi la metà delle volte.</p><button class="btn" data-cd-next style="margin-top:6px">Prossimo caso</button>'}
+  h+='</div>';
+  if(z.n){const by=Object.keys(CD_PAT).concat('nes').filter(k=>z.by[k]&&z.by[k][0]>0).map(k=>`${esc(k==='nes'?'Nessuna figura':cdPatName(k))}: ${z.by[k][1]}/${z.by[k][0]}`);
+    h+=`<div class="card"><div class="note">Per tipo di caso: ${by.join(' · ')||'–'}</div><button class="btn sm ghost" data-cd-reset style="margin-top:8px">Azzera il punteggio</button></div>`}
+  return h}
+function cdAnswer(a){const q=state.cdCase;if(!q||state.cdAns)return;const out=q.r>q.th?'up':q.r<-q.th?'dn':'flat',ok=a===out,z=state.qz,k=q.p||'nes';
+  state.cdAns=a;z.n++;if(ok)z.ok++;const e=z.by[k]||[0,0];e[0]++;if(ok)e[1]++;z.by[k]=e;z.seen.push(cdKey(q));z.seen=z.seen.slice(-200);lsSet('ar_qz',z);renderCandles()}
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;let el;
+  if(el=t.closest('[data-cd-view]')){state.cdView=el.dataset.cdView;return renderCandles()}
+  if(el=t.closest('[data-cd-f]')){state.cdF=el.dataset.cdF;state.cdN=12;state.cdSel=null;return renderCandles()}
+  if(t.closest('[data-cd-more]')){state.cdN=(state.cdN||12)+12;return $('cdList')&&($('cdList').innerHTML=cdListHTML())}
+  if(t.closest('[data-cd-close]')){state.cdSel=null;return $('cdList')&&($('cdList').innerHTML=cdListHTML())}
+  if(el=t.closest('[data-cd-t]')){if(t.closest('.cdd'))return;const k=el.dataset.cdT;state.cdSel=state.cdSel===k?null:k;if($('cdList'))$('cdList').innerHTML=cdListHTML();return}
+  if(el=t.closest('[data-cd-a]'))return cdAnswer(el.dataset.cdA);
+  if(t.closest('[data-cd-next]')){state.cdCase=null;state.cdAns=null;return renderCandles()}
+  if(el=t.closest('[data-cd-reset]')){if(!el.dataset.sure){el.dataset.sure=1;el.textContent='Premi ancora per confermare';setTimeout(()=>{el.dataset.sure='';el.textContent='Azzera il punteggio'},5000);return}state.qz=qzClean(null);lsSet('ar_qz',state.qz);return renderCandles()}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='cdSearch'){state.cdS=e.target.value.slice(0,30);state.cdSel=null;if($('cdList'))$('cdList').innerHTML=cdListHTML()}});
+
 /* ============ EVENTI ============ */
-function goTab(t){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+t));document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));window.scrollTo(0,0)}
+function goTab(t){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+t));document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));window.scrollTo(0,0);if(t==='candles')cdOpen()}
 async function tryPin(){const pin=$('pinIn').value.trim(),m=$('pinMsg');if(!pin)return;$('pinGo').disabled=true;
   try{const r=await Lock.check(pin);if(r.ok)Lock.hide();else{m.className='note bad';m.textContent=r.wait?'PIN errato. Riprova tra '+r.wait+' secondi.':'PIN errato.';$('pinIn').value=''}}finally{$('pinGo').disabled=false}}
 $('pinGo').addEventListener('click',tryPin);$('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')tryPin()});

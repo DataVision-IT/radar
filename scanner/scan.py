@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import insider as ins
 import btp as btpmod
 import mattina as mattinamod
+import candele as candelemod
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
@@ -402,14 +403,14 @@ def series_from_df(df, tickers):
     for t in tickers:
         try:
             sub = df[t] if multi else df
-            sub = sub.dropna(subset=["Close", "High", "Low", "Volume"])
+            sub = sub.dropna(subset=["Open", "Close", "High", "Low", "Volume"])
             if len(sub) < 210: continue
             sub = sub.tail(260)
             if t not in ETF_T and (float(sub["Close"].iloc[-1]) < MIN_PRICE or
                                    float((sub["Close"].tail(20) * sub["Volume"].tail(20)).mean()) < MIN_DOLLAR_VOL): continue   # scarta subito i titoli illiquidi: meno memoria
             nd = 4 if float(sub["Close"].iloc[-1]) < 5 else 2      # sotto i 5 $ servono più decimali (cripto e titoli a prezzo basso)
             r2 = lambda s: [round(float(x), nd) for x in s]
-            ser = {"c": r2(sub["Close"]), "h": r2(sub["High"]), "l": r2(sub["Low"]), "v": [int(x) for x in sub["Volume"]],
+            ser = {"o": r2(sub["Open"]), "c": r2(sub["Close"]), "h": r2(sub["High"]), "l": r2(sub["Low"]), "v": [int(x) for x in sub["Volume"]],
                    "d": [d.strftime("%Y-%m-%d") for d in sub.index]}
             ok, flags = data_quality(t, ser)
             if not ok:
@@ -972,11 +973,37 @@ def main():
             [r["t"], str(r["n"])[:42], r["s"], round(r["sc"]["total"]), round(r["m"]["price"], 4), round(r["m"].get("chg1d", 0), 2)]
             for r in sorted(rows.values(), key=lambda r: -r["sc"]["total"])]}, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     except (OSError, KeyError, TypeError) as ex: print(f"[indice] non scritto: {ex}", file=sys.stderr)
+    try:
+        nh, nb = candles_write(rows); print(f"[candele] {nh} figure oggi, {nb} titoli con candele", file=sys.stderr)
+    except Exception as ex: print(f"[candele] non scritto: {type(ex).__name__}: {ex}", file=sys.stderr)
     OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
                                "stats": {"universe": len(uni), "scanned": len(rows)}, "items": items}, separators=(",", ":")))
     msg = digest(items_all, prev_doc.get("items", []) + old_priv, watch, market, prev_doc.get("market"))
     if msg and prev_doc: telegram("TradingRadar\n\n" + msg)
     print(f"OK: {len(items)} titoli in output, {len(rows)} analizzati su {len(uni)}; insider: {len(insiders)}")
+
+CANDLES = ROOT / "data" / "candles.json"
+
+def candles_write(rows):
+    """Candele giornaliere per la schermata Candele: figure di oggi, ultime 60 candele dei titoli utili, statistiche e casi per l'allenamento.
+    Nulla che dipenda dalla tua watchlist privata: i titoli EXTRA restano fuori."""
+    pub = {t: r for t, r in rows.items() if t not in EXTRA}
+    mine = lambda r: r["t"] in PINNED or r["s"] == "ETF"
+    hits = candelemod.hits_today(pub, mine, 70)
+    ranked = sorted(pub.values(), key=lambda r: -r["sc"]["total"])
+    want = {h["t"] for h in hits} | {r["t"] for r in pub.values() if mine(r)} | {r["t"] for r in ranked[:60]}
+    bars = {}
+    for t in sorted(want):
+        s = pub[t]["ser"]
+        if s.get("o") and len(s["o"]) == len(s["c"]) and len(s["c"]) >= 30: bars[t] = candelemod.bars_of(s, 60)
+    sm = {t: r["ser"] for t, r in pub.items()}
+    day = datetime.now(timezone.utc).date().isoformat()
+    doc = {"updated": datetime.now(timezone.utc).isoformat(), "hits": hits, "bars": bars,
+           "names": {t: str(pub[t]["n"])[:36] for t in bars}, "stats": candelemod.build_stats(sm.values()),
+           "quiz": candelemod.quiz_cases(sm, day, 40)}
+    CANDLES.parent.mkdir(exist_ok=True)
+    CANDLES.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    return len(hits), len(bars)
 
 def mattina_main():
     """Riepilogo delle 8 (ora di Roma) su Telegram, uno per stanza. Il workflow parte sia alle 6 che alle 7 UTC per seguire l'ora legale:

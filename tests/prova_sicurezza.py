@@ -71,7 +71,7 @@ async def prova_dati(mode, port):
               localStorage.setItem('ar_watch',JSON.stringify([{t:P,note:P,target:P,dir:P,addedAt:P}]));
               localStorage.setItem('ar_paper',JSON.stringify([{t:P,n:P,amt:P,p0:P,d:P}]));
               localStorage.setItem('ar_plan',JSON.stringify({btp:[{name:P,isin:P,amt:P,price:P,rate:P,end:P,d:P}],checks:[P],cap:P}));
-              localStorage.setItem('ar_stress',JSON.stringify({az:P,bil:P,btp:P,liq:P,sing:P,mult:P,dur:P,durB:P}));localStorage.setItem('ar_rules',JSON.stringify({cap:P,pos:P,risk:P,ven:P}));localStorage.setItem('ar_cmp',JSON.stringify({a:P,b:P,amt:P}));localStorage.setItem('ar_ich',JSON.stringify({r:P,sma:P,vol:P}))}""", PAY)
+              localStorage.setItem('ar_stress',JSON.stringify({az:P,bil:P,btp:P,liq:P,sing:P,mult:P,dur:P,durB:P}));localStorage.setItem('ar_rules',JSON.stringify({cap:P,pos:P,risk:P,ven:P}));localStorage.setItem('ar_cmp',JSON.stringify({a:P,b:P,amt:P}));localStorage.setItem('ar_ich',JSON.stringify({r:P,sma:P,vol:P}));localStorage.setItem('ar_qz',JSON.stringify({n:P,ok:P,by:{ham:P,nes:[P,P]},seen:[P]}))}""", PAY)
             await pg.reload(); await pg.wait_for_timeout(1000)
             probe = """()=>[...document.querySelectorAll('*')].filter(e=>[...e.attributes].some(a=>/^on/i.test(a.name))||(e.tagName==='SCRIPT'&&/__pwn/.test(e.textContent))||(e.tagName==='IMG'&&e.getAttribute('src')==='x')).length"""
             bad = 0
