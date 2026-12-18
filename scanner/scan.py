@@ -20,6 +20,7 @@ import mattina as mattinamod
 import candele as candelemod
 import verifica as verificamod
 import secfund as secmod
+import isinwd
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
@@ -999,6 +1000,13 @@ def main():
     new, t_isin = 0, time.time()
     oggi_n = datetime.now(timezone.utc).date().toordinal()
     miss = {t: d for t, d in (prev_doc.get("isinMiss") or {}).items() if isinstance(t, str) and isinstance(d, int) and oggi_n - d < ISIN_RETRY_DAYS}   # senza risposta da Yahoo: non si richiede per 14 giorni
+    try:   # prima Wikidata (Yahoo quasi mai risponde); la watchlist privata non viene mai inviata fuori
+        da_cercare = [it["t"] for it in items_all if it["s"] != "ETF" and "c" in it and it["t"] not in cache and it["t"] not in EXTRA]
+        trovati = isinwd.isin_us(da_cercare)
+        cache.update({t: v for t, v in trovati.items() if isin_ok(v)})
+        print(f"[isin] Wikidata: {len(trovati)} ISIN su {len(da_cercare)} titoli cercati", file=sys.stderr)
+    except Exception as ex:
+        print(f"[isin] Wikidata saltato: {type(ex).__name__}", file=sys.stderr)
     for it in items_all:   # ISIN delle azioni con scheda completa: massimo 40 richieste nuove a giro, le altre dalla memoria
         if it["s"] == "ETF" or "c" not in it or it["t"] in cache or it["t"] in miss: continue
         if new >= 40 or time.time() - t_isin > 120: break
