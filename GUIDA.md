@@ -592,3 +592,6 @@ Accanto al ticker compare un'icona con le iniziali (funzione av in index.html): 
 - Salvadanaio (scheda Piano): obiettivo di risparmio con versamento mensile e tasso scritto da te; calcolo dei mesi mancanti e degli interessi netti a 12 mesi. Non custodisce denaro (goalCalc in index.html, dati in state.plan.goal).
 - Loghi ufficiali: facoltativi. In Impostazioni si incolla il proprio ID cliente pubblico di Brandfetch (non una password); i loghi vengono collegati dal sito di Brandfetch e mai copiati (la CSP ammette solo cdn.brandfetch.io come immagini esterne). Senza ID o senza logo restano le iniziali.
 - Grafico dei titoli: le medie SMA 50 e 200 sono accese di default (il pulsante SMA 50/200 le spegne; chiave ar_ich2).
+
+### 7.1 duodevicies - Data dell'ultimo prezzo
+Nella scheda di ogni titolo, sotto il prezzo, compare la data della chiusura usata. Se e piu vecchia dell'ultima seduta attesa (venerdi nel weekend, il giorno prima se e prima delle 18:30 ora italiana) compare un avviso. I festivi non sono considerati: in quel caso l'avviso puo essere un falso allarme. Il prezzo del broker resta quello che vale.
