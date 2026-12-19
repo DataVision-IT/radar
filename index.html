@@ -496,7 +496,7 @@ state.qz=qzClean(lsGet('ar_qz',null));
 state.rules=rulesClean(lsGet('ar_rules',null));
 state.cmp=cmpClean(lsGet('ar_cmp',null));
 var ICH_R=[['1S',5],['1M',21],['3M',63],['6M',126],['1A',252],['Tutto',1e9]],GG=['dom','lun','mar','mer','gio','ven','sab'];
-state.ich=ichClean(lsGet('ar_ich',null));
+state.ich=ichClean(lsGet('ar_ich2',null));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const safeId=s=>String(s).replace(/[^A-Za-z0-9]/g,'_');
 
@@ -777,13 +777,14 @@ function renderIdx(){const el=$('idxBox');if(!el)return;const q=state.q.trim();i
   el.innerHTML=`<div class="hlh"><b>Altri titoli analizzati</b><span class="note">non fra i migliori</span></div>${M.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[0])}</div><div class="nm note">${esc(a[1])}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${f2(a[4])}</div><div class="num ${a[5]>=0?'good':'bad'}" style="font-size:12.5px">${sgn(a[5])}</div></div><button class="btn ghost sm" data-idx-follow="${esc(a[0])}" ${fol.has(a[0])?'disabled':''}>${fol.has(a[0])?'Seguito':'Segui'}</button></div>`).join('')}<p class="note" style="margin:0 2px">Punteggio e grafico completo compaiono dopo la prossima scansione: tocca Segui e il titolo viene aggiunto alla watchlist (entro un paio d'ore).</p>`}
 function followFromSearch(t){if(!TK_OK.test(t)||state.watch.some(w=>w.t===t))return;const w={t,note:'Dalla ricerca',target:0,addedAt:new Date().toISOString()};state.watch.push(w);dbSet('watch/'+safeId(t),w);persist();renderIdx();renderDiary()}
 /* ---- Grafico interattivo: trascina il dito per leggere data e prezzo, scegli il periodo, medie, volumi, schermo intero ---- */
-function ichClean(o){const r=o&&ICH_R.some(a=>a[0]===o.r)?o.r:'3M';return{r,sma:!!(o&&o.sma===true),vol:!!(o&&o.vol===true)}}
+function ichClean(o){const r=o&&ICH_R.some(a=>a[0]===o.r)?o.r:'3M';return{r,sma:!(o&&o.sma===false),vol:!!(o&&o.vol===true)}}   // le medie sono accese di default
 function ichFmtDate(ms,long){const d=new Date(ms),y=String(d.getUTCFullYear());return long?`${GG[d.getUTCDay()]} ${d.getUTCDate()} ${MESI[d.getUTCMonth()]} ${y}`:`${d.getUTCDate()} ${MESI[d.getUTCMonth()]} ${y.slice(2)}`}
 function ichHTML(x,full){const L=x.c.length,st=state.ich;
   const chips=ICH_R.filter(a=>a[1]>=1e9?L>126:L>a[1]).map(a=>`<button type="button" data-ich-r="${a[0]}" class="${a[0]===st.r?'on':''}">${a[0]}</button>`).join('');
   const hasVol=Array.isArray(x.v)&&x.v.length===L;
   return`<div class="ich" data-t="${esc(x.t)}"><div class="ichro"><span class="note" data-ichd></span><span class="num" data-ichc></span></div><div data-ichg></div>
-  <div class="ichbar">${chips}<span class="sp"></span><button type="button" data-ich-sma class="${st.sma?'on':''}" aria-pressed="${st.sma}">Medie</button>${hasVol?`<button type="button" data-ich-vol class="${st.vol?'on':''}" aria-pressed="${st.vol}">Volumi</button>`:''}<button type="button" data-ich-full="${full?'close':'open'}" aria-label="${full?'Chiudi schermo intero':'Schermo intero'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full?'<path d="M6 6l12 12M18 6L6 18"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'}</svg></button></div></div>`}
+  ${st.sma?'<div class="note" style="margin:2px 0 0;font-size:12px"><span style="color:var(--wn)">— SMA50</span> &nbsp; <span style="color:var(--dn)">— SMA200</span> <span>(medie dei prezzi a 50 e 200 giorni)</span></div>':''}
+  <div class="ichbar">${chips}<span class="sp"></span><button type="button" data-ich-sma class="${st.sma?'on':''}" aria-pressed="${st.sma}">SMA 50/200</button>${hasVol?`<button type="button" data-ich-vol class="${st.vol?'on':''}" aria-pressed="${st.vol}">Volumi</button>`:''}<button type="button" data-ich-full="${full?'close':'open'}" aria-label="${full?'Chiudi schermo intero':'Schermo intero'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full?'<path d="M6 6l12 12M18 6L6 18"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'}</svg></button></div></div>`}
 function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.querySelector('[data-ichg]');if(!x||!g)return;const st=state.ich,full=box.closest('#ichFull')!=null;
   const c=(x.c||[]).map(Number),L=c.length;if(L<2||!c.every(q=>q>0&&isFinite(q))){g.innerHTML='';return}
   const D=seriesDates(x),spec=ICH_R.find(a=>a[0]===st.r)||ICH_R[2],n=Math.max(2,Math.min(L,spec[1]+1)),from=L-n,v=c.slice(from);
@@ -828,7 +829,7 @@ document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&!ichDrag&
 function ichClick(btn){const box=btn.closest('.ich');if(!box)return;const st=state.ich;
   if(btn.dataset.ichR)st.r=btn.dataset.ichR;else if(btn.hasAttribute('data-ich-sma'))st.sma=!st.sma;else if(btn.hasAttribute('data-ich-vol'))st.vol=!st.vol;
   else if(btn.hasAttribute('data-ich-full')){if(btn.dataset.ichFull==='close')ichCloseFull();else ichOpenFull(box.dataset.t);return}
-  state.ich=ichClean(st);lsSet('ar_ich',state.ich);const x=state.items.find(i=>i.t===box.dataset.t),host=box.parentElement;if(x)ichMount(host,x,host.id==='ichFull')}
+  state.ich=ichClean(st);lsSet('ar_ich2',state.ich);const x=state.items.find(i=>i.t===box.dataset.t),host=box.parentElement;if(x)ichMount(host,x,host.id==='ichFull')}
 /* Avviso rapido: un tocco per metterti un livello di prezzo in watchlist (un solo avviso per titolo) */
 const QA=[['down',5,'Scende del 5%'],['down',10,'Scende del 10%'],['up',10,'Sale del 10%']];
 function qaLevel(price,dir,pc){return Math.round(price*(dir==='down'?1-pc/100:1+pc/100)*100)/100}

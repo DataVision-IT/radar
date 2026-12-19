@@ -15,7 +15,7 @@ async def main():
             await pg.goto('http://localhost:8890/index.html?nointro')
             await pg.evaluate("""()=>{localStorage.setItem('ar_rules',JSON.stringify({cap:2000,pos:2,risk:1,ven:'mi'}));
               localStorage.setItem('ar_stress',JSON.stringify({az:500,bil:500,btp:500,liq:500,sing:0,mult:1.5,dur:3,durB:6}));
-              localStorage.setItem('ar_cmp',JSON.stringify({a:'VWCE.MI',b:'SWDA.MI',amt:5000}));localStorage.setItem('ar_ich',JSON.stringify({r:'1M',sma:true,vol:true}));localStorage.setItem('ar_qz',JSON.stringify({n:5,ok:2,by:{ham:[2,1],nes:[3,1]},seen:['AAPL2026-01-02']}))}""")
+              localStorage.setItem('ar_cmp',JSON.stringify({a:'VWCE.MI',b:'SWDA.MI',amt:5000}));localStorage.setItem('ar_ich2',JSON.stringify({r:'1M',sma:true,vol:true}));localStorage.setItem('ar_qz',JSON.stringify({n:5,ok:2,by:{ham:[2,1],nes:[3,1]},seen:['AAPL2026-01-02']}))}""")
             await pg.reload(); await pg.wait_for_timeout(1200)
             await pg.click('[data-tab=candles]'); await pg.wait_for_timeout(500); await pg.click('[data-cd-view=allena]'); await pg.wait_for_timeout(300)
             await b.close()
