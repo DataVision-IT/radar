@@ -193,7 +193,7 @@ def metrics(s):
     c, n = s["c"], len(s["c"])
     return dict(price=c[-1], chg1d=(c[-1]/c[-2]-1)*100, sma20=sma(c, 20), sma50=sma(c, 50), sma200=sma(c, 200), rsi=rsi(c),
                 atr=atr(s["h"], s["l"], c), high20=max(c[max(0, n-21):n-1]), high52=max(c[-252:]),
-                volRatio=s["v"][-1] / (sum(s["v"][max(0, n-21):n-1]) / 20))
+                volRatio=s["v"][-1] / (sum(s["v"][max(0, n-21):n-1]) / len(s["v"][max(0, n-21):n-1])))
 
 def score(it, m):
     cl = lambda x, a, b: min(b, max(a, x))
@@ -412,7 +412,9 @@ def series_from_df(df, tickers):
         try:
             sub = df[t] if multi else df
             sub = sub.dropna(subset=["Open", "Close", "High", "Low", "Volume"])
-            if len(sub) < (21 if t in PINNED else 210): continue   # solo i titoli fissati (es. quotazioni recenti) si accettano con poca storia
+            if len(sub) < (16 if t in PINNED else 210):   # solo i titoli fissati (es. quotazioni recenti) si accettano con poca storia
+                if t in PINNED: print(f"[prezzi] {t}: solo {len(sub)} sedute con dati completi, non analizzato", file=sys.stderr)
+                continue
             sub = sub.tail(260)
             if t not in ETF_T and (float(sub["Close"].iloc[-1]) < MIN_PRICE or
                                    float((sub["Close"].tail(20) * sub["Volume"].tail(20)).mean()) < MIN_DOLLAR_VOL): continue   # scarta subito i titoli illiquidi: meno memoria
@@ -574,7 +576,7 @@ def analyse(series, uni, prev, watch, insiders, args):
         n, sec = meta[t]
         c = s["c"]
         if sec != "ETF" and (c[-1] < MIN_PRICE or sum(a*b for a, b in zip(c[-20:], s["v"][-20:])) / 20 < MIN_DOLLAR_VOL): continue
-        if len(c) < 21: continue   # meno di 21 sedute: le finestre da 20 giorni non hanno senso
+        if len(c) < 16: continue   # meno di 16 sedute: RSI e volatilità a 14 giorni non hanno senso
         m = metrics(s)
         if m["sma200"] <= 0 or not math.isfinite(m["rsi"]): continue
         if len(c) < 200:   # appena quotato: avviso ben visibile e nessun segnale ENTRA

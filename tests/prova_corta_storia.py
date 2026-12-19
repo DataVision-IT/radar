@@ -11,10 +11,10 @@ def serie(n, p0=83.0):
     for _ in range(n - 1): c.append(max(1, c[-1] * (1 + random.uniform(-.03, .035))))
     return {"d": [f"2026-11-{(i % 28) + 1:02d}" for i in range(n)], "c": c, "h": [x * 1.01 for x in c], "l": [x * .99 for x in c], "v": [5e7] * n}
 args = {"get_fund": lambda t: None, "next_earnings": lambda t: None}
-uni = [("ANT", "Anthropic", "Tech/AI"), ("OLD", "Vecchia", "Tech/AI"), ("TINY", "Troppo nuova", "Tech/AI"), ("AT21", "Ventuno", "Tech/AI")]
-ser = {"ANT": serie(25), "OLD": serie(260, 50.0), "TINY": serie(12), "AT21": serie(21)}
+uni = [("ANT", "Anthropic", "Tech/AI"), ("OLD", "Vecchia", "Tech/AI"), ("TINY", "Troppo nuova", "Tech/AI"), ("AT21", "Ventuno", "Tech/AI"), ("AT16", "Sedici", "Tech/AI"), ("AT15", "Quindici", "Tech/AI")]
+ser = {"ANT": serie(25), "OLD": serie(260, 50.0), "TINY": serie(12), "AT21": serie(21), "AT16": serie(16), "AT15": serie(15)}
 rows, mk = scan.analyse(ser, uni, {}, [], {}, args)
-chk("ANT" in rows and "OLD" in rows and "TINY" not in rows and "AT21" in rows, "ANT (25 sedute) analizzata, OLD sì, titolo con 12 sedute escluso")
+chk("ANT" in rows and "OLD" in rows and "TINY" not in rows and "AT15" not in rows and "AT21" in rows and "AT16" in rows, "ANT (25 sedute) analizzata, OLD sì, titoli con 12 e 15 sedute esclusi, 16 e 21 inclusi")
 a = rows["ANT"]
 chk(a["short"] and any("Quotata da poco" in d for d in a["ser"].get("dq", [])), "ANT ha l'avviso di storia breve")
 chk(a["sc"]["signal"] != "ENTRA" and 0 <= a["sc"]["total"] <= 100, "ANT non può dare ENTRA (segnale %s, punteggio %s)" % (a["sc"]["signal"], a["sc"]["total"]))
