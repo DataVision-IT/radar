@@ -587,3 +587,8 @@ Toccando una posizione del portafoglio di prova (o il pulsante nella scheda di u
 
 ### 7.1 sexdecies - Icone dei titoli e titoli appena quotati
 Accanto al ticker compare un'icona con le iniziali (funzione av in index.html): niente loghi ufficiali, perché sono marchi altrui e servirebbe un servizio esterno che vedrebbe ogni titolo aperto. I titoli fissati (PINNED) con almeno 21 sedute di storia entrano nello scanner anche se recenti (es. ANT, quotata sul Nasdaq da novembre 2026): sotto le 200 sedute hanno l'avviso Quotata da poco e il segnale ENTRA diventa WATCH. La funzione sma usa la media dei giorni disponibili.
+
+### 7.1 septendecies - Salvadanaio, loghi facoltativi, medie sul grafico
+- Salvadanaio (scheda Piano): obiettivo di risparmio con versamento mensile e tasso scritto da te; calcolo dei mesi mancanti e degli interessi netti a 12 mesi. Non custodisce denaro (goalCalc in index.html, dati in state.plan.goal).
+- Loghi ufficiali: facoltativi. In Impostazioni si incolla il proprio ID cliente pubblico di Brandfetch (non una password); i loghi vengono collegati dal sito di Brandfetch e mai copiati (la CSP ammette solo cdn.brandfetch.io come immagini esterne). Senza ID o senza logo restano le iniziali.
+- Grafico dei titoli: le medie SMA 50 e 200 sono accese di default (il pulsante SMA 50/200 le spegne; chiave ar_ich2).

@@ -50,7 +50,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}.between{justify-content:space-between}
 .item{cursor:pointer;border-left:3px solid var(--bd)}.item:active{background:var(--s2)}.item.s-ENTRA{border-left-color:var(--up)}.item.s-WATCH{border-left-color:var(--wn)}.item.s-EVITA{border-left-color:var(--dn)}
 .tk{font:700 15px var(--mono);letter-spacing:.02em}
-.av{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;margin-right:8px;vertical-align:middle;flex:none;background:hsl(var(--h) 40% 20%);color:hsl(var(--h) 85% 80%);font:700 10px/1 var(--mono);letter-spacing:0}.av.etf{border-radius:8px}.av.lg{width:36px;height:36px;font-size:13px;margin-right:10px}.nm{font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;margin-right:8px;vertical-align:middle;flex:none;background:hsl(var(--h) 40% 20%);color:hsl(var(--h) 85% 80%);font:700 10px/1 var(--mono);letter-spacing:0}.av{position:relative;overflow:hidden}.av .avl{opacity:0;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:3px;box-sizing:border-box}.av.etf{border-radius:8px}.av.lg{width:36px;height:36px;font-size:13px;margin-right:10px}.nm{font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{font:700 10.5px var(--mono);padding:2px 7px;border-radius:3px;letter-spacing:.08em;border:1.5px solid currentColor;background:transparent!important}
 .b-ENTRA{background:color-mix(in srgb,var(--up) 20%,transparent);color:var(--up)}
 .trow{padding:9px 0;border-top:1px solid var(--bd)}.tsec .trow:first-of-type{border-top:0}
@@ -340,6 +340,15 @@ body.locked>*:not(#lock){visibility:hidden}
     <button class="btn" style="margin-top:6px" id="tAdd" type="button">Aggiungi BTP</button>
   </div>
   <div id="btpList"></div>
+
+  <h2>Salvadanaio: il tuo obiettivo</h2>
+  <div class="card" id="goalBox">
+    <p class="note" style="margin:0 0 10px">Segna quanto vuoi mettere da parte e in quanto tempo ci arrivi. <b>Non è un conto</b>: l'app non custodisce soldi, fa solo il calcolo. Il tasso lo scrivi tu: controlla quello vero del conto o del prodotto che usi, perché cambia nel tempo.</p>
+    <label for="gName">Nome dell'obiettivo</label><input id="gName" maxlength="30" placeholder="Es. Fondo emergenze" autocomplete="off">
+    <div class="grid2" style="margin-top:8px"><div><label for="gSaved">Già messi da parte (€)</label><input id="gSaved" type="number" inputmode="decimal" min="0" step="any"></div><div><label for="gTarget">Obiettivo (€)</label><input id="gTarget" type="number" inputmode="decimal" min="0" step="any"></div></div>
+    <div class="grid2" style="margin-top:8px"><div><label for="gMonthly">Versi ogni mese (€)</label><input id="gMonthly" type="number" inputmode="decimal" min="0" step="any"></div><div><label for="gRate">Tasso annuo lordo (%)</label><input id="gRate" type="number" inputmode="decimal" min="0" max="30" step="any"></div></div>
+    <label for="gTax" style="margin-top:8px">Tasse sugli interessi</label><select id="gTax"><option value="26">26% (conti e prodotti ordinari)</option><option value="12.5">12,5% (titoli di Stato)</option><option value="0">Nessuna (solo per confronto)</option></select>
+    <div id="goalOut" style="margin-top:10px"></div></div>
 
   <h2>Portafoglio di prova</h2>
   <div class="card">
@@ -901,8 +910,17 @@ function verdictBlock(x,stop,risk,t2,t3){const m=x.m,s=x.sc,p=m.price,bear=state
   <p class="note" style="margin:8px 0 0">Se registri l'operazione nel Diario, l'app ti avvisa su Telegram quando uno di questi punti scatta. Non è un consiglio personalizzato: la decisione resta tua.</p></div>`}
 /* ICONE DEI TITOLI: iniziali su sfondo colorato (stesso colore per lo stesso ticker). Niente loghi ufficiali: sono marchi altrui e servirebbe un servizio esterno che vedrebbe ogni titolo che apri */
 function av(x,sz){const t=String((x&&x.t)||'').toUpperCase();let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;
-  const base=t.replace(/\.[A-Z]{1,2}$/,'').replace(/[^A-Z0-9]/g,''),etf=x&&x.s==='ETF';
-  return`<span class="av${etf?' etf':''}${sz==='lg'?' lg':''}" style="--h:${h}" aria-hidden="true">${esc(base.slice(0,etf?3:2))}</span>`}
+  const base=t.replace(/\.[A-Z]{1,2}$/,'').replace(/[^A-Z0-9]/g,''),etf=x&&x.s==='ETF',u=bfUrl(x);
+  return`<span class="av${etf?' etf':''}${sz==='lg'?' lg':''}" style="--h:${h}" aria-hidden="true">${esc(base.slice(0,etf?3:2))}${u?`<img class="avl" src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</span>`}
+/* LOGHI UFFICIALI (facoltativi): si attivano inserendo il proprio ID pubblico di Brandfetch nelle Impostazioni; i loghi sono collegati dal sito di Brandfetch, mai copiati. Senza ID o se il logo manca restano le iniziali */
+var BF_KEY='ar_bf';
+function bfId(){try{const v=localStorage.getItem(BF_KEY)||'';return /^[A-Za-z0-9_-]{6,64}$/.test(v)?v:''}catch(e){return ''}}
+function bfUrl(x){const id=bfId();if(!id||!x)return'';let k='';
+  if(/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(String(x.isin||'')))k='isin/'+x.isin;
+  else if(x.s!=='ETF'&&/^[A-Z]{1,5}$/.test(String(x.t||'')))k='ticker/'+x.t;else return'';
+  return'https://cdn.brandfetch.io/'+k+'/w/72/h/72/fallback/404?c='+encodeURIComponent(id)}
+document.addEventListener('load',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.classList.contains('avl'))i.style.opacity='1'},true);
+document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.classList.contains('avl'))i.remove()},true);
 /* GRAFICO LIVE: pagina di TradingView in un riquadro, solo quando tocchi. Simbolo ricostruito dal ticker e controllato; borse non note: solo link */
 const TV_EX={MI:'MIL',DE:'XETR',PA:'EURONEXT',AS:'EURONEXT',L:'LSE'};
 function tvSymbol(t){t=String(t||'').toUpperCase();if(!/^[A-Z0-9][A-Z0-9.-]{0,14}$/.test(t))return null;
@@ -1108,7 +1126,25 @@ function retSince(it,date){if(!it||!Array.isArray(it.c)||it.c.length<2)return nu
   for(let i=0;i<sd.length;i++){if(sd[i]<=t0)k=i;else break}if(k<0||k>=it.c.length-1)return null;const a=it.c[it.c.length-1],b=it.c[k];return a>0&&b>0?(a/b-1)*100:null}
 function refMix(eq,date){if(!(eq>=0&&eq<=100))return null;const w=paperItem('SWDA.MI')||paperItem('SPY'),c=paperItem('XEON.MI'),rW=retSince(w,date);if(rW==null)return null;
   let rC=0;if(eq<100){rC=retSince(c,date);if(rC==null)return null}return eq/100*rW+(1-eq/100)*rC}
-function renderPaper(){syncSetButtons();const el=$('paperList');if(!el)return;const L=paperList().sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(!L.length){el.innerHTML='';return}
+/* SALVADANAIO: obiettivo di risparmio con interessi stimati; solo calcolo, nessun denaro */
+function goalClean(o){o=o&&typeof o==='object'?o:{};const n=(v,mx)=>{v=+v;return Number.isFinite(v)?Math.min(mx,Math.max(0,v)):0};
+  return{name:String(o.name||'').replace(/[<>]/g,'').slice(0,30),saved:n(o.saved,1e9),target:n(o.target,1e9),monthly:n(o.monthly,1e7),rate:n(o.rate,30),tax:[0,12.5,26].includes(+o.tax)?+o.tax:26}}
+function goalCalc(g){const r=Math.pow(1+g.rate*(1-g.tax/100)/100,1/12)-1;let b=g.saved,m=0;const at=k=>{let x=g.saved;for(let i=0;i<k;i++)x=x*(1+r)+g.monthly;return x};
+  if(g.target>0&&b<g.target){while(b<g.target&&m<600){b=b*(1+r)+g.monthly;m++}}
+  const reach=g.target>0?(g.saved>=g.target?0:(b>=g.target?m:null)):null,y1=at(12);
+  return{r,reach,y1,int1:y1-g.saved-12*g.monthly,pc:g.target>0?Math.min(100,g.saved/g.target*100):0}}
+function goalDate(m){const d=new Date();d.setMonth(d.getMonth()+m);return MESI[d.getMonth()]+' '+d.getFullYear()}
+function renderGoal(){const box=$('goalBox');if(!box)return;const g=goalClean(state.plan.goal);
+  if(!box.contains(document.activeElement)){$('gName').value=g.name;$('gSaved').value=g.saved||'';$('gTarget').value=g.target||'';$('gMonthly').value=g.monthly||'';$('gRate').value=g.rate||'';$('gTax').value=String(g.tax)}
+  const c=goalCalc(g),o=$('goalOut');if(!(g.target>0)){o.innerHTML='<div class="note">Scrivi l\'obiettivo per vedere i tempi.</div>';return}
+  const when=c.reach===0?'<b class="good">Obiettivo già raggiunto.</b>':c.reach==null?'<b class="bad">Con questi numeri non arrivi all\'obiettivo (nemmeno in 50 anni): aumenta il versamento mensile.</b>':`Ci arrivi tra <b>${c.reach>=24?nfmt(c.reach/12,1)+' anni':c.reach+' mesi'}</b> (circa ${esc(goalDate(c.reach))}).`;
+  o.innerHTML=`<div style="height:10px;background:var(--s2);border-radius:6px;overflow:hidden"><div style="width:${c.pc.toFixed(1)}%;height:100%;background:var(--ac)"></div></div>
+   <div class="row between note" style="margin:6px 0"><span>${esc(g.name||'Obiettivo')}</span><span class="num">${nfmt(g.saved,0)} € di ${nfmt(g.target,0)} € (${nfmt(c.pc,0)}%)</span></div>
+   <p style="margin:6px 0">${when}</p>
+   <div class="kv num"><span>Tra 12 mesi</span><span>${nfmt(c.y1,0)} €</span><span>di cui interessi netti</span><span>${nfmt(c.int1,0)} €</span></div>
+   <p class="note" style="margin:8px 0 0">Stima: il tasso reale cambia e non è garantito, l'imposta è applicata sugli interessi come se fosse mensile. Non è un consiglio personalizzato.</p>`}
+function goalRead(save){const g=goalClean({name:$('gName').value,saved:$('gSaved').value,target:$('gTarget').value,monthly:$('gMonthly').value,rate:$('gRate').value,tax:$('gTax').value});state.plan.goal=g;if(save)savePlan();renderGoal()}
+function renderPaper(){renderGoal();syncSetButtons();const el=$('paperList');if(!el)return;const L=paperList().sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(!L.length){el.innerHTML='';return}
   const spy=paperItem('SPY'),sd=spy&&spy.c?seriesDates(spy):null;let inv=0,val=0;
   const cards=L.map(p=>{const it=paperItem(p.t),cur=it&&it.m?+it.m.price:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
     const eq=eqShare(it);let vs='';if(ret!=null&&eq!=null){if(eq===0)vs='<span>Azioni nel fondo</span><span>0%: non è fatto per battere le azioni</span>';else{const bm=refMix(eq,p.date);vs=`<span>Azioni nel fondo</span><span>${nfmt(eq,0)}%</span>`+(bm!=null?`<span>Vs mix di riferimento</span><span class="${ret-bm>=0?'good':'bad'}">${npc(ret-bm)}</span>`:'')}}
@@ -1287,6 +1323,11 @@ function openSettings(){
   <h3>I tuoi dati</h3>
   <div class="card"><p class="note" style="margin:0 0 8px">Scarica una copia di piano, regole, diario e watchlist. Non include la chiave del cloud né il PIN.</p><div class="grid2"><button class="btn ghost" data-export-json>Tutto (JSON)</button><button class="btn ghost" data-export-csv>Diario (CSV)</button></div></div>
   <h3>Informazioni legali</h3>
+  <h3>Loghi ufficiali (facoltativo)</h3>
+  <div class="card"><p class="note" style="margin:0 0 8px">Per mostrare i loghi veri accanto ai titoli crea un account gratuito su Brandfetch (nessuna carta) e incolla qui il tuo <b>ID cliente</b>, che è pubblico, non una password. Senza ID vedi le iniziali colorate. Non scrivere qui password o chiavi segrete.</p>
+    <label for="bfId">ID cliente Brandfetch</label><input id="bfId" value="${esc(bfId())}" autocapitalize="off" autocomplete="off" placeholder="1id2xYz…">
+    <div class="grid2" style="margin-top:10px"><button class="btn" data-bf-save>Salva</button><button class="btn ghost" data-bf-off ${bfId()?'':'disabled'}>Togli i loghi</button></div>
+    <div id="bfMsg" class="note" style="margin-top:8px">${bfId()?'Loghi attivi. Se un titolo non ha il logo restano le iniziali.':'Loghi non attivi.'}</div></div>
   <div class="card"><p class="note" style="margin:0 0 8px">Cos\'è e cosa non è questa app, rischi, interessi, fonti dei dati, privacy e costi. Una pagina da leggere una volta.</p><button class="btn" data-legal>Apri le informazioni legali</button></div>
   <h3>Avvertenze e fonti</h3>
   <div class="card note">Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare.<br><br>Fonti e licenze: i prezzi vengono da Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca: non condividere l\'indirizzo del tuo sito e non rivendere i dati. I bilanci dei titoli americani e gli acquisti degli insider vengono dai documenti pubblici depositati alla SEC (EDGAR). Per i titoli americani, un secondo prezzo di controllo viene da Twelve Data (piano gratuito, uso personale). Le liste degli indici vengono da un dataset pubblico su GitHub e da Wikipedia (CC BY-SA). Non sono un consulente abilitato: se passi i segnali ad altre persone o li offri a pagamento, la consulenza in materia di investimenti è un\'attività regolata.</div>
@@ -1304,10 +1345,10 @@ const LEGAL=[
   <p>Gli strumenti hanno rischi diversi: azioni e ETF azionari oscillano molto; i BTP hanno rischio di tasso e di emittente; i titoli in valuta estera hanno anche il rischio di cambio.</p>`],
  ['Interessi e conflitti',`<p>Nell\'app non c\'è alcun accordo, compenso o link di affiliazione con emittenti, broker o piattaforme citati. I titoli e gli ETF negli esempi servono a mostrare come funziona l\'app, non sono una scelta fatta per conto di qualcuno.</p>
   <p>Il gestore dell\'app può possedere gli stessi strumenti che l\'app mostra. Se in futuro cambia qualcosa (un accordo, un compenso, un link di affiliazione), va scritto qui prima di usarlo.</p>`],
- ['Fonti dei dati e limiti',`<p>Il pulsante «Grafico dal vivo» mostra una pagina di TradingView, un servizio esterno: i prezzi possono essere ritardati e non sono garantiti in tempo reale. Prezzi e bilanci: Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca. Bilanci dei titoli americani e acquisti degli insider: documenti pubblici depositati alla SEC (EDGAR). Controllo incrociato dei prezzi dei titoli americani: Twelve Data, piano gratuito per uso personale. Elenchi degli indici: un dataset pubblico su GitHub e Wikipedia (CC BY-SA). Costi degli ETF e codici ISIN: schede pubbliche di justETF. BTP: pagine pubbliche di Borsa Italiana.</p>
+ ['Fonti dei dati e limiti',`<p>I loghi ufficiali sono facoltativi e arrivano da Brandfetch (i marchi restano dei rispettivi proprietari). Il pulsante «Grafico dal vivo» mostra una pagina di TradingView, un servizio esterno: i prezzi possono essere ritardati e non sono garantiti in tempo reale. Prezzi e bilanci: Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca. Bilanci dei titoli americani e acquisti degli insider: documenti pubblici depositati alla SEC (EDGAR). Controllo incrociato dei prezzi dei titoli americani: Twelve Data, piano gratuito per uso personale. Elenchi degli indici: un dataset pubblico su GitHub e Wikipedia (CC BY-SA). Costi degli ETF e codici ISIN: schede pubbliche di justETF. BTP: pagine pubbliche di Borsa Italiana.</p>
   <p>Sono fonti gratuite e non ufficiali: i dati possono essere in ritardo, incompleti o sbagliati. Prima di operare controlla prezzo, costi e tasse con il tuo intermediario.</p>
   <p>I dati servono per uso personale: non condividere l\'indirizzo del sito e non rivendere i dati.</p>`],
- ['Privacy',`<p>L\'app non usa pubblicità, statistiche di visita né cookie di tracciamento. Solo se tocchi il grafico dal vivo, il browser carica una pagina di TradingView, che vede il tuo indirizzo IP e il simbolo del titolo; l\'app non le invia altro.</p>
+ ['Privacy',`<p>L\'app non usa pubblicità, statistiche di visita né cookie di tracciamento. Solo se attivi i loghi ufficiali, il browser carica le immagini da Brandfetch, che vede il tuo indirizzo IP e i simboli dei titoli mostrati. Solo se tocchi il grafico dal vivo, il browser carica una pagina di TradingView, che vede il tuo indirizzo IP e il simbolo del titolo; l\'app non le invia altro.</p>
   <p>Piano, diario, watchlist, regole e simulatore stanno sul tuo dispositivo. Se colleghi Supabase, una copia viene salvata nel tuo progetto Supabase privato, protetta dal tuo codice personale: non condividerlo e non pubblicarlo. Il sito pubblico contiene solo dati di mercato, mai la tua watchlist né il tuo diario.</p>
   <p>Gli avvisi Telegram, se li attivi, passano dal tuo bot e dalla tua chat. Puoi cancellare i dati di questo dispositivo da Impostazioni, e scaricarne una copia con Esporta.</p>
   <p>I dati sono tuoi e li gestisci tu. Oltre a te, li vedono solo i servizi che scegli di collegare: GitHub (ospita il sito e lo scanner), Supabase (copia di piano e diario), Telegram (avvisi).</p>`],
@@ -1554,6 +1595,9 @@ document.addEventListener('click',e=>{
   const ib=g('[data-ich-r],[data-ich-sma],[data-ich-vol],[data-ich-full]');if(ib)return ichClick(ib);
   if(g('[data-idx-follow]'))return followFromSearch(g('[data-idx-follow]').dataset.idxFollow);
   if(g('[data-reload]'))return location.reload();
+  if(g('[data-bf-save]')){const v=$('bfId').value.trim(),m=$('bfMsg');if(!/^[A-Za-z0-9_-]{6,64}$/.test(v)){m.className='note bad';m.textContent='ID non valido: solo lettere, numeri, - e _ (da 6 a 64).';return}
+    try{localStorage.setItem(BF_KEY,v)}catch(err){m.className='note bad';m.textContent='Non riesco a salvare su questo dispositivo.';return}m.className='note';m.textContent='Salvato. Riapri una scheda per vedere i loghi.';if(typeof renderPaper==='function')renderPaper();return}
+  if(g('[data-bf-off]')){try{localStorage.removeItem(BF_KEY)}catch(err){}const m=$('bfMsg');m.className='note';m.textContent='Loghi disattivati.';return}
   if(g('[data-legal]'))return openLegal();
   if(g('[data-legal-back]'))return openSettings();
   if(g('[data-export-json]'))return exportJson();
@@ -1580,6 +1624,7 @@ document.addEventListener('click',e=>{
   if(el=g('[data-tr]')){state.plan[el.dataset.tr]=el.checked;return savePlan()}
   if(el=g('[data-ck]')){state.plan.checks[+el.dataset.ck]=el.checked;return savePlan()}
 });
+$('goalBox').addEventListener('input',()=>goalRead(false));$('goalBox').addEventListener('change',()=>goalRead(true));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();const lv=(e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-live][role=button]');if(lv){e.preventDefault();openLive(e.target.dataset.live)}});
 ['pCap','pCore','pRes','pSat'].forEach((id,i)=>$(id).addEventListener('input',()=>{const k=['capital','core','res','sat'][i];state.plan[k]=+$(id).value||0;savePlan();renderPlan();renderSim();renderDD()}));
 ['ddHigh','ddNow'].forEach(id=>$(id).addEventListener('input',renderDD));

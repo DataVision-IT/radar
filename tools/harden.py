@@ -19,7 +19,7 @@ def harden(html, extra=()):
     if re.search(r"<script[^>]*\bsrc=", html): raise SystemExit("trovato uno script esterno: non previsto, controlla il file")
     hashes = " ".join(sorted({sha(s) for s in scripts} | {sha(guard)}))
     connect = " ".join(["'self'", "https://*.supabase.co", *extra])
-    csp = ("default-src 'none'; script-src " + hashes + "; style-src 'unsafe-inline'; img-src 'self' data:; connect-src " + connect +
+    csp = ("default-src 'none'; script-src " + hashes + "; style-src 'unsafe-inline'; img-src 'self' data: https://cdn.brandfetch.io; connect-src " + connect +
            "; frame-src https://s.tradingview.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests")
     head = (f'<meta http-equiv="Content-Security-Policy" content="{csp}">\n<meta name="referrer" content="no-referrer">\n'
             f"<script>{guard}</script>\n")

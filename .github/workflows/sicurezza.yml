@@ -41,6 +41,7 @@ jobs:
       - run: python tests/prova_isinwd.py
       - run: python tests/prova_live.py
       - run: python tests/prova_icone.py
+      - run: python tests/prova_salvadanaio.py
       - run: python tests/prova_corta_storia.py
       - run: python tests/prova_verifica_app.py
 
