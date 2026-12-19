@@ -584,3 +584,6 @@ Il simulatore "Rate o tutto subito?" ha un menu "Costi di ogni ordine": stima In
 
 ### 7.1 quindecies - Grafico dal vivo
 Toccando una posizione del portafoglio di prova (o il pulsante nella scheda di un titolo) si apre il grafico di TradingView in un riquadro. Il riquadro si carica solo al tocco; la CSP ammette solo https://s.tradingview.com come frame-src. I prezzi di molte borse sono ritardati, quindi non è un flusso garantito in tempo reale. Il simbolo si ricava dal ticker (tvSymbol in index.html: USA e Milano; le altre borse mostrano solo un avviso).
+
+### 7.1 sexdecies - Icone dei titoli e titoli appena quotati
+Accanto al ticker compare un'icona con le iniziali (funzione av in index.html): niente loghi ufficiali, perché sono marchi altrui e servirebbe un servizio esterno che vedrebbe ogni titolo aperto. I titoli fissati (PINNED) con almeno 21 sedute di storia entrano nello scanner anche se recenti (es. ANT, quotata sul Nasdaq da novembre 2026): sotto le 200 sedute hanno l'avviso Quotata da poco e il segnale ENTRA diventa WATCH. La funzione sma usa la media dei giorni disponibili.

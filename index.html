@@ -49,7 +49,8 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .chips button.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
 .row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}.between{justify-content:space-between}
 .item{cursor:pointer;border-left:3px solid var(--bd)}.item:active{background:var(--s2)}.item.s-ENTRA{border-left-color:var(--up)}.item.s-WATCH{border-left-color:var(--wn)}.item.s-EVITA{border-left-color:var(--dn)}
-.tk{font:700 15px var(--mono);letter-spacing:.02em}.nm{font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk{font:700 15px var(--mono);letter-spacing:.02em}
+.av{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;margin-right:8px;vertical-align:middle;flex:none;background:hsl(var(--h) 40% 20%);color:hsl(var(--h) 85% 80%);font:700 10px/1 var(--mono);letter-spacing:0}.av.etf{border-radius:8px}.av.lg{width:36px;height:36px;font-size:13px;margin-right:10px}.nm{font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{font:700 10.5px var(--mono);padding:2px 7px;border-radius:3px;letter-spacing:.08em;border:1.5px solid currentColor;background:transparent!important}
 .b-ENTRA{background:color-mix(in srgb,var(--up) 20%,transparent);color:var(--up)}
 .trow{padding:9px 0;border-top:1px solid var(--bd)}.tsec .trow:first-of-type{border-top:0}
@@ -658,7 +659,7 @@ function renderRadar(){
   const ent=state.items.filter(x=>x.sc.signal==='ENTRA').length,pre=state.items.filter(EARLY).length,st=state.data.stats;
   $('radarSum').textContent=(st?`Analizzati ${st.scanned} titoli su ${st.universe}, qui i migliori ${state.items.length}`:`${state.items.length} titoli scansionati`)+` · ${ent} con setup d'ingresso · ${pre} precoci`;
   const shown=L.slice(0,state.shown);
-  $('radarList').innerHTML=shown.length?shown.map(x=>`<div class="card item s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row">${ring(x.sc.total)}<div class="grow"><div class="row between"><span class="tk">${esc(x.t)}</span><span class="badge b-${x.sc.signal}">${x.sc.signal}</span></div><div class="nm">${esc(x.n)}${x.s?' · '+esc(SEC_LABEL[x.s]||x.s):''}</div></div></div>
+  $('radarList').innerHTML=shown.length?shown.map(x=>`<div class="card item s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row">${ring(x.sc.total)}<div class="grow"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${x.sc.signal}">${x.sc.signal}</span></div><div class="nm">${esc(x.n)}${x.s?' · '+esc(SEC_LABEL[x.s]||x.s):''}</div></div></div>
     <div class="row between" style="margin-top:8px"><div><span class="num" style="font-weight:700">${f2(x.m.price)}</span> <span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${spark(x.c||x.spark||[])}</div>
     <div class="tags">${tagsOf(x).map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div></div>`).join(''):'<div class="empty">Nessun titolo in questa vista.</div>';
   const more=$('moreBtn');more.style.display=L.length>shown.length?'inline-block':'none';more.textContent=`Mostra altri ${Math.min(40,L.length-shown.length)} (restano ${L.length-shown.length})`}
@@ -673,7 +674,7 @@ function renderHighlights(){const el=$('hlCard');if(!el)return;const L=state.ite
   if(H.length<4)H=H.concat(L.filter(x=>!H.includes(x)&&x.sc.signal==='WATCH').sort((a,b)=>b.sc.total-a.sc.total).slice(0,4-H.length));
   if(!H.length){el.innerHTML='';return}
   const bear=state.market&&state.market.regime==='ribassista';
-  el.innerHTML=`<div class="hlh"><b>In evidenza</b><span class="note">${bear?'Mercato ribassista: prudenza':'Per punteggio'}</span></div><div class="hl">${H.map(x=>`<div class="card item hlc s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row between"><span class="tk">${esc(x.t)}</span><span class="badge b-${esc(x.sc.signal)}">${esc(x.sc.signal)}</span></div><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.n)}</div><div class="row between" style="margin-top:6px"><span class="num" style="font-weight:700">${f2(x.m.price)}</span><span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${miniChart(x.c||x.spark,'big')}<div class="note" style="margin-top:4px">Punteggio ${esc(Math.round(x.sc.total))} · ultimi 60 giorni</div></div>`).join('')}</div>`}
+  el.innerHTML=`<div class="hlh"><b>In evidenza</b><span class="note">${bear?'Mercato ribassista: prudenza':'Per punteggio'}</span></div><div class="hl">${H.map(x=>`<div class="card item hlc s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${esc(x.sc.signal)}">${esc(x.sc.signal)}</span></div><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.n)}</div><div class="row between" style="margin-top:6px"><span class="num" style="font-weight:700">${f2(x.m.price)}</span><span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${miniChart(x.c||x.spark,'big')}<div class="note" style="margin-top:4px">Punteggio ${esc(Math.round(x.sc.total))} · ultimi 60 giorni</div></div>`).join('')}</div>`}
 function liteChart(a){if(!a||a.length<2)return'';const W=330,H=110,mn=Math.min(...a),mx=Math.max(...a),X=i=>i/(a.length-1)*(W-44),Y=v=>6+(1-(v-mn)/((mx-mn)||1))*(H-18);
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento ultimi 60 giorni"><path d="${a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--tx)" stroke-width="1.7" stroke-linejoin="round"/><text x="${W-40}" y="${Y(mx)+3}">${f2(mx)}</text><text x="${W-40}" y="${Y(mn)+3}">${f2(mn)}</text><text x="2" y="${H-2}">Ultimi 60 giorni: grafico semplificato</text></svg>`}
 function seriesDates(x){if(!x.c||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.d0||''))||!Array.isArray(x.dg)||x.dg.length!==x.c.length-1)return null;
@@ -897,6 +898,10 @@ function verdictBlock(x,stop,risk,t2,t3){const m=x.m,s=x.sc,p=m.price,bear=state
   <li><b>Trend.</b> Sotto la media a 50 giorni (${f2(m.sma50)}) il trend si indebolisce; sotto quella a 200 (${f2(m.sma200)}) è finito.</li>
   <li><b>Conti in arrivo.</b> Valuta di ridurre prima: il prezzo può saltare.</li></ol>
   <p class="note" style="margin:8px 0 0">Se registri l'operazione nel Diario, l'app ti avvisa su Telegram quando uno di questi punti scatta. Non è un consiglio personalizzato: la decisione resta tua.</p></div>`}
+/* ICONE DEI TITOLI: iniziali su sfondo colorato (stesso colore per lo stesso ticker). Niente loghi ufficiali: sono marchi altrui e servirebbe un servizio esterno che vedrebbe ogni titolo che apri */
+function av(x,sz){const t=String((x&&x.t)||'').toUpperCase();let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;
+  const base=t.replace(/\.[A-Z]{1,2}$/,'').replace(/[^A-Z0-9]/g,''),etf=x&&x.s==='ETF';
+  return`<span class="av${etf?' etf':''}${sz==='lg'?' lg':''}" style="--h:${h}" aria-hidden="true">${esc(base.slice(0,etf?3:2))}</span>`}
 /* GRAFICO LIVE: pagina di TradingView in un riquadro, solo quando tocchi. Simbolo ricostruito dal ticker e controllato; borse non note: solo link */
 const TV_EX={MI:'MIL',DE:'XETR',PA:'EURONEXT',AS:'EURONEXT',L:'LSE'};
 function tvSymbol(t){t=String(t||'').toUpperCase();if(!/^[A-Z0-9][A-Z0-9.-]{0,14}$/.test(t))return null;
@@ -906,7 +911,7 @@ function tvSymbol(t){t=String(t||'').toUpperCase();if(!/^[A-Z0-9][A-Z0-9.-]{0,14
 function openLive(t){const x=state.items.find(i=>i.t===t);if(!x)return;const sym=tvSymbol(x.t);
   const url=sym?'https://s.tradingview.com/widgetembed/?symbol='+encodeURIComponent(sym)+'&interval=D&theme=dark&style=1&locale=it&timezone=Europe%2FRome&hide_side_toolbar=1&allow_symbol_change=0&saveimage=0&withdateranges=1':'';
   const ext=sym?'https://www.tradingview.com/chart/?symbol='+encodeURIComponent(sym):'';
-  $('sheetBody').innerHTML=`<div class="row between"><div><span class="tk" style="font-size:20px">${esc(x.t)}</span><div class="nm">${esc(cutName(x.n))}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
+  $('sheetBody').innerHTML=`<div class="row between"><div><span class="tk" style="font-size:20px">${av(x,'lg')}${esc(x.t)}</span><div class="nm">${esc(cutName(x.n))}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
   ${sym?`<iframe title="Grafico di ${esc(x.t)}" src="${esc(url)}" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy" style="width:100%;height:440px;border:0;border-radius:12px;margin:10px 0;background:#0b0d12"></iframe>
   <p class="note" style="margin:0 0 8px">Grafico fornito da TradingView, che vede il tuo indirizzo IP mentre è aperto. Su molte borse i prezzi sono ritardati (spesso circa 15 minuti), quindi non è un flusso garantito in tempo reale. Se il riquadro resta vuoto, apri il grafico qui sotto.</p>
   <a class="btn ghost" style="display:block;text-align:center;margin-bottom:8px;text-decoration:none" href="${esc(ext)}" target="_blank" rel="noopener noreferrer">Apri il grafico su TradingView</a>`
@@ -918,7 +923,7 @@ function openSheet(t){
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
   const bar=(l,v,mx)=>v==null?'':`<div style="margin:8px 0"><div class="row between note"><span>${l}</span><span class="num">${f2(v)} / ${mx}</span></div><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div></div>`;
   const inW=state.watch.some(w=>w.t===x.t);
-  $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${esc(x.t)}</span><span class="badge b-${s.signal}">${s.signal}</span></div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
+  $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span><span class="badge b-${s.signal}">${s.signal}</span></div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-o="${f2(m.price)}">${f2(m.price)}</span> <span class="num ${m.chg1d>=0?'good':'bad'}" id="shChg" data-o="${sgn(m.chg1d)}" data-c="num ${m.chg1d>=0?'good':'bad'}">${sgn(m.chg1d)}</span></div>${ring(s.total)}</div>
   ${x.c?'<div id="ichHost"></div>':liteChart(x.spark)}
   ${verdictBlock(x,stop,risk,t2,t3)}
@@ -1107,7 +1112,7 @@ function renderPaper(){syncSetButtons();const el=$('paperList');if(!el)return;co
   const cards=L.map(p=>{const it=paperItem(p.t),cur=it&&it.m?+it.m.price:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
     const eq=eqShare(it);let vs='';if(ret!=null&&eq!=null){if(eq===0)vs='<span>Azioni nel fondo</span><span>0%: non è fatto per battere le azioni</span>';else{const bm=refMix(eq,p.date);vs=`<span>Azioni nel fondo</span><span>${nfmt(eq,0)}%</span>`+(bm!=null?`<span>Vs mix di riferimento</span><span class="${ret-bm>=0?'good':'bad'}">${npc(ret-bm)}</span>`:'')}}
     const d=Math.max(0,Math.round((Date.now()-Date.parse(p.date+'T12:00:00Z'))/864e5));
-    return`<div class="card" data-live="${esc(p.t)}" style="cursor:pointer" role="button" tabindex="0" aria-label="Apri il grafico di ${esc(p.t)}"><div class="row between"><div class="grow"><span class="tk" style="font-size:14px">${esc(p.t)}</span> <span class="note">${esc(it?cutName(it.n):'')}</span></div><button class="x" data-paper-del="${esc(p.id)}" aria-label="Elimina posizione di prova">×</button></div>
+    return`<div class="card" data-live="${esc(p.t)}" style="cursor:pointer" role="button" tabindex="0" aria-label="Apri il grafico di ${esc(p.t)}"><div class="row between"><div class="grow"><span class="tk" style="font-size:14px">${av(it||{t:p.t})}${esc(p.t)}</span> <span class="note">${esc(it?cutName(it.n):'')}</span></div><button class="x" data-paper-del="${esc(p.id)}" aria-label="Elimina posizione di prova">×</button></div>
     <div class="kv num" style="margin-top:8px"><span>Entrata</span><span>${nfmt(+p.price)} · ${esc(String(p.date).split('-').reverse().join('/'))} (${d} gg)</span><span>Ora</span><span>${cur>0?nfmt(cur):'–'}</span><span>Risultato</span><span class="${ret==null?'':ret>=0?'good':'bad'}">${ret==null?'–':npc(ret)+' ('+(ret>=0?'+':'')+nfmt(v-p.amt)+' € su '+nfmt(+p.amt,0)+' €)'}</span>${vs}</div><div class="note" style="margin-top:8px;color:var(--ac)">Tocca per il grafico dal vivo ›</div></div>`}).join('');
   const tr=inv>0?(val/inv-1)*100:0;
   let eqA=0,eqN=0;L.forEach(p=>{const e=eqShare(paperItem(p.t));if(e!=null){eqA+=+p.amt*e;eqN+=+p.amt}});const eqW=eqN>0?eqA/eqN:null;

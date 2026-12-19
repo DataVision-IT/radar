@@ -32,7 +32,7 @@ PIN_NAMES = {"DIA.MI": "Diasorin", "RACE.MI": "Ferrari", "LDO.MI": "Leonardo", "
 # Grandi nomi che le persone cercano per prima cosa: restano sempre nei dati, anche quando il mercato è debole e il punteggio basso
 BIG = {"NVDA", "MSFT", "AMZN", "AAPL", "GOOGL", "META", "TSLA", "AVGO", "NFLX", "AMD", "ORCL", "JPM", "V", "MA", "LLY", "WMT", "COST", "BRK-B",
        "XOM", "UNH", "PLTR", "CRM", "ADBE", "INTC", "QCOM", "DIS", "BA", "MU", "KO", "PEP", "ASML.AS", "SAP.DE", "MC.PA", "SIE.DE"}
-PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VWCE.MI"} | BIG
+PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VWCE.MI"} | BIG | {"ANT"}
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
 FUND_MAX_AGE = timedelta(hours=20)
@@ -167,7 +167,8 @@ GICS = {"Information Technology": "Tech/AI", "Communication Services": "Tech/AI"
         "Materials": "Altro", "Utilities": "Altro", "Real Estate": "Altro"}
 
 # ---------- indicatori (speculari a index.html) ----------
-def sma(a, n): return sum(a[-n:]) / n
+def sma(a, n):
+    w = a[-n:]; return sum(w) / len(w)   # con meno di n sedute (titolo appena quotato) è la media dei giorni disponibili, non una somma divisa per n
 
 def rsi(c, n=14):
     g = l = 0.0
@@ -191,8 +192,8 @@ def atr(h, l, c, n=14):
 def metrics(s):
     c, n = s["c"], len(s["c"])
     return dict(price=c[-1], chg1d=(c[-1]/c[-2]-1)*100, sma20=sma(c, 20), sma50=sma(c, 50), sma200=sma(c, 200), rsi=rsi(c),
-                atr=atr(s["h"], s["l"], c), high20=max(c[n-21:n-1]), high52=max(c[-252:]),
-                volRatio=s["v"][-1] / (sum(s["v"][n-21:n-1]) / 20))
+                atr=atr(s["h"], s["l"], c), high20=max(c[max(0, n-21):n-1]), high52=max(c[-252:]),
+                volRatio=s["v"][-1] / (sum(s["v"][max(0, n-21):n-1]) / 20))
 
 def score(it, m):
     cl = lambda x, a, b: min(b, max(a, x))
@@ -361,6 +362,7 @@ def build_universe(watch):
     for sec, tl in THEMES.items(): [add(t, t, sec) for t in tl]
     for tl in EUROPE.values(): [add(t, t, "Milano" if t.endswith(".MI") else "Europa") for t in tl]
     for t, n in ETFS: add(t, n, "ETF")
+    add("ANT", "Anthropic", "Tech/AI")   # quotata sul Nasdaq dal novembre 2026: titolo seguito anche con poca storia (con avviso)
     CORE.clear(); CORE.update(uni)
     if WIDE:   # allarga il bacino: S&P 600, indici europei e tutte le azioni USA liquide (le liste che falliscono vengono saltate)
         extra = [("S&P 600", lambda: wiki_table("https://en.wikipedia.org/wiki/List_of_S%26P_600_companies"))]
@@ -410,7 +412,7 @@ def series_from_df(df, tickers):
         try:
             sub = df[t] if multi else df
             sub = sub.dropna(subset=["Open", "Close", "High", "Low", "Volume"])
-            if len(sub) < 210: continue
+            if len(sub) < (21 if t in PINNED else 210): continue   # solo i titoli fissati (es. quotazioni recenti) si accettano con poca storia
             sub = sub.tail(260)
             if t not in ETF_T and (float(sub["Close"].iloc[-1]) < MIN_PRICE or
                                    float((sub["Close"].tail(20) * sub["Volume"].tail(20)).mean()) < MIN_DOLLAR_VOL): continue   # scarta subito i titoli illiquidi: meno memoria
@@ -572,9 +574,12 @@ def analyse(series, uni, prev, watch, insiders, args):
         n, sec = meta[t]
         c = s["c"]
         if sec != "ETF" and (c[-1] < MIN_PRICE or sum(a*b for a, b in zip(c[-20:], s["v"][-20:])) / 20 < MIN_DOLLAR_VOL): continue
+        if len(c) < 21: continue   # meno di 21 sedute: le finestre da 20 giorni non hanno senso
         m = metrics(s)
         if m["sma200"] <= 0 or not math.isfinite(m["rsi"]): continue
-        rows[t] = {"t": t, "n": n, "s": sec, "fund": None, "m": m, "ser": s}
+        if len(c) < 200:   # appena quotato: avviso ben visibile e nessun segnale ENTRA
+            s["dq"] = list(s.get("dq") or []) + [f"Quotata da poco: solo {len(c)} sedute di storia. Le medie a 50 e 200 giorni sono calcolate sui giorni disponibili e il punteggio è poco affidabile. Aspetta più storia prima di fidarti dei segnali."]
+        rows[t] = {"t": t, "n": n, "s": sec, "fund": None, "m": m, "ser": s, "short": len(c) < 200}
     stocks = [t for t, r in rows.items() if r["s"] != "ETF"]
     ranks = rs_rank([(t, perf(rows[t]["ser"]["c"])) for t in stocks])
     for t in stocks: rows[t]["rs"] = ranks[t]
@@ -600,6 +605,7 @@ def analyse(series, uni, prev, watch, insiders, args):
     bd, bc = (spy["d"], spy["c"]) if spy else ([], [])
     for t, r in rows.items():
         r["sc"] = score(r, r["m"])
+        if r.get("short") and r["sc"].get("signal") == "ENTRA": r["sc"]["signal"] = "WATCH"
         x = {}
         if r["s"] != "ETF":
             if base_flag(r["ser"]["c"], r["m"]): x["base"] = 1
