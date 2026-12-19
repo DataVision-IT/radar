@@ -20,4 +20,11 @@ chk(a["short"] and any("Quotata da poco" in d for d in a["ser"].get("dq", [])), 
 chk(a["sc"]["signal"] != "ENTRA" and 0 <= a["sc"]["total"] <= 100, "ANT non può dare ENTRA (segnale %s, punteggio %s)" % (a["sc"]["signal"], a["sc"]["total"]))
 chk(not rows["OLD"]["short"] and not rows["OLD"]["ser"].get("dq"), "titolo con storia lunga: nessun avviso")
 chk(all(math.isfinite(v) for v in a["m"].values()), "metriche di ANT finite: sma200 %.2f, prezzo %.2f" % (a["m"]["sma200"], a["m"]["price"]))
+import pandas as pd
+idx = pd.bdate_range(end="2026-12-18", periods=21)
+d = {"Open": [83 + i for i in range(21)], "High": [85 + i for i in range(21)], "Low": [82 + i for i in range(21)], "Close": [84 + i for i in range(21)], "Volume": [5e7] * 21}
+df = pd.DataFrame(d, index=idx)
+scan.STALE_DAYS = 10**6
+out = scan.series_from_df(df, ["ANT"])
+chk("ANT" in out and len(out["ANT"]["c"]) == 21, "download con 21 sedute: ANT passa i controlli di qualita (prima IndexError silenzioso)")
 print("TUTTO OK" if ok else "ERRORI"); sys.exit(0 if ok else 1)

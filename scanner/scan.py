@@ -392,7 +392,7 @@ def data_quality(t, s, today=None):
     c, h, l, v, d = s["c"], s["h"], s["l"], s["v"], s["d"]; n = len(c); flags = []
     today = today or datetime.now(timezone.utc).date()
     if min(c[-60:]) <= 0 or min(l[-60:]) <= 0: return False, ["prezzi nulli o negativi"]
-    bad = [i for i in range(n - 60, n) if h[i] < l[i] * 0.999 or c[i] > h[i] * 1.01 or c[i] < l[i] * 0.99]
+    bad = [i for i in range(max(0, n - 60), n) if h[i] < l[i] * 0.999 or c[i] > h[i] * 1.01 or c[i] < l[i] * 0.99]
     if bad and bad[-1] >= n - 5: return False, ["barre dei prezzi incoerenti negli ultimi giorni"]
     try: last = datetime.fromisoformat(d[-1]).date()
     except ValueError: return False, ["data dell'ultimo prezzo non valida"]
@@ -427,7 +427,8 @@ def series_from_df(df, tickers):
                 print(f"[qualità] {t} scartato: {flags[0]}", file=sys.stderr); continue
             if flags: ser["dq"] = flags
             out[t] = ser
-        except Exception:
+        except Exception as e:
+            if t in PINNED: print(f"[prezzi] {t}: scartato per errore ({type(e).__name__})", file=sys.stderr)
             continue
     return out
 
