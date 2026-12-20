@@ -595,3 +595,6 @@ Accanto al ticker compare un'icona con le iniziali (funzione av in index.html): 
 
 ### 7.1 duodevicies - Data dell'ultimo prezzo
 Nella scheda di ogni titolo, sotto il prezzo, compare la data della chiusura usata. Se e piu vecchia dell'ultima seduta attesa (venerdi nel weekend, il giorno prima se e prima delle 18:30 ora italiana) compare un avviso. I festivi non sono considerati: in quel caso l'avviso puo essere un falso allarme. Il prezzo del broker resta quello che vale.
+
+### 7.1 undevicies - Equivalente in euro
+Per i titoli USA (ticker senza punto) la scheda mostra sotto il prezzo l'equivalente in euro con il cambio euro/dollaro dell'ultima chiusura (campo fx in market.json, letto da Yahoo; se manca resta l'ultimo noto con la sua data). E solo informativo: il prezzo vero e quello del broker, che include il suo spread di cambio.

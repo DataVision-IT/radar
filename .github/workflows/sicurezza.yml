@@ -43,6 +43,7 @@ jobs:
       - run: python tests/prova_icone.py
       - run: python tests/prova_salvadanaio.py
       - run: python tests/prova_asof.py
+      - run: python tests/prova_cambio.py
       - run: python tests/prova_corta_storia.py
       - run: python tests/prova_verifica_app.py
 

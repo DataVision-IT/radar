@@ -745,6 +745,22 @@ def watch_hit(price, tg, d):
     """Target della watchlist: 'down' scatta quando il prezzo scende fino al livello, altrimenti quando ci sale."""
     return tg > 0 and (price <= tg if d == "down" else price >= tg)
 
+def fx_eurusd():
+    """Cambio euro/dollaro dall'ultima chiusura giornaliera (Yahoo). Dato solo informativo per mostrare l'equivalente in euro."""
+    try:
+        import yfinance as yf
+        df = yf.download("EURUSD=X", period="10d", interval="1d", auto_adjust=True, progress=False)
+        col = df["Close"]
+        if hasattr(col, "columns"): col = col.iloc[:, 0]
+        col = col.dropna()
+        if len(col) == 0: return None
+        r = float(col.iloc[-1]); d = str(col.index[-1])[:10]
+        if not (0.5 < r < 2.0) or not re.match(r"^\d{4}-\d{2}-\d{2}$", d): return None
+        return {"usd": round(r, 5), "d": d}
+    except Exception as ex:
+        print(f"[cambio] non letto: {type(ex).__name__}: {ex}", file=sys.stderr); return None
+
+
 def digest(items, prev_items, watch, market, prev_market):
     prev = {i["t"]: i for i in prev_items}; targets = {str(w["t"]).upper(): (float(w.get("target") or 0), "down" if w.get("dir") == "down" else "up") for w in watch}
     sec = {"entra": [], "early": [], "ins": [], "tgt": [], "etf": []}
@@ -1055,8 +1071,11 @@ def main():
     try:
         nh, nb = candles_write(rows); print(f"[candele] {nh} figure oggi, {nb} titoli con candele", file=sys.stderr)
     except Exception as ex: print(f"[candele] non scritto: {type(ex).__name__}: {ex}", file=sys.stderr)
+    fx = fx_eurusd()
+    if fx: print(f"[cambio] 1 euro = {fx['usd']} dollari ({fx['d']})", file=sys.stderr)
+    else: fx = (prev_doc.get("fx") if isinstance(prev_doc, dict) else None) or None
     OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
-                               "stats": {"universe": len(uni), "scanned": len(rows)}, "isinMiss": miss, "items": items}, separators=(",", ":")))
+                               "stats": {"universe": len(uni), "scanned": len(rows)}, "isinMiss": miss, "fx": fx, "items": items}, separators=(",", ":")))
     msg = digest(items_all, prev_doc.get("items", []) + old_priv, watch, market, prev_doc.get("market"))
     if msg and prev_doc: telegram("TradingRadar\n\n" + msg)
     print(f"OK: {len(items)} titoli in output, {len(rows)} analizzati su {len(uni)}; insider: {len(insiders)}")
