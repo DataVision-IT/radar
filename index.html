@@ -823,9 +823,9 @@ function lastSession(now){if(!now)return'';let t=new Date(now.d+'T12:00:00Z'),wd
 function asofLine(x){const a=x&&x.asof;if(!/^\d{4}-\d{2}-\d{2}$/.test(a||''))return'';const ds=a.slice(8,10)+'/'+a.slice(5,7),last=lastSession(romeNow());
   const old=last&&a<last;return`Ultima chiusura nel dato: <b>${esc(ds)}</b>${old?` · <span class="warn-t">più vecchia dell'ultima seduta (${esc(last.slice(8,10)+'/'+last.slice(5,7))}): confronta il prezzo con il tuo broker</span>`:''}`}
 /* equivalente in euro per i titoli USA (cambio euro/dollaro dall'ultima chiusura, solo informativo) */
-function eurLine(x){const f=state.data&&state.data.fx;if(!f||!x||!x.m)return'';const r=Number(f.usd),px=Number(x.m.price);
+function eurLine(x){const f=state.data&&state.data.fx;if(!f||!x||!x.m)return'';const r=Number(f.usd),lq=liveQuote(x.t),px=Number(lq?lq.p:x.m.price);
   if(!(r>0.5&&r<2)||!(px>0)||!/^[A-Z]{1,5}$/.test(x.t||'')||!/^\d{4}-\d{2}-\d{2}$/.test(f.d||''))return'';
-  return`In euro circa <b class="num">${nfmt(px/r,2)} €</b> <span class="note">(cambio ${nfmt(r,4)}, chiusura del ${esc(f.d.slice(8,10)+'/'+f.d.slice(5,7))})</span>`}
+  return`In euro circa <b class="num">${nfmt(px/r,2)} €</b> <span class="note">(cambio ${nfmt(r,4)} del ${esc(f.d.slice(8,10)+'/'+f.d.slice(5,7))})</span>`}
 /* MERCATO APERTO/CHIUSO: orari ordinari per borsa, festivi non considerati */
 var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.(PA|AS)$/,'Europe/Paris',540,1050,'Parigi'],[/\.L$/,'Europe/London',480,990,'Londra'],[/\.BR$/,'Europe/Brussels',540,1050,'Bruxelles'],[/\.ST$/,'Europe/Stockholm',540,1050,'Stoccolma'],[/\.HE$/,'Europe/Helsinki',600,1110,'Helsinki'],[/\.SW$/,'Europe/Zurich',540,1050,'Zurigo'],[/\.MC$/,'Europe/Madrid',540,1050,'Madrid'],[/\.CO$/,'Europe/Copenhagen',540,1020,'Copenaghen']];
 function mktRule(t){t=String(t||'');for(const r of MKT_RULES)if(r[0].test(t))return r;return null}
@@ -835,9 +835,15 @@ function mktNextOpen(r,now){const base=Math.ceil(now.getTime()/900000)*900000;fo
 function mktStatus(t,now){now=now||new Date();const r=mktRule(t);if(!r)return null;const open=mktIsOpen(r,now);if(open)return{open:true,name:r[4]};
   const n=mktNextOpen(r,now);let txt='';if(n){const f=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false}).format(n);txt=f}
   return{open:false,name:r[4],next:txt}}
+/* prezzo recente (aggiornamento rapido) solo a mercato aperto e se non troppo vecchio; altrimenti il prezzo mostrato è l'ultima chiusura */
+function liveQuote(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t],m=mktStatus(t);if(!q||!m||!m.open||!(q.p>0)||!(q.pc>0)||!q.at)return null;
+  const ms=Date.now()-new Date(q.at).getTime();if(!(ms>=-6e4)||ms>150*6e4)return null;return{p:q.p,chg:(q.p/q.pc-1)*100,age:Math.max(0,Math.round(ms/6e4)),at:q.at}}
+function hhmm(iso){try{return new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
 function mktLine(t){const m=mktStatus(t);if(!m)return'';
-  return m.open?`🟢 <b>Mercato ${esc(m.name)} aperto</b>: prezzo con qualche minuto di ritardo`
-   :`🌙 <b>Mercato ${esc(m.name)} chiuso</b>${m.next?`, riapre ${esc(m.next)} (ora italiana)`:''}`}
+  if(m.open){const lq=liveQuote(t);
+    return lq?`🟢 <b>Mercato ${esc(m.name)} aperto</b>: prezzo delle ${esc(hhmm(lq.at))} (${lq.age} min fa), l'aggiornamento non è continuo`
+      :`🟢 <b>Mercato ${esc(m.name)} aperto</b>: il prezzo qui sotto <b>non è in tempo reale</b>. Quello di adesso lo trovi nel grafico dal vivo o nel tuo broker`}
+  return`🌙 <b>Mercato ${esc(m.name)} chiuso</b>${m.next?`, riapre ${esc(m.next)} (ora italiana)`:''}`}
 /* un solo riquadro di stato: mercato, data del prezzo, equivalente in euro */
 function statusBlock(x){const L=[mktLine(x.t),asofLine(x),eurLine(x)].filter(Boolean);
   return L.length?`<div class="card" style="padding:8px 12px;margin:0 0 8px;font-size:13px;line-height:1.55">${L.map(l=>`<div>${l}</div>`).join('')}</div>`:''}
@@ -845,7 +851,7 @@ function statusBlock(x){const L=[mktLine(x.t),asofLine(x),eurLine(x)].filter(Boo
 function dqBlock(x){const w=Array.isArray(x&&x.dq)?x.dq.filter(q=>typeof q==='string').slice(0,3):[];
   return w.length?`<div class="card warn" style="font-size:14px;margin:0 0 8px"><b>Attenzione ai dati.</b><ul style="margin:4px 0 0;padding-left:18px">${w.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div>`:''}
 function dataBlock(x){const d=x.asof&&/^\d{4}-\d{2}-\d{2}$/.test(x.asof)?x.asof.slice(8,10)+'/'+x.asof.slice(5,7)+'/'+x.asof.slice(0,4):'';
-  return`<h3>Qualità del dato</h3>${vfBlock(x)}<div class="card"><p class="note" style="margin:0">Fonte dei prezzi: Yahoo Finance, gratuita e <b>non ufficiale</b>${x.fund&&x.fund.src==='sec'?'. Bilanci (crescita, margini, cassa): documenti depositati alla <b>SEC</b>, fonte ufficiale':''}. I prezzi possono avere qualche minuto di ritardo ed errori. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
+  return`<h3>Qualità del dato</h3>${vfBlock(x)}<div class="card"><p class="note" style="margin:0">Fonte dei prezzi: Yahoo Finance, gratuita e <b>non ufficiale</b>${x.fund&&x.fund.src==='sec'?'. Bilanci (crescita, margini, cassa): documenti depositati alla <b>SEC</b>, fonte ufficiale':''}. I prezzi possono essere in ritardo (tra un aggiornamento e l'altro anche un'ora o più) ed avere errori. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
 function costBlock(x){const ter=num(x.ter),pol=x.pol==='acc'||x.pol==='dist'?x.pol:'';if(!(ter===ter)&&!pol)return'';
   const t=ter===ter?`<p style="margin:0"><b>Costo annuo (TER): ${f2(ter)}%</b>: su 1.000 € sono <span class="num">${f2(ter*10)} €</span> l'anno, su 5.000 € <span class="num">${f2(ter*50)} €</span>. Si toglie da solo dal prezzo, non lo vedi in estratto conto.</p>`:'';
   const p=pol==='acc'?'<p class="note" style="margin:8px 0 0"><b>Accumulazione.</b> Dividendi e cedole restano nel fondo e fanno salire il prezzo. Non incassi nulla finché non vendi, e la tassa (di norma il 26% sul guadagno) si paga alla vendita.</p>'
@@ -1084,11 +1090,12 @@ function openLive(t){const x=state.items.find(i=>i.t===t);if(!x)return;const sym
   $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0}
 function openSheet(t){
   const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;
+  const lq=liveQuote(t),hp=lq?lq.p:m.price,hc=lq?lq.chg:m.chg1d;
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
   const bar=(l,v,mx)=>v==null?'':`<div style="margin:8px 0"><div class="row between note"><span>${l}</span><span class="num">${f2(v)} / ${mx}</span></div><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div></div>`;
   const inW=state.watch.some(w=>w.t===x.t);
   $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span><span class="badge b-${s.signal}">${esc(sigLbl(s.signal))}</span></div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
-  <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-o="${f2(m.price)}">${f2(m.price)}</span> <span class="num ${m.chg1d>=0?'good':'bad'}" id="shChg" data-o="${sgn(m.chg1d)}" data-c="num ${m.chg1d>=0?'good':'bad'}">${sgn(m.chg1d)}</span></div>${ring(s.total)}</div>
+  <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-o="${f2(hp)}">${f2(hp)}</span> <span class="num ${hc>=0?'good':'bad'}" id="shChg" data-o="${sgn(hc)}" data-c="num ${hc>=0?'good':'bad'}">${sgn(hc)}</span></div>${ring(s.total)}</div>
   ${statusBlock(x)}${dqBlock(x)}
   ${x.c?'<div id="ichHost"></div>':liteChart(x.spark)}
   ${verdictBlock(x,stop,risk,t2,t3)}

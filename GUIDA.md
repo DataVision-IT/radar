@@ -661,3 +661,8 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - Con la scheda del titolo aperta, una tirata verso il basso (almeno 110 px, più verticale che diagonale, sotto gli 0,8 secondi) la chiude, ma solo se la scheda è in cima. Non parte da pulsanti, campi, grafico, carosello, tabelle o aree che scorrono di lato. Test in `tests/prova_swipe.py`.
 
 - Controllo incrociato dei prezzi (Twelve Data): richiede il segreto di repository `TWELVEDATA_API_KEY` (Settings, Secrets and variables, Actions, scheda Secrets). Senza, il log della scansione dice "[verifica] TWELVEDATA_API_KEY non impostata: controllo incrociato saltato" e l'app funziona lo stesso.
+
+### 7.1 tricies · Prezzo recente nella scheda e stato del mercato onesto
+
+- Il prezzo in cima alla scheda era la chiusura dell'ultima seduta anche a borsa aperta, con la scritta "qualche minuto di ritardo": sbagliato. Ora `liveQuote(t)` usa il prezzo dell'aggiornamento rapido (quotes/latest) solo a mercato aperto, se ha meno di 150 minuti e c'è la chiusura precedente; la riga di stato dice l'ora e quanti minuti fa. Senza prezzo recente dice "non è in tempo reale". Equivalente in euro calcolato sullo stesso prezzo.
+- Limite: il cron di GitHub Actions non rispetta i 15 minuti (nella pratica gira circa ogni ora) e i prezzi recenti esistono solo per watchlist, portafoglio di prova e diario. Per il prezzo vero in tempo reale serve una fonte letta dal telefono (vedi sotto, da fare).

@@ -1,0 +1,40 @@
+import sys, threading, http.server, functools, os
+from playwright.sync_api import sync_playwright
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT); h.log_message = lambda *a, **k: None
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8909), h); threading.Thread(target=srv.serve_forever, daemon=True).start()
+ok = True
+def chk(c, m):
+    global ok; print(('ok   ' if c else 'FAIL ') + m); ok = ok and c
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 800}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    # lunedi 21/12/2026 15:54 ora italiana = 14:54 UTC: borsa USA aperta (dalle 15:30)
+    pg.add_init_script("(()=>{const R=Date;const fixed=R.UTC(2026,11,21,14,54,0);class D extends R{constructor(...a){if(a.length)super(...a);else super(fixed)}static now(){return fixed}};window.Date=D})()")
+    pg.goto('http://127.0.0.1:8909/index.html?nointro'); pg.wait_for_timeout(800)
+    ev = lambda js: pg.evaluate(js)
+    ev("state.items.unshift({t:'ANT',n:'Anthropic',asof:'2026-12-18',sc:state.items[0].sc,m:Object.assign({},state.items[0].m,{price:155.07,chg1d:12.78}),dq:[]})")
+    ev("state.data.fx={usd:1.0718,d:'2026-12-21'}")
+    ev("state.quotes={q:{}}")
+    ev("openSheet('ANT')"); pg.wait_for_timeout(150)
+    h1 = ev("$('sheetBody').textContent")
+    chk('non è in tempo reale' in h1 and ev("$('shPx').textContent") == '155,07', 'senza prezzo recente: dice che non è in tempo reale e mostra la chiusura')
+    chk('prezzo con qualche minuto di ritardo' not in h1, 'frase sbagliata sul ritardo rimossa')
+    ev("closeSheet()")
+    ev("state.quotes={q:{ANT:{p:141.17,pc:155.07,at:new Date(Date.now()-9*60000).toISOString()}}}")
+    ev("openSheet('ANT')"); pg.wait_for_timeout(150)
+    h2 = ev("$('sheetBody').textContent")
+    chk(ev("$('shPx').textContent") == '141,17' and ev("$('shChg').textContent") == '\u22128,96%', 'con prezzo recente: 141,17 e -8,96%% (%s %s)' % (ev("$('shPx').textContent"), ev("$('shChg').textContent")))
+    chk('9 min fa' in h2 and 'non è in tempo reale' not in h2, 'dice quanto è vecchio il prezzo (9 min fa)')
+    chk('In euro circa' in h2 and '131,71' in h2 and '144,68' not in h2, 'equivalente in euro calcolato sul prezzo recente')
+    ev("closeSheet()")
+    ev("state.quotes={q:{ANT:{p:141.17,pc:155.07,at:new Date(Date.now()-200*60000).toISOString()}}}")
+    ev("openSheet('ANT')"); pg.wait_for_timeout(150)
+    chk(ev("$('shPx').textContent") == '155,07', 'prezzo recente troppo vecchio (200 min): ignorato')
+    ev("closeSheet()")
+    ev("state.quotes={q:{ANT:{p:141.17,pc:0,at:new Date(Date.now()-5*60000).toISOString()}}}")
+    chk(ev("liveQuote('ANT')") is None, 'senza chiusura precedente: non si usa')
+    ev("state.quotes={q:{ANT:{p:141.17,pc:155.07,at:new Date(Date.now()+60*60000).toISOString()}}}")
+    chk(ev("liveQuote('ANT')") is None, 'orario nel futuro: ignorato')
+    chk(not errs, 'nessun errore JS %s' % errs[:2])
+    b.close()
+print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)

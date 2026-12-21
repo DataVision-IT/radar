@@ -50,6 +50,7 @@ jobs:
       - run: python tests/prova_calendario.py
       - run: python tests/prova_costi.py
       - run: python tests/prova_profilo.py
+      - run: python tests/prova_prezzo_recente.py
       - run: python tests/prova_filtri.py
       - run: python tests/prova_btp_prova.py
       - run: python tests/prova_video.py
