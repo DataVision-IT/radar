@@ -131,7 +131,12 @@ for _t in ("SPY", "QQQ", "IWM", "SMH", "XBI", "XLK", "XLV", "XLE", "XLF", "EEM",
 EU_INDEX = [("FTSE MIB", "https://en.wikipedia.org/wiki/FTSE_MIB", ".MI"), ("DAX", "https://en.wikipedia.org/wiki/DAX", ".DE"),
             ("MDAX", "https://en.wikipedia.org/wiki/MDAX", ".DE"), ("CAC 40", "https://en.wikipedia.org/wiki/CAC_40", ".PA"),
             ("AEX", "https://en.wikipedia.org/wiki/AEX_index", ".AS"), ("SMI", "https://en.wikipedia.org/wiki/Swiss_Market_Index", ".SW"),
-            ("IBEX 35", "https://en.wikipedia.org/wiki/IBEX_35", ".MC"), ("OMX Copenhagen 25", "https://en.wikipedia.org/wiki/OMX_Copenhagen_25", ".CO")]
+            ("IBEX 35", "https://en.wikipedia.org/wiki/IBEX_35", ".MC"), ("OMX Copenhagen 25", "https://en.wikipedia.org/wiki/OMX_Copenhagen_25", ".CO"),
+            ("FTSE Italia Mid Cap", "https://en.wikipedia.org/wiki/FTSE_Italia_Mid_Cap", ".MI"), ("OMX Stockholm 30", "https://en.wikipedia.org/wiki/OMX_Stockholm_30", ".ST"),
+            ("OMX Helsinki 25", "https://en.wikipedia.org/wiki/OMX_Helsinki_25", ".HE")]
+# indici con un modo tutto loro di scrivere i simboli: (nome, indirizzo, trasformazione del simbolo in simbolo Yahoo)
+EU_INDEX_NORM = [("FTSE 100", "https://en.wikipedia.org/wiki/FTSE_100_Index", lambda v: str(v).strip().upper().replace(".", "-") + ".L"),
+                 ("BEL 20", "https://en.wikipedia.org/wiki/BEL_20", lambda v: str(v).split(":")[-1].strip().upper().replace(".", "-") + ".BR")]
 NASDAQ_TRADED = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt"
 SKIP_NAME = re.compile(r"\b(warrants?|rights?|units?|preferred|depositary|notes?|debentures?|subordinated|acquisition|fund|etn)\b|due \d{4}", re.I)
 ETFS = [("SPY","S&P 500 (USA)"),("QQQ","Nasdaq-100"),("IWM","Russell 2000 (small cap USA)"),("SMH","Semiconduttori"),("XBI","Biotech USA"),
@@ -320,7 +325,7 @@ def parse_sp500_csv(text):
         if sym: out.append((yahoo_sym(sym), name, GICS.get(sec, "Altro")))
     return out
 
-def wiki_table(url, symcols=("Symbol", "Ticker"), min_rows=50, suffix=""):
+def wiki_table(url, symcols=("Symbol", "Ticker", "Ticker symbol"), min_rows=50, suffix="", norm=None):
     import pandas as pd
     tables = pd.read_html(io.StringIO(http_text(url)))
     for t in tables:
@@ -329,7 +334,7 @@ def wiki_table(url, symcols=("Symbol", "Ticker"), min_rows=50, suffix=""):
         if sc is None or len(t) < min_rows: continue
         nc = next((c for c in cols if c in ("Security", "Company", "Name")), sc)
         gc = next((c for c in cols if "Sector" in c), None)
-        sym = (lambda v: (str(v).strip().upper() if "." in str(v) else str(v).strip().upper() + suffix)) if suffix else yahoo_sym
+        sym = norm if norm else (lambda v: (str(v).strip().upper() if "." in str(v) else str(v).strip().upper() + suffix)) if suffix else yahoo_sym
         return [(sym(r[sc]), str(r[nc]), GICS.get(str(r[gc]), "Altro") if gc else "Altro") for _, r in t.iterrows() if str(r[sc]).strip() not in ("", "nan")]
     return []
 
@@ -367,6 +372,7 @@ def build_universe(watch):
     if WIDE:   # allarga il bacino: S&P 600, indici europei e tutte le azioni USA liquide (le liste che falliscono vengono saltate)
         extra = [("S&P 600", lambda: wiki_table("https://en.wikipedia.org/wiki/List_of_S%26P_600_companies"))]
         extra += [(n, (lambda u=u, sfx=sfx: wiki_table(u, min_rows=15, suffix=sfx))) for n, u, sfx in EU_INDEX]
+        extra += [(n, (lambda u=u, nm=nm: wiki_table(u, min_rows=15, norm=nm))) for n, u, nm in EU_INDEX_NORM]
         extra += [("tutte le azioni USA", lambda: parse_nasdaq_traded(http_text(NASDAQ_TRADED, timeout=60)))]
         for src, fn in extra:
             try:
@@ -706,7 +712,7 @@ SIG_KEEP_DAYS = 420
 
 def _sig_class(r): return ETF_CLASS.get(r["t"], "ETF azionari") if r["s"] == "ETF" else "Azioni"
 
-def signals_update(doc, rows, regime=None):
+def signals_update(doc, rows, regime=None, now=None):
     """Registra ogni segnale ENTRA e, quando passano 5, 20 e 60 sedute, misura com'è andata (rendimento, extra rispetto all'S&P 500 e stop toccato).
     Usa la chiusura del giorno del segnale: è una prova su carta, utile per capire se il metodo funziona davvero."""
     log = [e for e in doc.get("log", []) if isinstance(e, dict) and e.get("t") and e.get("d")]
@@ -714,9 +720,11 @@ def signals_update(doc, rows, regime=None):
     last = {}
     for e in log: last[e["t"]] = max(last.get(e["t"], ""), e["d"])
     sp_idx = {d: i for i, d in enumerate(spy["d"])} if spy else {}
+    n_spy = len(spy["c"]) - (0 if spy and bar_complete("SPY", spy["d"][-1], now) else 1) if spy else 0
     for t, r in rows.items():
         if r.get("sc", {}).get("signal") != "ENTRA": continue
         ser = r["ser"]; d = ser["d"][-1]
+        if not bar_complete(t, d, now): continue          # barra di oggi ancora in corso: il segnale si registra a seduta finita
         if last.get(t) == d: continue
         if t in last and (datetime.fromisoformat(d) - datetime.fromisoformat(last[t])).days < SIG_PAUSE_DAYS: continue
         m = r["m"]
@@ -730,13 +738,15 @@ def signals_update(doc, rows, regime=None):
         ser = r["ser"]
         try: i = ser["d"].index(e["d"])
         except ValueError: continue
+        n_ok = len(ser["c"]) - (0 if bar_complete(e["t"], ser["d"][-1], now) else 1)     # solo barre definitive
+        if not e.get("res") and i < n_ok: e["p"] = round(ser["c"][i], 4)                # prezzo d'ingresso = chiusura di quel giorno, non un prezzo di metà seduta
         for h in SIG_H:
             k = str(h)
-            if k in e.get("res", {}) or i + h >= len(ser["c"]): continue
+            if k in e.get("res", {}) or i + h >= n_ok: continue
             ret = (ser["c"][i + h] / e["p"] - 1) * 100
             ex = None
             j = sp_idx.get(e["d"])
-            if j is not None and j + h < len(spy["c"]): ex = round(ret - (spy["c"][j + h] / spy["c"][j] - 1) * 100, 2)
+            if j is not None and j + h < n_spy: ex = round(ret - (spy["c"][j + h] / spy["c"][j] - 1) * 100, 2)
             stop = 1 if min(ser["l"][i + 1:i + h + 1]) <= e["p"] * (1 - e["r"]) else 0
             e.setdefault("res", {})[k] = [round(ret, 2), ex, stop]
     med = lambda a: sorted(a)[len(a) // 2] if a else None
@@ -819,7 +829,25 @@ def digest(items, prev_items, watch, market, prev_market):
     return "\n\n".join(head + body)
 
 # ---------- controllo rapido (ogni 15 minuti): solo watchlist e posizioni aperte ----------
-SESS = [(re.compile(r"^[A-Z]{1,5}$"), 570, 960), (re.compile(r"\.(MI|DE|PA|AS)$"), 540, 1050), (re.compile(r"\.L$"), 480, 990)]   # ore di borsa ordinarie, nel fuso della borsa
+SESS = [(re.compile(r"^[A-Z]{1,5}$"), 570, 960), (re.compile(r"\.(MI|DE|PA|AS|BR|ST|SW|MC)$"), 540, 1050), (re.compile(r"\.CO$"), 540, 1020), (re.compile(r"\.HE$"), 600, 1110), (re.compile(r"\.L$"), 480, 990)]   # ore di borsa ordinarie, nel fuso della borsa
+SESS_TZ = [(re.compile(r"^[A-Z]{1,5}$"), "America/New_York"), (re.compile(r"\.MI$"), "Europe/Rome"), (re.compile(r"\.DE$"), "Europe/Berlin"), (re.compile(r"\.(PA|AS|BR)$"), "Europe/Paris"),
+           (re.compile(r"\.ST$"), "Europe/Stockholm"), (re.compile(r"\.SW$"), "Europe/Zurich"), (re.compile(r"\.MC$"), "Europe/Madrid"), (re.compile(r"\.CO$"), "Europe/Copenhagen"),
+           (re.compile(r"\.HE$"), "Europe/Helsinki"), (re.compile(r"\.L$"), "Europe/London")]
+BAR_GRACE_MIN = 15   # dopo la chiusura si aspetta un po': la barra del giorno è definitiva solo allora
+
+def bar_complete(t, d, now=None):
+    """La barra giornaliera con data d è definitiva? Durante la seduta Yahoo manda anche la barra di oggi, ancora parziale:
+    non va usata per misurare i risultati dei segnali né come prezzo d'ingresso."""
+    from zoneinfo import ZoneInfo
+    now = now or datetime.now(timezone.utc)
+    rule = session_rule(t); tz = next((z for rx, z in SESS_TZ if rx.search(str(t))), None)
+    if rule and tz:
+        loc = now.astimezone(ZoneInfo(tz)); today = loc.date().isoformat()
+        if d < today: return True
+        if d > today: return False
+        return loc.weekday() < 5 and loc.hour * 60 + loc.minute >= rule[1] + BAR_GRACE_MIN
+    return d < now.date().isoformat()     # senza orari noti (cripto, indici, cambi): vale solo il giorno già finito
+
 
 def session_rule(t):
     for rx, a, b in SESS:

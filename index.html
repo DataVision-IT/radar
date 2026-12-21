@@ -14,7 +14,9 @@
 :root{color-scheme:dark;--bg:#0b0b0d;--s1:#141417;--s2:#1d1d22;--bd:#2c2c34;--tx:#f4f1ea;--mu:#9b9ba8;--ac:#f2c14e;--onac:#1a1405;--up:#4ade80;--dn:#f87171;--wn:#fb923c;--r:6px;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;margin:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+html:has(#intro),body:has(#intro){overflow:hidden}
 body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(84px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
 .num{font-variant-numeric:tabular-nums}.big{font-family:var(--serif)}
 h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--serif);margin:18px 0 8px}h3{font-size:13px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 8px}
@@ -110,7 +112,7 @@ body.locked>*:not(#lock){visibility:hidden}
 
 
 /* intro di avvio */
-#intro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#1d1d22 0%,#0b0b0d 64%);animation:iOut .85s ease 3.7s forwards}
+#intro{position:fixed;inset:0;overflow:hidden;touch-action:none;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#1d1d22 0%,#0b0b0d 64%);animation:iOut .85s ease 3.7s forwards}
 #intro .ivg{width:min(66vw,270px);height:auto;overflow:visible}
 #intro .rn{fill:none;stroke:#3a3a44;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;animation:iDraw 1s ease both}
 #intro .r1{animation-delay:.05s}#intro .r2{animation-delay:.2s}#intro .r3{animation-delay:.35s}
@@ -645,11 +647,11 @@ function renderLive(){const g=state.sig,el=$('liveCard');if(!el)return;if(!g||!g
   const cell=(x,k)=>x?`<td class="num">${esc(x.n)}</td><td class="num">${esc(x.pos)}%</td><td class="num ${x.med>=0?'good':'bad'}">${sg(x.med)}${f(x.med)}%</td><td class="num ${x.exc==null?'':x.exc>=0?'good':'bad'}">${x.exc==null?'–':sg(x.exc)+f(x.exc)+'%'}</td>`:'<td colspan="4" class="note">ancora nessun caso</td>';
   const rows=H.map(h=>`<tr><td>${esc(h)} sedute</td>${cell((g.summary||{})[h])}</tr>`).join('');
   const cls=Object.keys(g.byClass||{}).map(c=>{const o=g.byClass[c];const x=o&&(o['20']&&o['20'].n>=5?o['20']:o['5']);const hh=o&&(o['20']&&o['20'].n>=5?20:5);return x&&x.n>=5?`<tr><td>${esc(c)}</td><td class="num">${esc(hh)}</td><td class="num">${x.n}</td><td class="num">${x.pos}%</td><td class="num ${x.exc==null?'':x.exc>=0?'good':'bad'}">${x.exc==null?'–':sg(x.exc)+f(x.exc)+'%'}</td></tr>`:''}).join('');
-  const early=nEv<30;
+  const early=nEv<30,evDays=new Set(g.log.filter(e=>e&&e.res&&Object.keys(e.res).length).map(e=>e.d)).size;
   const recent=g.log.slice(-6).reverse().map(e=>{const r=e.res||{},k=r['20']?'20':r['5']?'5':null;return`<tr><td class="tk" style="font-size:13px;word-break:break-all">${esc(e.t)}</td><td class="num">${esc(String(e.d).slice(5).split('-').reverse().join('/'))}</td><td class="num">${esc(e.sc)}</td><td class="num ${k?(r[k][0]>=0?'good':'bad'):''}" style="white-space:nowrap">${k?sg(r[k][0])+f(r[k][0])+'% <span class="note">('+k+'s)</span>':'<span class="note">in corso</span>'}</td></tr>`}).join('');
   el.innerHTML=`<details class="card"><summary style="cursor:pointer;font-weight:700">Prova dal vivo dei segnali <span class="note">(da ${esc(g.since?String(g.since).split('-').reverse().join('/'):'oggi')} · ${esc(g.total)} segnali ENTRA registrati)</span></summary>
   <p class="note" style="margin:8px 0">Ogni volta che l'app dice ENTRA, il segnale viene messo a registro con prezzo e punteggio. Dopo 5, 20 e 60 sedute si controlla com'è andata davvero, a confronto con l'S&amp;P 500. È una prova su carta, senza soldi veri e senza dati passati.</p>
-  ${early?`<p class="note" style="margin:6px 0;color:var(--wn)">Troppo presto per giudicare: servono almeno 30 segnali già valutati (ora ${nEv}). Fino ad allora i numeri sono solo indicativi.</p>`:''}
+  ${!early&&nEv>0&&evDays<5?`<p class="note" style="margin:6px 0;color:var(--wn)">I casi valutati vengono da soli ${evDays} ${evDays===1?'giorno':'giorni'} di segnali: il mercato di quei giorni pesa su tutti. Per fidarti servono più giorni diversi.</p>`:''}${early?`<p class="note" style="margin:6px 0;color:var(--wn)">Troppo presto per giudicare: servono almeno 30 segnali già valutati (ora ${nEv}). Fino ad allora i numeri sono solo indicativi.</p>`:''}
   <div style="overflow:auto"><table class="bt"><tr><th>Dopo</th><th>Casi</th><th>In guadagno</th><th>Mediana</th><th>Vs S&amp;P</th></tr>${rows}</table></div>
   ${cls?`<p style="margin:10px 0 4px;font-weight:600;font-size:14px">Per classe di attivo</p><div style="overflow:auto"><table class="bt"><tr><th>Classe</th><th>Sedute</th><th>Casi</th><th>In guadagno</th><th>Vs S&amp;P</th></tr>${cls}</table></div>`:''}
   ${recent?`<p style="margin:10px 0 4px;font-weight:600;font-size:14px">Ultimi segnali registrati</p><div style="overflow:auto"><table class="bt"><tr><th>Titolo</th><th>Data</th><th>Punt.</th><th>Esito</th></tr>${recent}</table></div>`:''}
@@ -778,7 +780,7 @@ function eurLine(x){const f=state.data&&state.data.fx;if(!f||!x||!x.m)return'';c
   if(!(r>0.5&&r<2)||!(px>0)||!/^[A-Z]{1,5}$/.test(x.t||'')||!/^\d{4}-\d{2}-\d{2}$/.test(f.d||''))return'';
   return`In euro circa <b class="num">${nfmt(px/r,2)} €</b> <span class="note">(cambio ${nfmt(r,4)}, chiusura del ${esc(f.d.slice(8,10)+'/'+f.d.slice(5,7))})</span>`}
 /* MERCATO APERTO/CHIUSO: orari ordinari per borsa, festivi non considerati */
-var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.(PA|AS)$/,'Europe/Paris',540,1050,'Parigi'],[/\.L$/,'Europe/London',480,990,'Londra']];
+var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.(PA|AS)$/,'Europe/Paris',540,1050,'Parigi'],[/\.L$/,'Europe/London',480,990,'Londra'],[/\.BR$/,'Europe/Brussels',540,1050,'Bruxelles'],[/\.ST$/,'Europe/Stockholm',540,1050,'Stoccolma'],[/\.HE$/,'Europe/Helsinki',600,1110,'Helsinki'],[/\.SW$/,'Europe/Zurich',540,1050,'Zurigo'],[/\.MC$/,'Europe/Madrid',540,1050,'Madrid'],[/\.CO$/,'Europe/Copenhagen',540,1020,'Copenaghen']];
 function mktRule(t){t=String(t||'');for(const r of MKT_RULES)if(r[0].test(t))return r;return null}
 function mktParts(tz,d){try{const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d),g={};f.forEach(o=>g[o.type]=o.value);return{w:g.weekday,m:(+g.hour%24)*60+ +g.minute}}catch(e){return null}}
 function mktIsOpen(r,d){const q=mktParts(r[1],d);return !!q&&!/^(Sat|Sun)$/.test(q.w)&&q.m>=r[2]&&q.m<r[3]}
@@ -990,7 +992,8 @@ function explainBlock(x){const m=x&&x.m,s=x&&x.sc;if(!m||!s)return'';const n=v=>
   <p class="note" style="margin:8px 0 0">Sono frasi generate dai numeri del titolo, non previsioni e non un consiglio personalizzato.</p></details>`}
 function verdictBlock(x,stop,risk,t2,t3){const m=x.m,s=x.sc,p=m.price,bear=state.market&&state.market.regime==='ribassista',er=x.x&&x.x.er?daysTo(x.x.er):null,etf=x.s==='ETF';
   const H=s.signal==='ENTRA'?['Setup d\'ingresso valido','var(--up)','Il titolo passa i filtri di trend, forza e volumi.']:s.signal==='WATCH'?['Da seguire, non ancora pronto','var(--wn)','Manca ancora qualcosa: di solito conviene aspettare che il quadro si completi.']:['Meglio aspettare','var(--dn)','Il trend non è dalla tua parte: la regola è non comprare in discesa sperando nel rimbalzo.'];
-  const W=[];if(bear&&!etf)W.push('Il mercato è ribassista: la regola dell\'app è stare fermi o ridurre molto.');
+  const tempered=bear&&!etf&&s.signal==='ENTRA';if(tempered){H[0]='Setup valido, ma il mercato è ribassista';H[1]='var(--wn)';H[2]='Il titolo passa i filtri, ma la regola dell\'app è stare fermi o ridurre molto finché il mercato non migliora.'}
+  const W=[];if(bear&&!etf&&!tempered)W.push('Il mercato è ribassista: la regola dell\'app è stare fermi o ridurre molto.');
   if(er!=null&&er>=0&&er<=14)W.push(`Conti in arrivo tra ${esc(er)} ${er===1?'giorno':'giorni'}: possibile gap in entrambe le direzioni.`);
   if(s.dist>12)W.push('Il prezzo è già lontano dalla media a 50 giorni: entrare ora rischia di comprare in alto.');
   const pc=v=>sgn((v/p-1)*100),tile=(l,v,sub,c)=>`<div style="flex:1;min-width:0"><div class="note">${l}</div><div class="num" style="font-weight:700;font-size:17px;${c?'color:'+c:''}">${v}</div><div class="num note" style="font-size:12px">${sub}</div></div>`;

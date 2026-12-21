@@ -630,3 +630,12 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 
 - **Swipe laterale:** scorri a sinistra per la sezione successiva, a destra per la precedente (Radar, Candele, Piano, Calcola, Diario), con una breve animazione. Non parte dal carosello "In evidenza", dai chip, dalle tabelle, dal grafico, dai campi di testo, dai bordi dello schermo (gesto "indietro" di Android) né con una scheda aperta. Serve uno spostamento di almeno 70 pixel, più orizzontale che verticale. La barra in basso funziona come prima. Prova: `prova_swipe.py`.
 - **Lampo "Modalità demo":** ricaricando l'app (anche con il gesto di tirare giù) per un attimo compariva il banner demo e la scritta "Dati demo" perché erano visibili di partenza. Ora il banner è nascosto e la pastiglia dice "Carico i dati…" finché i dati non sono arrivati; la modalità demo si mostra solo se i dati davvero non ci sono.
+
+### 7.1 quinquevicies · Prova dal vivo più affidabile, bacino più largo
+
+- **Prova dal vivo (5ª, 20ª, 60ª seduta):** durante la seduta Yahoo manda anche la barra di oggi, ancora parziale. Prima il risultato a 5 sedute poteva essere calcolato con quella barra e restare fissato per sempre. Ora (`bar_complete`) un risultato si misura solo con barre definitive: la barra di oggi vale dopo la chiusura della borsa più 15 minuti. Stessa regola per registrare un nuovo segnale. Il prezzo d'ingresso dei segnali ancora senza risultato viene riportato alla chiusura di quel giorno. C'è anche un giro in più alle 22:07 UTC (dopo la chiusura USA), così i risultati escono la sera stessa.
+- **Nota onesta nell'app:** se i casi valutati vengono da meno di 5 giorni diversi di segnali, compare un avviso (i casi dello stesso giorno si muovono insieme).
+- **Bacino:** aggiunti FTSE 100 (Londra), FTSE Italia Mid Cap, OMX Stockholm 30, OMX Helsinki 25 e BEL 20, con orari di borsa e etichetta mercato aperto/chiuso (anche Zurigo, Madrid, Copenaghen). Le liste che non si leggono vengono saltate senza fermare l'analisi.
+- **Verdetto:** con mercato ribassista un setup ENTRA ora si intitola "Setup valido, ma il mercato è ribassista" (colore di attenzione), senza ripetere la frase nell'elenco.
+- **Intro:** niente barre di scorrimento e niente scorrimento della pagina mentre gira.
+- Prove: `prova_segnali.py`, `prova_universo.py`.
