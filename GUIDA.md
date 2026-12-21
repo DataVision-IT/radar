@@ -674,3 +674,9 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - Da fare: prezzi recenti anche per i titoli in evidenza (file pubblico solo con titoli del bacino, mai la watchlist privata) e il listino di Milano in euro (Euronext GEM, codice `1ANT` per Anthropic) come riga a parte.
 
 - Titoli aperti di recente: ogni volta che apri una scheda, il ticker finisce in `state.plan.recent` (massimo 20, archivio privato, `noteRecent()`); `paper_tickers()` li include e il controllo rapido ne scarica il prezzo ogni 2 minuti (senza avvisi). La prima volta che apri un titolo non seguito la scheda dice "non è in tempo reale"; riaprendola dopo qualche minuto compare il prezzo recente.
+
+### 7.1 duotricies · Milano in euro (Euronext Global Equity Market)
+
+- Alcune azioni estere, Anthropic compresa, si negoziano anche a Milano in euro sul Global Equity Market (codice `1ANT`, ISIN US03703U1079): niente cambio. `scanner/gem.py` legge la scheda di Borsa Italiana per ISIN (`https://www.borsaitaliana.it/borsa/azioni/scheda/<ISIN>-BGEM.html`): prezzo, variazione, ora dell'ultimo contratto (ora italiana). Il lettore è stato scritto sulle righe vere della pagina (prova su GitHub del 21/12/2026); se qualcosa non torna restituisce `None`, mai un numero inventato.
+- L'app ricorda l'ISIN dei titoli aperti (`state.plan.recentIsin`, insieme a `recent`); `gem_targets()` ne sceglie al massimo 6 e il controllo rapido li legge a ogni giro (pausa di 1 secondo tra una pagina e l'altra), salvando `<TICKER>@GEM` in `quotes/latest` (archivio privato). La scheda mostra "Milano in euro: prezzo (variazione), ultimo contratto alle hh:mm" solo se il dato ha meno di 3 ore. Se il titolo non è quotato a Milano la riga non compare.
+- Se Borsa Italiana cambia la pagina, il lettore scarta il dato e la riga sparisce: la prova diagnostica era `.github/workflows/gem-prova.yml` (rimossa), da ricreare per rileggere le etichette dal log.

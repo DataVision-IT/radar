@@ -21,6 +21,7 @@ import candele as candelemod
 import verifica as verificamod
 import secfund as secmod
 import isinwd
+import gem as gemmod
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
@@ -1006,24 +1007,46 @@ def paper_tickers():
         print(f"[rapido] portafoglio di prova non letto: {e}", file=sys.stderr); return []
 
 
+def gem_targets(plan=None):
+    """(ticker, ISIN) dei titoli aperti di recente per cui l'app ha l'ISIN: massimo 6, per non pesare su Borsa Italiana."""
+    try:
+        plan = plan if plan is not None else (cloud_get("settings", "plan") or {})
+        ids = plan.get("recentIsin") if isinstance(plan.get("recentIsin"), dict) else {}
+        out = []
+        for t in [str(x).upper() for x in (plan.get("recent") or []) if isinstance(x, str)]:
+            i = str(ids.get(t) or "").upper()
+            if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", i) and isinwd.isin_ok(i) and (t, i) not in out: out.append((t, i))
+        return out[:6]
+    except Exception as e:
+        print(f"[rapido] ISIN dei titoli recenti non letti: {e}", file=sys.stderr); return []
+
+
 def quick_main():
     if not cloud_ready() or not rooms():
         print("Controllo rapido: mancano SUPABASE_URL, SUPABASE_KEY o ROOM_CODE, niente da fare."); return
-    per = each_room(lambda: (load_watch_one(), load_journal(), paper_tickers()))
-    tickers = sorted({str(x["t"]).upper() for w, j, pp in per for x in w + j + [{"t": t} for t in pp]})
+    per = each_room(lambda: (load_watch_one(), load_journal(), paper_tickers(), gem_targets()))
+    tickers = sorted({str(x["t"]).upper() for w, j, pp, gg in per for x in w + j + [{"t": t} for t in pp]})
     now = datetime.now(timezone.utc)
     quotes = {}
     if tickers:
         try: quotes = download_quotes(tickers)
         except Exception as e: print(f"[rapido] prezzi non scaricati: {e}", file=sys.stderr)
+    gems = {}
+    for isin in sorted({i for w, j, pp, gg in per for t, i in gg}):
+        q = gemmod.quote(isin)
+        if q: gems[isin] = q
+        time.sleep(1.0)
     msgs_all = []
     orig = os.environ.get("ROOM_CODE", "")
     try:
-        for room, (watch, journal, paper) in zip(rooms(), per):
+        for room, (watch, journal, paper, gem_t) in zip(rooms(), per):
             os.environ["ROOM_CODE"] = room
             mine = sorted({str(x["t"]).upper() for x in watch + journal + [{"t": t} for t in paper]})
             old = (cloud_get("quotes", "latest") or {}).get("q", {})
-            merged = {**{t: v for t, v in old.items() if t in mine}, **{t: v for t, v in quotes.items() if t in mine}}
+            merged = {**{t: v for t, v in old.items() if t in mine or t.endswith("@GEM")}, **{t: v for t, v in quotes.items() if t in mine}}
+            for t, i in gem_t:
+                if i in gems: merged[t + "@GEM"] = gems[i]
+            for t in [k for k in merged if k.endswith("@GEM") and k[:-4] not in {x for x, _ in gem_t}]: del merged[t]
             cloud_put("quotes", "latest", {"updated": now.isoformat(), "q": merged})
             state = cloud_get("alerts", "state") or {}
             msgs_all += quick_alerts(merged, watch, journal, state, now.date().isoformat())

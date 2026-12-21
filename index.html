@@ -637,7 +637,10 @@ async function initDb(){
 }
 function savePlan(){persist();dbSet('settings/plan',state.plan)}
 /* titoli aperti di recente: l'aggiornamento rapido ne scarica il prezzo ogni pochi minuti (archivio privato, massimo 20) */
-function noteRecent(t){t=String(t||'');if(!/^[A-Z0-9][A-Z0-9.\-]{0,11}$/.test(t)||/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(t))return false;const r=Array.isArray(state.plan.recent)?state.plan.recent.filter(x=>typeof x==='string'):[];if(r[0]===t)return false;state.plan.recent=[t].concat(r.filter(x=>x!==t)).slice(0,20);savePlan();return true}
+function noteRecent(t,isin){t=String(t||'');if(!/^[A-Z0-9][A-Z0-9.\-]{0,11}$/.test(t)||/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(t))return false;
+  const r=Array.isArray(state.plan.recent)?state.plan.recent.filter(x=>typeof x==='string'):[],ids=state.plan.recentIsin&&typeof state.plan.recentIsin==='object'?state.plan.recentIsin:{},ok=/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(isin||''));
+  if(r[0]===t&&(!ok||ids[t]===isin))return false;
+  state.plan.recent=[t].concat(r.filter(x=>x!==t)).slice(0,20);const n={};state.plan.recent.forEach(k=>{if(k===t?ok:ids[k])n[k]=k===t?isin:ids[k]});state.plan.recentIsin=n;savePlan();return true}
 
 /* ============ RADAR ============ */
 const okItem=it=>it.m||(it.c&&it.c.length>=210);
@@ -847,7 +850,10 @@ function mktLine(t){const m=mktStatus(t);if(!m)return'';
       :`🟢 <b>Mercato ${esc(m.name)} aperto</b>: il prezzo qui sotto <b>non è in tempo reale</b>. Quello di adesso lo trovi nel grafico dal vivo o nel tuo broker${(state.plan.recent||[]).includes(t)?'. Da ora questo titolo è tra quelli aggiornati di frequente: riapri la scheda tra qualche minuto':''}`}
   return`🌙 <b>Mercato ${esc(m.name)} chiuso</b>${m.next?`, riapre ${esc(m.next)} (ora italiana)`:''}`}
 /* un solo riquadro di stato: mercato, data del prezzo, equivalente in euro */
-function statusBlock(x){const L=[mktLine(x.t),asofLine(x),eurLine(x)].filter(Boolean);
+function gemLine(x){const q=state.quotes&&state.quotes.q&&state.quotes.q[x.t+'@GEM'];if(!q||!(q.p>0)||!q.at)return'';
+  const ms=Date.now()-new Date(q.at).getTime();if(!(ms>=-6e4)||ms>180*6e4)return'';
+  return`🇮🇹 <b>Milano in euro:</b> <span class="num">${nfmt(q.p,2)} €</span> (${sgn(q.chg)}), ultimo contratto alle ${esc(hhmm(q.at))}`}
+function statusBlock(x){const L=[mktLine(x.t),gemLine(x),asofLine(x),eurLine(x)].filter(Boolean);
   return L.length?`<div class="card" style="padding:8px 12px;margin:0 0 8px;font-size:13px;line-height:1.55">${L.map(l=>`<div>${l}</div>`).join('')}</div>`:''}
 /* avvisi sulla qualità del dato: una volta sola, in evidenza */
 function dqBlock(x){const w=Array.isArray(x&&x.dq)?x.dq.filter(q=>typeof q==='string').slice(0,3):[];
@@ -1091,7 +1097,7 @@ function openLive(t){const x=state.items.find(i=>i.t===t);if(!x)return;const sym
   <button class="btn" data-open-full="${esc(x.t)}">Scheda completa dell'app</button>`;
   $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0}
 function openSheet(t){
-  const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;noteRecent(t);
+  const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;noteRecent(t,x.isin);
   const lq=liveQuote(t),hp=lq?lq.p:m.price,hc=lq?lq.chg:m.chg1d;
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
   const bar=(l,v,mx)=>v==null?'':`<div style="margin:8px 0"><div class="row between note"><span>${l}</span><span class="num">${f2(v)} / ${mx}</span></div><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div></div>`;
