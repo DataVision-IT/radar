@@ -1,7 +1,8 @@
 name: TradingRadar controllo rapido
 
-# Ogni 15 minuti nelle ore di mercato (UTC) nei giorni feriali: prezzi di watchlist e posizioni aperte,
-# avvisi su Telegram quando si tocca uno stop o un target. GitHub può ritardare l'avvio di qualche minuto.
+# Nelle ore di mercato (UTC) nei giorni feriali: prezzi di watchlist, portafoglio di prova e posizioni aperte,
+# avvisi su Telegram quando si tocca uno stop o un target. GitHub avvia questo lavoro solo circa ogni ora (non ogni 15 minuti):
+# per questo ogni avvio resta in vita quasi un'ora e ripete il controllo ogni 2 minuti. L'avvio successivo aspetta in coda.
 on:
   schedule:
     - cron: "*/15 7-21 * * 1-5"
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   quick:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 58
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -35,4 +36,4 @@ jobs:
           ROOM_CODE: ${{ secrets.ROOM_CODE }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT: ${{ secrets.TG_CHAT }}
-        run: python scanner/scan.py --quick
+        run: python scanner/scan.py --quick-loop

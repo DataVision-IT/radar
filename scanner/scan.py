@@ -1029,6 +1029,21 @@ def quick_main():
     if msgs_all: telegram("TradingRadar\n\n" + "\n\n".join(msgs_all))
     print(f"OK rapido: {len(quotes)}/{len(tickers)} prezzi, {len(msgs_all)} avvisi, {len(rooms())} stanze")
 
+def quick_loop(max_min=55, every=120, now_fn=None, sleep_fn=None, clock=None):
+    """Controllo rapido ripetuto: GitHub avvia i lavori 'ogni 15 minuti' solo circa ogni ora, quindi un solo lavoro
+    gira per quasi un'ora e ripete il controllo ogni 2 minuti. Si ferma dopo la chiusura USA, nel fine settimana o allo scadere del tempo."""
+    now_fn = now_fn or (lambda: datetime.now(timezone.utc)); sleep_fn = sleep_fn or time.sleep; clock = clock or time.time
+    end = clock() + max_min * 60; n = 0
+    while True:
+        n += 1
+        try: quick_main()
+        except Exception as e: print(f"[rapido] giro {n} non riuscito: {e}", file=sys.stderr)
+        t = now_fn()
+        if t.weekday() >= 5 or t.hour * 60 + t.minute >= 21 * 60 + 5: break
+        if clock() + every > end: break
+        sleep_fn(every)
+    print(f"Ciclo rapido finito dopo {n} giri")
+
 def btp_isins():
     """ISIN dei BTP: quello di esempio più quelli scritti nel Diario (campo ISIN o nome) di ogni stanza."""
     out = list(BTP_DEFAULT)
@@ -1261,4 +1276,4 @@ def mattina_main():
     print(f"OK riepilogo del mattino: {sent_n} messaggi")
 
 if __name__ == "__main__":
-    mattina_main() if "--mattina" in sys.argv else quick_main() if "--quick" in sys.argv else main()
+    mattina_main() if "--mattina" in sys.argv else quick_loop() if "--quick-loop" in sys.argv else quick_main() if "--quick" in sys.argv else main()

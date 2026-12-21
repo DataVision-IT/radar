@@ -666,3 +666,9 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 
 - Il prezzo in cima alla scheda era la chiusura dell'ultima seduta anche a borsa aperta, con la scritta "qualche minuto di ritardo": sbagliato. Ora `liveQuote(t)` usa il prezzo dell'aggiornamento rapido (quotes/latest) solo a mercato aperto, se ha meno di 150 minuti e c'è la chiusura precedente; la riga di stato dice l'ora e quanti minuti fa. Senza prezzo recente dice "non è in tempo reale". Equivalente in euro calcolato sullo stesso prezzo.
 - Limite: il cron di GitHub Actions non rispetta i 15 minuti (nella pratica gira circa ogni ora) e i prezzi recenti esistono solo per watchlist, portafoglio di prova e diario. Per il prezzo vero in tempo reale serve una fonte letta dal telefono (vedi sotto, da fare).
+
+### 7.1 untricies · Controllo rapido in ciclo (prezzi ogni 2 minuti)
+
+- Il cron "ogni 15 minuti" di GitHub Actions nella pratica parte circa ogni ora. Ora `quick.yml` lancia `scan.py --quick-loop` (`quick_loop()`): un solo lavoro resta in vita fino a 55 minuti e ripete `quick_main()` ogni 2 minuti; si ferma dopo le 21:05 UTC, nel fine settimana o a tempo scaduto. Un giro fallito non ferma il ciclo. L'avvio successivo aspetta in coda (`concurrency: quick`, senza cancellare quello in corso). Per un repository pubblico i minuti di Actions sono gratuiti.
+- I prezzi recenti riguardano watchlist, portafoglio di prova e diario (archivio privato). Yahoo può avere ritardo proprio (Milano circa 15 minuti). Per partire subito senza aspettare il cron: Actions, "TradingRadar controllo rapido", Run workflow.
+- Da fare: prezzi recenti anche per i titoli in evidenza (file pubblico solo con titoli del bacino, mai la watchlist privata) e il listino di Milano in euro (Euronext GEM, codice `1ANT` per Anthropic) come riga a parte.
