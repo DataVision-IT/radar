@@ -655,3 +655,7 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - Tab Piano, in cima: scheda a scomparsa "Il tuo profilo (facoltativo)": orizzonte, obiettivo netto, broker (testo libero), commissione fissa e percentuale, cambio in dollari, tasse. Salvato in `state.plan.prof` (stesso archivio privato del piano, `savePlan()`), pulito da `profClean()` (limiti, niente `<` e `>`).
 - `applyProfile()` precompila Calcola (capitale del Piano) e il costo dei due ordini; un campo vuoto torna al valore di esempio. Se c'è un obiettivo, il costo dei due ordini mostra il rialzo lordo necessario e il netto annuo equivalente.
 - Login con Google o email e regole per utente restano da fare: richiedono Supabase Auth e toccano archivio e Telegram.
+
+### 7.1 novemvicies · Chiudere la scheda con uno swipe
+
+- Con la scheda del titolo aperta, una tirata verso il basso (almeno 110 px, più verticale che diagonale, sotto gli 0,8 secondi) la chiude, ma solo se la scheda è in cima. Non parte da pulsanti, campi, grafico, carosello, tabelle o aree che scorrono di lato. Test in `tests/prova_swipe.py`.

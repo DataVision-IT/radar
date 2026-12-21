@@ -1772,6 +1772,14 @@ var TAB_ORDER=['radar','candles','plan','calc','diary'];
     if(Date.now()-st>700||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
     var on=document.querySelector('.tab.on'),cur=TAB_ORDER.indexOf(on?on.id.slice(2):'radar'),nx=cur+(dx<0?1:-1);
     if(cur<0||nx<0||nx>=TAB_ORDER.length)return;goTab(TAB_ORDER[nx],dx<0?1:-1)},{passive:true})})();
+/* scheda del titolo: tirare verso il basso la chiude (solo se la scheda è in cima e il gesto è netto) */
+(function(){var sx=0,sy=0,st=0,ok=false,skip='input,textarea,select,button,[contenteditable],.chips,.ichsvg,#ichHost,table,[data-noswipe],iframe,svg,.hl';
+  document.addEventListener('touchstart',function(e){ok=false;var sh=document.getElementById('sheet');if(!sh||!sh.classList.contains('on')||e.touches.length!==1)return;
+    var t=e.touches[0],el=e.target;if(el.closest&&el.closest(skip))return;var body=document.getElementById('sheetBody');if(body&&body.scrollTop>1)return;
+    for(var n=el;n&&n!==sh;n=n.parentElement){if(n.scrollWidth>n.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(n).overflowX))return}
+    sx=t.clientX;sy=t.clientY;st=Date.now();ok=true},{passive:true});
+  document.addEventListener('touchend',function(e){if(!ok)return;ok=false;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,body=document.getElementById('sheetBody');
+    if(Date.now()-st>800||dy<110||dy<1.8*Math.abs(dx)||(body&&body.scrollTop>1))return;closeSheet()},{passive:true})})();
 function goTab(t,dir){document.querySelectorAll('.tab').forEach(e=>{e.classList.remove('sw-n','sw-p');e.classList.toggle('on',e.id==='t-'+t);if(dir&&e.id==='t-'+t)e.classList.add(dir>0?'sw-n':'sw-p')});document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));window.scrollTo(0,0);if(t==='candles')cdOpen()}
 async function tryPin(){const pin=$('pinIn').value.trim(),m=$('pinMsg');if(!pin)return;$('pinGo').disabled=true;
   try{const r=await Lock.check(pin);if(r.ok)Lock.hide();else{m.className='note bad';m.textContent=r.wait?'PIN errato. Riprova tra '+r.wait+' secondi.':'PIN errato.';$('pinIn').value=''}}finally{$('pinGo').disabled=false}}
