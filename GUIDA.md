@@ -598,3 +598,6 @@ Nella scheda di ogni titolo, sotto il prezzo, compare la data della chiusura usa
 
 ### 7.1 undevicies - Equivalente in euro
 Per i titoli USA (ticker senza punto) la scheda mostra sotto il prezzo l'equivalente in euro con il cambio euro/dollaro dell'ultima chiusura (campo fx in market.json, letto da Yahoo; se manca resta l'ultimo noto con la sua data). E solo informativo: il prezzo vero e quello del broker, che include il suo spread di cambio.
+
+### 7.1 vicies - Mercato aperto o chiuso
+Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa e quando riapre (ora italiana). Orari ordinari: USA 9:30-16:00 (New York), Milano/Francoforte/Parigi/Amsterdam 9:00-17:30, Londra 8:00-16:30. I festivi non sono considerati. Cripto, indici e simboli particolari non hanno etichetta.

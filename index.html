@@ -734,6 +734,18 @@ function asofLine(x){const a=x&&x.asof;if(!/^\d{4}-\d{2}-\d{2}$/.test(a||''))ret
 function eurLine(x){const f=state.data&&state.data.fx;if(!f||!x||!x.m)return'';const r=Number(f.usd),px=Number(x.m.price);
   if(!(r>0.5&&r<2)||!(px>0)||!/^[A-Z]{1,5}$/.test(x.t||'')||!/^\d{4}-\d{2}-\d{2}$/.test(f.d||''))return'';
   return`<div class="note" style="margin:0 0 6px">In euro circa <b class="num">${nfmt(px/r,2)} €</b> (cambio ${nfmt(r,4)} dollari per euro, chiusura del ${esc(f.d.slice(8,10)+'/'+f.d.slice(5,7))}). Su un broker in euro il prezzo reale include anche il suo spread.</div>`}
+/* MERCATO APERTO/CHIUSO: orari ordinari per borsa, festivi non considerati */
+var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.(PA|AS)$/,'Europe/Paris',540,1050,'Parigi'],[/\.L$/,'Europe/London',480,990,'Londra']];
+function mktRule(t){t=String(t||'');for(const r of MKT_RULES)if(r[0].test(t))return r;return null}
+function mktParts(tz,d){try{const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d),g={};f.forEach(o=>g[o.type]=o.value);return{w:g.weekday,m:(+g.hour%24)*60+ +g.minute}}catch(e){return null}}
+function mktIsOpen(r,d){const q=mktParts(r[1],d);return !!q&&!/^(Sat|Sun)$/.test(q.w)&&q.m>=r[2]&&q.m<r[3]}
+function mktNextOpen(r,now){const base=Math.ceil(now.getTime()/900000)*900000;for(let k=0;k<=7*24*4;k++){const d=new Date(base+k*900000);if(mktIsOpen(r,d)&&!mktIsOpen(r,new Date(d.getTime()-15*60000)))return d}return null}
+function mktStatus(t,now){now=now||new Date();const r=mktRule(t);if(!r)return null;const open=mktIsOpen(r,now);if(open)return{open:true,name:r[4]};
+  const n=mktNextOpen(r,now);let txt='';if(n){const f=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false}).format(n);txt=f}
+  return{open:false,name:r[4],next:txt}}
+function mktLine(t){const m=mktStatus(t);if(!m)return'';
+  return m.open?`<div class="note" style="margin:0 0 6px">🟢 Mercato ${esc(m.name)} aperto ora: il prezzo si muove (può avere qualche minuto di ritardo).</div>`
+   :`<div class="note" style="margin:0 0 6px">🌙 <b>Mercato ${esc(m.name)} chiuso.</b> Il prezzo è quello dell'ultima chiusura e non cambia fino alla riapertura${m.next?` (${esc(m.next)}, ora italiana)`:''}. Festivi non considerati.</div>`}
 function dataBlock(x){const d=x.asof&&/^\d{4}-\d{2}-\d{2}$/.test(x.asof)?x.asof.slice(8,10)+'/'+x.asof.slice(5,7)+'/'+x.asof.slice(0,4):'';
   const w=Array.isArray(x.dq)?x.dq.filter(q=>typeof q==='string').slice(0,3):[];
   return`<h3>Qualità del dato</h3>${w.map(q=>`<div class="card warn" style="font-size:14px;margin-bottom:8px"><b>Attenzione:</b> ${esc(q)}.</div>`).join('')}${vfBlock(x)}<div class="card"><p class="note" style="margin:0">Fonte dei prezzi: Yahoo Finance, gratuita e <b>non ufficiale</b>${x.fund&&x.fund.src==='sec'?'. Bilanci (crescita, margini, cassa): documenti depositati alla <b>SEC</b>, fonte ufficiale':''}${d?`; ultima chiusura nel dato: <b>${esc(d)}</b>`:''}. I prezzi possono avere qualche minuto di ritardo ed errori. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
@@ -956,7 +968,7 @@ function openSheet(t){
   const inW=state.watch.some(w=>w.t===x.t);
   $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span><span class="badge b-${s.signal}">${s.signal}</span></div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-o="${f2(m.price)}">${f2(m.price)}</span> <span class="num ${m.chg1d>=0?'good':'bad'}" id="shChg" data-o="${sgn(m.chg1d)}" data-c="num ${m.chg1d>=0?'good':'bad'}">${sgn(m.chg1d)}</span></div>${ring(s.total)}</div>
-  ${asofLine(x)}${eurLine(x)}
+  ${mktLine(x.t)}${asofLine(x)}${eurLine(x)}
   ${x.c?'<div id="ichHost"></div>':liteChart(x.spark)}
   ${verdictBlock(x,stop,risk,t2,t3)}
   <div class="grid2" style="margin:12px 0"><button class="btn" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn ghost" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>
