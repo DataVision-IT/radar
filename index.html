@@ -636,6 +636,8 @@ async function initDb(){
   try{state.db.doc('settings/plan').onSnapshot(s=>{if(s.exists){state.plan=Object.assign(state.plan,s.data());persist();syncPlanInputs();renderPlan()}})}catch(e){}
 }
 function savePlan(){persist();dbSet('settings/plan',state.plan)}
+/* titoli aperti di recente: l'aggiornamento rapido ne scarica il prezzo ogni pochi minuti (archivio privato, massimo 20) */
+function noteRecent(t){t=String(t||'');if(!/^[A-Z0-9][A-Z0-9.\-]{0,11}$/.test(t)||/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(t))return false;const r=Array.isArray(state.plan.recent)?state.plan.recent.filter(x=>typeof x==='string'):[];if(r[0]===t)return false;state.plan.recent=[t].concat(r.filter(x=>x!==t)).slice(0,20);savePlan();return true}
 
 /* ============ RADAR ============ */
 const okItem=it=>it.m||(it.c&&it.c.length>=210);
@@ -842,7 +844,7 @@ function hhmm(iso){try{return new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/
 function mktLine(t){const m=mktStatus(t);if(!m)return'';
   if(m.open){const lq=liveQuote(t);
     return lq?`🟢 <b>Mercato ${esc(m.name)} aperto</b>: prezzo delle ${esc(hhmm(lq.at))} (${lq.age} min fa), l'aggiornamento non è continuo`
-      :`🟢 <b>Mercato ${esc(m.name)} aperto</b>: il prezzo qui sotto <b>non è in tempo reale</b>. Quello di adesso lo trovi nel grafico dal vivo o nel tuo broker`}
+      :`🟢 <b>Mercato ${esc(m.name)} aperto</b>: il prezzo qui sotto <b>non è in tempo reale</b>. Quello di adesso lo trovi nel grafico dal vivo o nel tuo broker${(state.plan.recent||[]).includes(t)?'. Da ora questo titolo è tra quelli aggiornati di frequente: riapri la scheda tra qualche minuto':''}`}
   return`🌙 <b>Mercato ${esc(m.name)} chiuso</b>${m.next?`, riapre ${esc(m.next)} (ora italiana)`:''}`}
 /* un solo riquadro di stato: mercato, data del prezzo, equivalente in euro */
 function statusBlock(x){const L=[mktLine(x.t),asofLine(x),eurLine(x)].filter(Boolean);
@@ -1089,7 +1091,7 @@ function openLive(t){const x=state.items.find(i=>i.t===t);if(!x)return;const sym
   <button class="btn" data-open-full="${esc(x.t)}">Scheda completa dell'app</button>`;
   $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0}
 function openSheet(t){
-  const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;
+  const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;noteRecent(t);
   const lq=liveQuote(t),hp=lq?lq.p:m.price,hc=lq?lq.chg:m.chg1d;
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
   const bar=(l,v,mx)=>v==null?'':`<div style="margin:8px 0"><div class="row between note"><span>${l}</span><span class="num">${f2(v)} / ${mx}</span></div><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div></div>`;

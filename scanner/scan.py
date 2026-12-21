@@ -990,14 +990,18 @@ def exit_alerts(exits, journal, state, today):
 TK_PAPER = re.compile(r"^[A-Z0-9.\-]{1,14}$")
 
 def paper_tickers():
-    """Ticker del portafoglio di prova (stanza corrente): solo per mostrare il grafico del giorno, non generano avvisi."""
+    """Ticker del portafoglio di prova e dei titoli aperti di recente (stanza corrente): servono solo per prezzo e grafico del giorno, non generano avvisi."""
     try:
         plan = cloud_get("settings", "plan") or {}
         out = []
         for p in (plan.get("paper") or [])[:60]:
             t = str((p or {}).get("t") or "").upper() if isinstance(p, dict) else ""
             if TK_PAPER.match(t) and not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", t) and t not in out: out.append(t)
-        return out[:40]
+        out = out[:40]
+        for r in (plan.get("recent") or [])[:20]:
+            t = str(r or "").upper() if isinstance(r, str) else ""
+            if TK_PAPER.match(t) and not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", t) and t not in out: out.append(t)
+        return out[:60]
     except Exception as e:
         print(f"[rapido] portafoglio di prova non letto: {e}", file=sys.stderr); return []
 
