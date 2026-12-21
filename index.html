@@ -89,6 +89,8 @@ textarea{resize:vertical;min-height:58px}
 .alloc{display:flex;height:14px;border-radius:99px;overflow:hidden;margin:10px 0}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .sheet.on{display:flex}
+.sheet,.sheet>div{overscroll-behavior:contain}
+body:has(.sheet.on){overflow:hidden}
 .sheet>div{background:var(--bg);border:1px solid var(--bd);border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:92vh;overflow:auto;padding:16px 14px calc(22px + env(safe-area-inset-bottom))}
 .x{background:var(--s2);border:0;color:var(--tx);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer}
 .chk{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bd);font-size:14px}.chk:first-child{border-top:0}.chk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--ac)}
@@ -105,22 +107,22 @@ body.locked>*:not(#lock){visibility:hidden}
 
 
 /* intro di avvio */
-#intro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#1d1d22 0%,#0b0b0d 64%);animation:iOut .85s ease 3.7s forwards}
+#intro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#1d1d22 0%,#0b0b0d 64%);animation:iOut .38s ease 1.67s forwards}
 #intro .ivg{width:min(66vw,270px);height:auto;overflow:visible}
-#intro .rn{fill:none;stroke:#3a3a44;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;animation:iDraw 1s ease both}
-#intro .r1{animation-delay:.05s}#intro .r2{animation-delay:.2s}#intro .r3{animation-delay:.35s}
-#intro .cx{stroke:#2c2c34;stroke-width:1.5;fill:none;animation:iFade .6s ease .3s both}
-#intro .sw{transform-origin:256px 256px;animation:iSweep 1.9s cubic-bezier(.45,.1,.25,1) .35s both}
+#intro .rn{fill:none;stroke:#3a3a44;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;animation:iDraw .45s ease both}
+#intro .r1{animation-delay:.02s}#intro .r2{animation-delay:.09s}#intro .r3{animation-delay:.16s}
+#intro .cx{stroke:#2c2c34;stroke-width:1.5;fill:none;animation:iFade .27s ease .14s both}
+#intro .sw{transform-origin:256px 256px;animation:iSweep .85s cubic-bezier(.45,.1,.25,1) .16s both}
 #intro .ld{stroke:#f2c14e;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 5px #f2c14e)}
-#intro .bl{fill:#f2c14e;transform-box:fill-box;transform-origin:center;opacity:0;animation:iBlip 1.1s ease both}
-#intro .b1{animation-delay:.85s}#intro .b2{animation-delay:1.55s}
-#intro .cd{transform-box:fill-box;transform-origin:50% 100%;animation:iGrow .75s cubic-bezier(.2,.9,.3,1.15) both}
-#intro .c1{animation-delay:.95s}#intro .c2{animation-delay:1.15s}#intro .c3{animation-delay:1.35s}
+#intro .bl{fill:#f2c14e;transform-box:fill-box;transform-origin:center;opacity:0;animation:iBlip .5s ease both}
+#intro .b1{animation-delay:.38s}#intro .b2{animation-delay:.7s}
+#intro .cd{transform-box:fill-box;transform-origin:50% 100%;animation:iGrow .34s cubic-bezier(.2,.9,.3,1.15) both}
+#intro .c1{animation-delay:.43s}#intro .c2{animation-delay:.52s}#intro .c3{animation-delay:.61s}
 #intro .wk{stroke:#6b6b78;stroke-width:9;stroke-linecap:round;fill:none}
-#intro .c3{filter:drop-shadow(0 0 0 rgba(242,193,78,0));animation:iGrow .75s cubic-bezier(.2,.9,.3,1.15) 1.35s both,iGlow 1.2s ease 2.1s both}
-#intro .iw{margin-top:26px;font:700 34px Georgia,"Times New Roman",serif;color:#f4f1ea;letter-spacing:.02em;animation:iRise 1s cubic-bezier(.2,.8,.2,1) 1.8s both}
-#intro .il{height:2px;width:0;background:#f2c14e;margin:12px 0 10px;animation:iLine .8s ease 2.1s forwards}
-#intro .is{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.28em;text-transform:uppercase;color:#9b9ba8;animation:iFade .8s ease 2.3s both}
+#intro .c3{filter:drop-shadow(0 0 0 rgba(242,193,78,0));animation:iGrow .34s cubic-bezier(.2,.9,.3,1.15) .61s both,iGlow .54s ease .95s both}
+#intro .iw{margin-top:26px;font:700 34px Georgia,"Times New Roman",serif;color:#f4f1ea;letter-spacing:.02em;animation:iRise .45s cubic-bezier(.2,.8,.2,1) .81s both}
+#intro .il{height:2px;width:0;background:#f2c14e;margin:12px 0 10px;animation:iLine .36s ease .95s forwards}
+#intro .is{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.28em;text-transform:uppercase;color:#9b9ba8;animation:iFade .36s ease 1.03s both}
 @keyframes iDraw{to{stroke-dashoffset:0}}
 @keyframes iFade{from{opacity:0}to{opacity:1}}
 @keyframes iSweep{0%{transform:rotate(-30deg);opacity:0}12%{opacity:1}82%{opacity:1}100%{transform:rotate(390deg);opacity:0}}
@@ -146,7 +148,7 @@ body.locked>*:not(#lock){visibility:hidden}
 </svg>
 <div class="iw">TradingRadar</div><div class="il"></div><div class="is">Dove guardare, quando agire</div>
 </div>
-<script>(function(){var e=document.getElementById('intro');if(!e)return;var k=function(){if(e.parentNode)e.parentNode.removeChild(e)};try{if(/nointro/.test(location.search)||sessionStorage.getItem('ar_intro')||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){k();return}sessionStorage.setItem('ar_intro','1')}catch(x){}e.addEventListener('click',function(){e.style.transition='opacity .25s';e.style.opacity='0';setTimeout(k,260)});setTimeout(k,4700)})();</script>
+<script>(function(){var e=document.getElementById('intro');if(!e)return;var k=function(){if(e.parentNode)e.parentNode.removeChild(e)};try{if(/nointro/.test(location.search)||sessionStorage.getItem('ar_intro')||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){k();return}sessionStorage.setItem('ar_intro','1')}catch(x){}e.addEventListener('click',function(){e.style.transition='opacity .25s';e.style.opacity='0';setTimeout(k,260)});setTimeout(k,2100)})();</script>
 <div id="lock" hidden role="dialog" aria-modal="true" aria-label="App bloccata"><div class="box"><h2 style="margin-bottom:6px">TradingRadar bloccata</h2><p class="note" style="margin-bottom:14px">Inserisci il PIN per continuare.</p>
 <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN"><button class="btn" id="pinGo" style="width:100%;margin-top:12px">Sblocca</button>
 <p id="pinMsg" class="note" style="margin-top:10px;min-height:20px" role="status"></p><button class="btn ghost sm" id="pinForgot" style="margin-top:6px">PIN dimenticato</button></div></div>
@@ -641,7 +643,7 @@ function renderLive(){const g=state.sig,el=$('liveCard');if(!el)return;if(!g||!g
   const cls=Object.keys(g.byClass||{}).map(c=>{const o=g.byClass[c];const x=o&&(o['20']&&o['20'].n>=5?o['20']:o['5']);const hh=o&&(o['20']&&o['20'].n>=5?20:5);return x&&x.n>=5?`<tr><td>${esc(c)}</td><td class="num">${esc(hh)}</td><td class="num">${x.n}</td><td class="num">${x.pos}%</td><td class="num ${x.exc==null?'':x.exc>=0?'good':'bad'}">${x.exc==null?'–':sg(x.exc)+f(x.exc)+'%'}</td></tr>`:''}).join('');
   const early=nEv<30;
   const recent=g.log.slice(-6).reverse().map(e=>{const r=e.res||{},k=r['20']?'20':r['5']?'5':null;return`<tr><td class="tk" style="font-size:13px;word-break:break-all">${esc(e.t)}</td><td class="num">${esc(String(e.d).slice(5).split('-').reverse().join('/'))}</td><td class="num">${esc(e.sc)}</td><td class="num ${k?(r[k][0]>=0?'good':'bad'):''}" style="white-space:nowrap">${k?sg(r[k][0])+f(r[k][0])+'% <span class="note">('+k+'s)</span>':'<span class="note">in corso</span>'}</td></tr>`}).join('');
-  el.innerHTML=`<details class="card" open><summary style="cursor:pointer;font-weight:700">Prova dal vivo dei segnali <span class="note">(da ${esc(g.since?String(g.since).split('-').reverse().join('/'):'oggi')} · ${esc(g.total)} segnali ENTRA registrati)</span></summary>
+  el.innerHTML=`<details class="card"><summary style="cursor:pointer;font-weight:700">Prova dal vivo dei segnali <span class="note">(da ${esc(g.since?String(g.since).split('-').reverse().join('/'):'oggi')} · ${esc(g.total)} segnali ENTRA registrati)</span></summary>
   <p class="note" style="margin:8px 0">Ogni volta che l'app dice ENTRA, il segnale viene messo a registro con prezzo e punteggio. Dopo 5, 20 e 60 sedute si controlla com'è andata davvero, a confronto con l'S&amp;P 500. È una prova su carta, senza soldi veri e senza dati passati.</p>
   ${early?`<p class="note" style="margin:6px 0;color:var(--wn)">Troppo presto per giudicare: servono almeno 30 segnali già valutati (ora ${nEv}). Fino ad allora i numeri sono solo indicativi.</p>`:''}
   <div style="overflow:auto"><table class="bt"><tr><th>Dopo</th><th>Casi</th><th>In guadagno</th><th>Mediana</th><th>Vs S&amp;P</th></tr>${rows}</table></div>
@@ -700,7 +702,8 @@ function renderRadar(){
   else if(String(state.sector).startsWith('cls:'))L=L.filter(x=>acOf(x)===state.sector.slice(4));
   else if(state.sector!=='Tutti')L=L.filter(x=>x.s===state.sector);
   if(fltCount()){const f=state.flt;L=L.filter(x=>fltOk(x,f))}
-  const key={score:x=>x.sc.total,rs:x=>x.rs||0,ins:x=>(x.x.ins&&x.x.ins.v)||0}[state.sort];L.sort((a,b)=>key(b)-key(a)||b.sc.total-a.sc.total);
+  const key={score:x=>x.sc.total,rs:x=>x.rs||0,ins:x=>(x.x.ins&&x.x.ins.v)||0}[state.sort];const rk=x=>{if(!q)return 0;const t=x.t.toLowerCase(),b=t.split('.')[0],nm=String(x.n||'').toLowerCase();return t===q||b===q?0:b.startsWith(q)?1:t.includes(q)?2:nm.startsWith(q)||nm.includes(' '+q)?3:4};
+  L.sort((a,b)=>rk(a)-rk(b)||key(b)-key(a)||b.sc.total-a.sc.total);
   const ent=state.items.filter(x=>x.sc.signal==='ENTRA').length,pre=state.items.filter(EARLY).length,st=state.data.stats;
   $('radarSum').textContent=(st?`Analizzati ${st.scanned} titoli su ${st.universe}, qui i migliori ${state.items.length}`:`${state.items.length} titoli scansionati`)+` · ${ent} con setup d'ingresso · ${pre} precoci`;
   renderFilters();if(fltCount())$('radarSum').textContent+=` · filtrati: ${L.length}`;
@@ -715,12 +718,13 @@ function spark(c){const a=c.slice(-60);if(a.length<2)return'';const up=a[a.lengt
 function miniChart(c,cls,n){const a=(c||[]).slice(-(n||60));if(a.length<2)return'';const up=a[a.length-1]>=a[0],mn=Math.min(...a),mx=Math.max(...a),w=200,h=64,col=up?'var(--up)':'var(--dn)',
   P=a.map((x,i)=>[i/(a.length-1)*w,h-4-(x-mn)/((mx-mn)||1)*(h-10)]),ln=P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
   return`<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${h} ${ln} ${w},${h}" fill="${col}" fill-opacity=".13"/><polyline points="${ln}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`}
+function newSigSet(){const g=state.sig,o=new Set();if(g&&Array.isArray(g.log)&&g.log.length){const D=g.log.reduce((m,e)=>e&&typeof e.d==='string'&&e.d>m?e.d:m,'');if(D&&(Date.now()-Date.parse(D+'T12:00:00'))/864e5<=4)g.log.forEach(e=>{if(e&&e.d===D&&typeof e.t==='string')o.add(e.t)})}return o}
 function renderHighlights(){const el=$('hlCard');if(!el)return;const L=state.items.filter(x=>x&&x.sc&&x.s!=='ETF'&&Array.isArray(x.c||x.spark)&&(x.c||x.spark).length>=2);
   let H=L.filter(x=>x.sc.signal==='ENTRA').sort((a,b)=>b.sc.total-a.sc.total).slice(0,6);
   if(H.length<4)H=H.concat(L.filter(x=>!H.includes(x)&&x.sc.signal==='WATCH').sort((a,b)=>b.sc.total-a.sc.total).slice(0,4-H.length));
   if(!H.length){el.innerHTML='';return}
-  const bear=state.market&&state.market.regime==='ribassista';
-  el.innerHTML=`<div class="hlh"><b>In evidenza</b><span class="note">${bear?'Mercato ribassista: prudenza':'Per punteggio'}</span></div><div class="hl">${H.map(x=>`<div class="card item hlc s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${esc(x.sc.signal)}">${esc(x.sc.signal)}</span></div><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.n)}</div><div class="row between" style="margin-top:6px"><span class="num" style="font-weight:700">${f2(x.m.price)}</span><span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${miniChart(x.c||x.spark,'big')}<div class="note" style="margin-top:4px">Punteggio ${esc(Math.round(x.sc.total))} · ultimi 60 giorni</div></div>`).join('')}</div>`}
+  const bear=state.market&&state.market.regime==='ribassista',NS=newSigSet();
+  el.innerHTML=`<div class="hlh"><b>In evidenza</b><span class="note">${bear?'Mercato ribassista: prudenza':'Per punteggio'}</span></div><div class="hl">${H.map(x=>`<div class="card item hlc s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${esc(x.sc.signal)}">${esc(x.sc.signal)}</span></div><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${NS.has(x.t)?'<b style="color:var(--wn)">Nuovo · </b>':''}${esc(x.n)}</div><div class="row between" style="margin-top:6px"><span class="num" style="font-weight:700">${f2(x.m.price)}</span><span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${miniChart(x.c||x.spark,'big')}<div class="note" style="margin-top:4px">Punteggio ${esc(Math.round(x.sc.total))} · ultimi 60 giorni</div></div>`).join('')}</div>`}
 function liteChart(a){if(!a||a.length<2)return'';const W=330,H=110,mn=Math.min(...a),mx=Math.max(...a),X=i=>i/(a.length-1)*(W-44),Y=v=>6+(1-(v-mn)/((mx-mn)||1))*(H-18);
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento ultimi 60 giorni"><path d="${a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--tx)" stroke-width="1.7" stroke-linejoin="round"/><text x="${W-40}" y="${Y(mx)+3}">${f2(mx)}</text><text x="${W-40}" y="${Y(mn)+3}">${f2(mn)}</text><text x="2" y="${H-2}">Ultimi 60 giorni: grafico semplificato</text></svg>`}
 function seriesDates(x){if(!x.c||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.d0||''))||!Array.isArray(x.dg)||x.dg.length!==x.c.length-1)return null;
@@ -1344,15 +1348,9 @@ function renderToday(){const el=$('todayCard');if(!el)return;
     if(hit){urgent++;wl.push([0,row('SCATTATO','b-ENTRA',esc(w.t),esc(f2(p)+' · livello '+f2(tg)+(dn?' (scende a)':' (sale a)')),w.t)])}
     else if(near)wl.push([1,row('vicino','b-WATCH',esc(w.t),esc(f2(p)+' · livello '+f2(tg)+' ('+P(d)+')'),w.t)])});
   const wRows=wl.sort((a,b)=>a[0]-b[0]).slice(0,6).map(x=>x[1]);
-  // nuovi segnali ENTRA dell'ultima giornata registrata (non più vecchia di 4 giorni)
-  let sRows=[];const g=state.sig;
-  if(g&&Array.isArray(g.log)&&g.log.length){const D=g.log.reduce((m,e)=>e&&e.d>m?e.d:m,'');if(D&&(Date.now()-Date.parse(D+'T12:00:00'))/864e5<=4){
-    const nm=t=>{const x=state.items.find(i=>i.t===t);return x&&x.n?x.n:''};
-    sRows=g.log.filter(e=>e&&e.d===D).sort((a,b)=>(+b.sc||0)-(+a.sc||0)).slice(0,5).map(e=>row('ENTRA','b-ENTRA',esc(e.t)+(nm(e.t)?' <span class="note">'+esc(String(nm(e.t)).slice(0,28))+'</span>':''),'punteggio '+esc(e.sc)+' · segnale del '+esc(String(e.d).slice(5).split('-').reverse().join('/')),e.t))}}
-  const body=sec('Eventi vicini',evRows)+sec('Le tue posizioni',jRows)+sec('Watchlist',wRows)+sec('Nuovi segnali',sRows);
-  const rg=state.market&&state.market.regime?`<span class="badge b-NEUTRO">${esc(state.market.regime)}</span>`:'';
+  const body=sec('Eventi vicini',evRows)+sec('Le tue posizioni',jRows)+sec('Watchlist',wRows);
   const dt=new Date().toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
-  el.innerHTML=`<div class="card" id="todayBox"><div class="row between"><b>Oggi <span class="note">${esc(dt)}</span></b>${rg}</div>
+  el.innerHTML=`<div class="card" id="todayBox"><div class="row between"><b>Per te oggi <span class="note">${esc(dt)}</span></b></div>
   ${body||'<p class="note" style="margin:10px 0 0">Niente di urgente: nessun evento vicino, nessuna posizione da guardare, nessun livello scattato.</p>'}
   ${urgent?`<p class="note" style="margin:10px 0 0;color:var(--wn)">${urgent} ${urgent===1?'cosa richiede':'cose richiedono'} attenzione. Sono segnali per rivalutare, la decisione resta tua.</p>`:''}</div>`}
 function priceOf(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t],x=state.items.find(i=>i.t===t);

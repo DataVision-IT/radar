@@ -615,3 +615,11 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - **Portafoglio di prova con BTP:** i BTP della sezione "BTP e titoli di Stato" entrano nello stesso totale (prezzo di mercato se noto, altrimenti quanto pagato; cedole incassate escluse). La quota azionaria e la prova di stress si calcolano sul totale.
 - Diario riordinato: conti, watchlist, diario operazioni, portafoglio di prova, BTP, salvadanaio.
 - Prove: `prova_calendario.py`, `prova_filtri.py`, `prova_btp_prova.py`.
+
+### 7.1 tervicies · Miglioramenti dal video di prova
+
+- **Apertura:** la schermata con il radar dura circa 2 secondi (prima 4,5), e un tocco la salta.
+- **Ricerca:** il ticker esatto esce per primo, poi chi inizia con quelle lettere, poi gli altri; a parità vale l'ordinamento scelto.
+- **Radar senza ripetizioni:** "In evidenza" mostra i migliori (con l'etichetta "Nuovo" per i segnali dell'ultima giornata); il riquadro "Per te oggi" ha solo cose personali (eventi vicini, posizioni, watchlist) e non ripete segnali né regime; "Prova dal vivo dei segnali" è chiusa finché non la apri.
+- **Scheda del titolo:** tirare giù per chiuderla non ricarica più la pagina (`overscroll-behavior`), e la pagina sotto non scorre mentre la scheda è aperta.
+- Prova: `prova_video.py`.
