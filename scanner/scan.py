@@ -791,25 +791,49 @@ def digest(items, prev_items, watch, market, prev_market):
     return "\n\n".join(head + body)
 
 # ---------- controllo rapido (ogni 15 minuti): solo watchlist e posizioni aperte ----------
+SESS = [(re.compile(r"^[A-Z]{1,5}$"), 570, 960), (re.compile(r"\.(MI|DE|PA|AS)$"), 540, 1050), (re.compile(r"\.L$"), 480, 990)]   # ore di borsa ordinarie, nel fuso della borsa
+
+def session_rule(t):
+    for rx, a, b in SESS:
+        if rx.search(str(t)): return a, b
+    return None
+
 def quotes_from_df(df, tickers):
-    """Ultimo prezzo disponibile e chiusura del giorno precedente, da dati a 15 minuti."""
+    """Ultimo prezzo (solo seduta ordinaria) e chiusura precedente, da dati a 15 minuti. In piu: le barre dell'ultima seduta (i) e l'ultimo prezzo fuori orario (ah)."""
     import pandas as pd
     multi = isinstance(df.columns, pd.MultiIndex); out = {}
     for t in tickers:
         try:
             sub = (df[t] if multi else df).dropna(subset=["Close"])
             if sub.empty: continue
-            days = sorted({d.date() for d in sub.index}); last_day = days[-1]
-            prev = sub[[d.date() < last_day for d in sub.index]]
-            p = float(sub["Close"].iloc[-1])
-            out[t] = {"p": round(p, 2), "pc": round(float(prev["Close"].iloc[-1]), 2) if len(prev) else None, "at": sub.index[-1].isoformat()}
+            rule = session_rule(t)
+            if rule is not None and getattr(sub.index, "tz", None) is not None:
+                mins = [d.hour * 60 + d.minute for d in sub.index]
+                reg = sub[[rule[0] <= m < rule[1] for m in mins]]
+            else:
+                rule = None; reg = sub
+            if reg.empty: reg = sub; rule = None
+            days = sorted({d.date() for d in reg.index}); last_day = days[-1]
+            prev = reg[[d.date() < last_day for d in reg.index]]
+            p = float(reg["Close"].iloc[-1])
+            q = {"p": round(p, 2), "pc": round(float(prev["Close"].iloc[-1]), 2) if len(prev) else None, "at": reg.index[-1].isoformat()}
+            day = reg[[d.date() == last_day for d in reg.index]]
+            if len(day) >= 3:
+                q["i"] = {"d": str(last_day), "t": [int(d.timestamp()) for d in day.index][-60:], "c": [round(float(x), 2) for x in day["Close"]][-60:]}
+            if rule is not None:
+                ext = sub[[d > reg.index[-1] for d in sub.index]]
+                ext = ext[[not (rule[0] <= d.hour * 60 + d.minute < rule[1]) for d in ext.index]]
+                if len(ext):
+                    m = ext.index[-1].hour * 60 + ext.index[-1].minute
+                    q["ah"] = {"p": round(float(ext["Close"].iloc[-1]), 2), "at": ext.index[-1].isoformat(), "k": "pre" if m < rule[0] else "post"}
+            out[t] = q
         except Exception:
             continue
     return out
 
 def download_quotes(tickers):
     import yfinance as yf
-    df = yf.download(tickers, period="5d", interval="15m", auto_adjust=True, group_by="ticker", threads=True, progress=False)
+    df = yf.download(tickers, period="5d", interval="15m", auto_adjust=True, prepost=True, group_by="ticker", threads=True, progress=False)
     return quotes_from_df(df, tickers)
 
 def quick_alerts(quotes, watch, journal, state, today):
@@ -907,11 +931,26 @@ def exit_alerts(exits, journal, state, today):
     state["sent"] = {k: v for k, v in sent.items() if v >= limit}
     return msgs
 
+TK_PAPER = re.compile(r"^[A-Z0-9.\-]{1,14}$")
+
+def paper_tickers():
+    """Ticker del portafoglio di prova (stanza corrente): solo per mostrare il grafico del giorno, non generano avvisi."""
+    try:
+        plan = cloud_get("settings", "plan") or {}
+        out = []
+        for p in (plan.get("paper") or [])[:60]:
+            t = str((p or {}).get("t") or "").upper() if isinstance(p, dict) else ""
+            if TK_PAPER.match(t) and t not in out: out.append(t)
+        return out[:40]
+    except Exception as e:
+        print(f"[rapido] portafoglio di prova non letto: {e}", file=sys.stderr); return []
+
+
 def quick_main():
     if not cloud_ready() or not rooms():
         print("Controllo rapido: mancano SUPABASE_URL, SUPABASE_KEY o ROOM_CODE, niente da fare."); return
-    per = each_room(lambda: (load_watch_one(), load_journal()))
-    tickers = sorted({str(x["t"]).upper() for w, j in per for x in w + j})
+    per = each_room(lambda: (load_watch_one(), load_journal(), paper_tickers()))
+    tickers = sorted({str(x["t"]).upper() for w, j, pp in per for x in w + j + [{"t": t} for t in pp]})
     now = datetime.now(timezone.utc)
     quotes = {}
     if tickers:
@@ -920,9 +959,9 @@ def quick_main():
     msgs_all = []
     orig = os.environ.get("ROOM_CODE", "")
     try:
-        for room, (watch, journal) in zip(rooms(), per):
+        for room, (watch, journal, paper) in zip(rooms(), per):
             os.environ["ROOM_CODE"] = room
-            mine = sorted({str(x["t"]).upper() for x in watch + journal})
+            mine = sorted({str(x["t"]).upper() for x in watch + journal + [{"t": t} for t in paper]})
             old = (cloud_get("quotes", "latest") or {}).get("q", {})
             merged = {**{t: v for t, v in old.items() if t in mine}, **{t: v for t, v in quotes.items() if t in mine}}
             cloud_put("quotes", "latest", {"updated": now.isoformat(), "q": merged})

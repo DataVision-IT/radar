@@ -505,7 +505,7 @@ state.stress=stressClean(lsGet('ar_stress',null));
 state.qz=qzClean(lsGet('ar_qz',null));
 state.rules=rulesClean(lsGet('ar_rules',null));
 state.cmp=cmpClean(lsGet('ar_cmp',null));
-var ICH_R=[['1S',5],['1M',21],['3M',63],['6M',126],['1A',252],['Tutto',1e9]],GG=['dom','lun','mar','mer','gio','ven','sab'];
+var ICH_R=[['1G',0],['1S',5],['1M',21],['3M',63],['6M',126],['1A',252],['Tutto',1e9]],GG=['dom','lun','mar','mer','gio','ven','sab'];
 state.ich=ichClean(lsGet('ar_ich2',null));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const safeId=s=>String(s).replace(/[^A-Za-z0-9]/g,'_');
@@ -811,42 +811,49 @@ function renderIdx(){const el=$('idxBox');if(!el)return;const q=state.q.trim();i
 function followFromSearch(t){if(!TK_OK.test(t)||state.watch.some(w=>w.t===t))return;const w={t,note:'Dalla ricerca',target:0,addedAt:new Date().toISOString()};state.watch.push(w);dbSet('watch/'+safeId(t),w);persist();renderIdx();renderDiary()}
 /* ---- Grafico interattivo: trascina il dito per leggere data e prezzo, scegli il periodo, medie, volumi, schermo intero ---- */
 function ichClean(o){const r=o&&ICH_R.some(a=>a[0]===o.r)?o.r:'3M';return{r,sma:!(o&&o.sma===false),vol:!!(o&&o.vol===true)}}   // le medie sono accese di default
+function ichIntra(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t],i=q&&q.i;if(!i||!Array.isArray(i.t)||!Array.isArray(i.c)||i.t.length!==i.c.length||i.t.length<3||i.t.length>80)return null;
+  if(!i.t.every(v=>Number.isFinite(+v)&&+v>0)||!i.c.every(v=>Number.isFinite(+v)&&+v>0))return null;const a=q.ah,pc=+q.pc>0?+q.pc:0;
+  return{t:i.t.map(v=>+v*1000),c:i.c.map(Number),pc,ah:a&&+a.p>0&&Number.isFinite(Date.parse(a.at))?{p:+a.p,at:Date.parse(a.at),k:a.k==='pre'?'pre':'post'}:null}}
+function ichTime(ms){try{return new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ms))}catch(e){return''}}
+function ichDay(ms){try{const f=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',weekday:'short',day:'numeric',month:'short'}).format(new Date(ms));return f.replace('.','')}catch(e){return''}}
 function ichFmtDate(ms,long){const d=new Date(ms),y=String(d.getUTCFullYear());return long?`${GG[d.getUTCDay()]} ${d.getUTCDate()} ${MESI[d.getUTCMonth()]} ${y}`:`${d.getUTCDate()} ${MESI[d.getUTCMonth()]} ${y.slice(2)}`}
 function ichHTML(x,full){const L=x.c.length,st=state.ich;
-  const chips=ICH_R.filter(a=>a[1]>=1e9?L>126:L>a[1]).map(a=>`<button type="button" data-ich-r="${a[0]}" class="${a[0]===st.r?'on':''}">${a[0]}</button>`).join('');
+  const chips=ICH_R.filter(a=>a[0]==='1G'?!!ichIntra(x.t):a[1]>=1e9?L>126:L>a[1]).map(a=>`<button type="button" data-ich-r="${a[0]}" class="${a[0]===(st.r==='1G'&&!ichIntra(x.t)?'3M':st.r)?'on':''}">${a[0]}</button>`).join('');
   const hasVol=Array.isArray(x.v)&&x.v.length===L;
-  return`<div class="ich" data-t="${esc(x.t)}"><div class="ichro"><span class="note" data-ichd></span><span class="num" data-ichc></span></div><div data-ichg></div>
-  ${st.sma?'<div class="note" style="margin:2px 0 0;font-size:12px"><span style="color:var(--wn)">— SMA50</span> &nbsp; <span style="color:var(--dn)">— SMA200</span> <span>(medie dei prezzi a 50 e 200 giorni)</span></div>':''}
+  return`<div class="ich" data-t="${esc(x.t)}"><div class="ichro"><span class="note" data-ichd></span><span class="num" data-ichc></span></div><div data-ichg></div><div class="note" data-icha style="margin:2px 0 0;font-size:12.5px"></div>
+  ${st.sma&&!(st.r==='1G'&&ichIntra(x.t))?'<div class="note" style="margin:2px 0 0;font-size:12px"><span style="color:var(--wn)">— SMA50</span> &nbsp; <span style="color:var(--dn)">— SMA200</span> <span>(medie dei prezzi a 50 e 200 giorni)</span></div>':''}
   <div class="ichbar">${chips}<span class="sp"></span><button type="button" data-ich-sma class="${st.sma?'on':''}" aria-pressed="${st.sma}">SMA 50/200</button>${hasVol?`<button type="button" data-ich-vol class="${st.vol?'on':''}" aria-pressed="${st.vol}">Volumi</button>`:''}<button type="button" data-ich-full="${full?'close':'open'}" aria-label="${full?'Chiudi schermo intero':'Schermo intero'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full?'<path d="M6 6l12 12M18 6L6 18"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'}</svg></button></div></div>`}
 function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.querySelector('[data-ichg]');if(!x||!g)return;const st=state.ich,full=box.closest('#ichFull')!=null;
-  const c=(x.c||[]).map(Number),L=c.length;if(L<2||!c.every(q=>q>0&&isFinite(q))){g.innerHTML='';return}
-  const D=seriesDates(x),spec=ICH_R.find(a=>a[0]===st.r)||ICH_R[2],n=Math.max(2,Math.min(L,spec[1]+1)),from=L-n,v=c.slice(from);
-  const W=330,H=full?Math.max(230,Math.round(W*innerHeight*.56/innerWidth)):206,pl=2,pr=46,pt=16,pb=20,vh=st.vol&&Array.isArray(x.v)&&x.v.length===L?38:0;
-  const s50=st.sma?smaSeries(c,50).slice(from):null,s200=st.sma?smaSeries(c,200).slice(from):null;
-  const all=[...v,...(s50||[]).filter(q=>q!=null),...(s200||[]).filter(q=>q!=null)],mn=Math.min(...all),mx=Math.max(...all);
-  const X=i=>pl+i/(n-1)*(W-pl-pr),Y=q=>pt+(1-(q-mn)/((mx-mn)||1))*(H-pt-pb-vh),up=v[n-1]>=v[0],col=up?'var(--up)':'var(--dn)';
+  const IN=st.r==='1G'?ichIntra(x.t):null,R=st.r==='1G'&&!IN?'3M':st.r;
+  const c=IN?IN.c:(x.c||[]).map(Number),L=c.length;if(L<2||!c.every(q=>q>0&&isFinite(q))){g.innerHTML='';return}
+  const D=IN?IN.t:seriesDates(x),spec=IN?['1G',L]:(ICH_R.find(a=>a[0]===R)||ICH_R[3]),n=Math.max(2,Math.min(L,spec[1]+1)),from=L-n,v=c.slice(from),base=IN&&IN.pc>0?IN.pc:v[0];
+  const W=330,H=full?Math.max(230,Math.round(W*innerHeight*.56/innerWidth)):206,pl=2,pr=46,pt=16,pb=20,vh=!IN&&st.vol&&Array.isArray(x.v)&&x.v.length===L?38:0;
+  const s50=st.sma&&!IN?smaSeries(c,50).slice(from):null,s200=st.sma&&!IN?smaSeries(c,200).slice(from):null;
+  const all=[base,...v,...(s50||[]).filter(q=>q!=null),...(s200||[]).filter(q=>q!=null)],mn=Math.min(...all),mx=Math.max(...all);
+  const X=i=>pl+i/(n-1)*(W-pl-pr),Y=q=>pt+(1-(q-mn)/((mx-mn)||1))*(H-pt-pb-vh),up=v[n-1]>=base,col=up?'var(--up)':'var(--dn)';
   const ln=a=>{let d='',pen=false;a.forEach((q,i)=>{if(q==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(q).toFixed(1);pen=true});return d},main=ln(v);
   const area=main+`L${X(n-1).toFixed(1)} ${H-pb}L${X(0).toFixed(1)} ${H-pb}Z`;
   const hi=v.indexOf(mx),lo=v.indexOf(mn),chip=(q,i,top)=>{const y=Math.max(pt-2,Math.min(H-pb-vh-10,Y(q)+(top?-7:-7)));return`<rect class="chip" x="${W-pr+2}" y="${y}" width="${pr-3}" height="14" rx="4"/><text class="chipt" x="${W-pr+4.5}" y="${y+10}">${f2(q)}</text>`};
   let bars='';if(vh){const vs=x.v.slice(from).map(Number),vm=Math.max(...vs)||1,bw=Math.max(1,(W-pl-pr)/n*.62);bars=vs.map((q,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-pb-(q>0?q/vm:0)*vh).toFixed(1)}" width="${bw.toFixed(1)}" height="${((q>0?q/vm:0)*vh).toFixed(1)}" fill="var(--mu)" opacity=".28"/>`).join('')}
-  const ax=D?[0,Math.round((n-1)/2),n-1].map((i,k)=>`<text x="${X(i)}" y="${H-5}" text-anchor="${k===0?'start':k===2?'end':'middle'}">${esc(ichFmtDate(D[from+i],false))}</text>`).join(''):'';
+  const ax=D?[0,Math.round((n-1)/2),n-1].map((i,k)=>`<text x="${X(i)}" y="${H-5}" text-anchor="${k===0?'start':k===2?'end':'middle'}">${esc(IN?ichTime(D[from+i]):ichFmtDate(D[from+i],false))}</text>`).join(''):'';
   const grid=[.25,.5,.75].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${pt+(H-pt-pb-vh)*f}" y2="${pt+(H-pt-pb-vh)*f}" stroke="var(--bd)" stroke-width=".5" opacity=".7"/>`).join('');
-  g.innerHTML=`<svg class="ichsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafico del prezzo, ${esc(st.r)}: trascina per leggere data e prezzo">
+  g.innerHTML=`<svg class="ichsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafico del prezzo, ${esc(R)}: trascina per leggere data e prezzo">
    <defs><linearGradient id="ichg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.32"/><stop offset="1" style="stop-color:${col};stop-opacity:0"/></linearGradient></defs>
-   ${grid}${bars}<line x1="${pl}" x2="${W-pr}" y1="${Y(v[0])}" y2="${Y(v[0])}" stroke="var(--mu)" stroke-width=".8" stroke-dasharray="1.5 3.5" opacity=".8"/>
+   ${grid}${bars}<line x1="${pl}" x2="${W-pr}" y1="${Y(base)}" y2="${Y(base)}" stroke="var(--mu)" stroke-width=".8" stroke-dasharray="1.5 3.5" opacity=".8"/>
    <path d="${area}" fill="url(#ichg)"/>${s200?`<path d="${ln(s200)}" fill="none" stroke="var(--dn)" stroke-width="1.2" opacity=".9"/>`:''}${s50?`<path d="${ln(s50)}" fill="none" stroke="var(--wn)" stroke-width="1.2" opacity=".9"/>`:''}
    <path d="${main}" fill="none" stroke="${col}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
    ${chip(mx,hi,true)}${chip(mn,lo,false)}${ax}
    <circle class="ichpulse" cx="${X(n-1)}" cy="${Y(v[n-1])}" r="4" fill="${col}"/><circle cx="${X(n-1)}" cy="${Y(v[n-1])}" r="3.4" fill="${col}"/>
    <g data-ichx style="display:none"><line y1="${pt-6}" y2="${H-pb}" stroke="var(--tx)" stroke-width=".8" opacity=".75"/><circle r="4.2" fill="var(--bg)" stroke="${col}" stroke-width="2"/></g></svg>`;
-  const abs=v[n-1]-v[0],pc=(v[n-1]/v[0]-1)*100;
-  box._g={W,pl,pr,pt,H,pb,n,v,X,Y,from,D,col,pc,abs,r:st.r,sma:!!s50};
+  const abs=v[n-1]-base,pc=(v[n-1]/base-1)*100;
+  box._g={W,pl,pr,pt,H,pb,n,v,X,Y,from,D,col,pc,abs,r:R,sma:!!s50,intra:!!IN,base};
+  const ah=box.querySelector('[data-icha]');if(ah){if(IN&&IN.ah){const q=(IN.ah.p/v[n-1]-1)*100;ah.innerHTML=`${IN.ah.k==='pre'?'Prima dell\'apertura':'Dopo la chiusura'}: <b class="num">${f2(IN.ah.p)}</b> <span class="num ${q>=0?'good':'bad'}">${sgn(q)}</span> alle ${esc(ichTime(IN.ah.at))} (ora italiana). Scambi con pochi volumi: il prezzo vero si vede alla riapertura.`}else ah.textContent=IN?'Orari in ora italiana. I dati possono avere qualche minuto di ritardo.':''}
   ichRead(box,null)}
 function ichRead(box,i){const g=box._g,d=box.querySelector('[data-ichd]'),c=box.querySelector('[data-ichc]');if(!g||!d||!c)return;
-  const idx=i==null?g.n-1:i,val=g.v[idx],pc=(val/g.v[0]-1)*100,ab=val-g.v[0],cls=pc>=0?'good':'bad';
-  d.textContent=i==null?(g.D?`${g.r==='Tutto'?'Tutto lo storico':'Ultimi '+g.r} · dal ${ichFmtDate(g.D[g.from],false)}`:`Periodo ${g.r}`):(g.D?ichFmtDate(g.D[g.from+idx],true):`seduta ${idx+1} di ${g.n}`);
+  const idx=i==null?g.n-1:i,val=g.v[idx],pc=(val/g.base-1)*100,ab=val-g.base,cls=pc>=0?'good':'bad';
+  d.textContent=g.intra?(i==null?`Seduta del ${ichDay(g.D[g.from])} · ora italiana`:`${ichDay(g.D[g.from+idx])}, ${ichTime(g.D[g.from+idx])}`):i==null?(g.D?`${g.r==='Tutto'?'Tutto lo storico':'Ultimi '+g.r} · dal ${ichFmtDate(g.D[g.from],false)}`:`Periodo ${g.r}`):(g.D?ichFmtDate(g.D[g.from+idx],true):`seduta ${idx+1} di ${g.n}`);
   c.className='num '+cls;c.textContent=(i==null?'':f2(val)+' · ')+sgn(pc)+' ('+(ab>=0?'+':'−')+f2(Math.abs(ab))+')';
-  if(!box.closest('#ichFull')){const px=$('shPx'),ch=$('shChg');if(px&&ch){if(i==null){px.textContent=px.dataset.o;ch.textContent=ch.dataset.o;ch.className=ch.dataset.c}else{px.textContent=f2(val);ch.textContent=sgn(pc)+' dal '+(g.D?ichFmtDate(g.D[g.from],false):'inizio');ch.className='num '+cls}}}}
+  if(!box.closest('#ichFull')){const px=$('shPx'),ch=$('shChg');if(px&&ch){if(i==null){px.textContent=px.dataset.o;ch.textContent=ch.dataset.o;ch.className=ch.dataset.c}else{px.textContent=f2(val);ch.textContent=g.intra?sgn(pc)+' sulla chiusura precedente':sgn(pc)+' dal '+(g.D?ichFmtDate(g.D[g.from],false):'inizio');ch.className='num '+cls}}}}
 function ichMove(box,cx){const g=box._g,svg=box.querySelector('.ichsvg');if(!g||!svg)return;const r=svg.getBoundingClientRect();if(!r.width)return;
   let i=Math.round(((cx-r.left)/r.width*g.W-g.pl)/(g.W-g.pl-g.pr)*(g.n-1));i=Math.max(0,Math.min(g.n-1,i));
   const gx=svg.querySelector('[data-ichx]');gx.style.display='';const ln=gx.querySelector('line'),dot=gx.querySelector('circle'),x=g.X(i);ln.setAttribute('x1',x);ln.setAttribute('x2',x);dot.setAttribute('cx',x);dot.setAttribute('cy',g.Y(g.v[i]));ichRead(box,i)}
@@ -917,6 +924,24 @@ function renderPac(){const box=$('pacOut');if(!box)return;const x=state.items.fi
   <p class="note" style="margin:6px 0 0">Calo peggiore nel periodo: ${r.dd<-0.05?'il prezzo \u00e8 sceso fino al <b class="num bad">'+nfmt(Math.abs(r.dd))+'%</b> dal punto pi\u00f9 alto, e avresti dovuto sopportarlo.':'il prezzo non \u00e8 mai sceso in modo apprezzabile dal punto pi\u00f9 alto.'}</p>
   <p class="note" style="margin:6px 0 0">Un solo periodo: se il prezzo sale, tutto subito vince; se scende o oscilla, le rate fanno meglio. Prima di scegliere guarda anche i costi veri nella tua app.</p>`}
 /* Verdetto in parole semplici: se entrare, a che prezzo uscire in perdita, dove prendere profitto e quando il quadro cambia */
+/* SPIEGA QUESTO TITOLO: frasi semplici generate dai numeri del titolo, nessuna intelligenza artificiale e nessuna previsione */
+function explainBlock(x){const m=x&&x.m,s=x&&x.sc;if(!m||!s)return'';const n=v=>Number.isFinite(+v)?+v:null,p=n(m.price),a50=n(m.sma50),a200=n(m.sma200),rsi=n(m.rsi),atr=n(m.atr),h52=n(m.high52),vr=n(m.volRatio);if(!(p>0))return'';
+  const L=[];
+  if(a50>0&&a200>0){const u50=p>=a50,u200=p>=a200;
+    L.push(`<b>Trend.</b> Una "media" è il prezzo medio degli ultimi giorni: smussa le oscillazioni. Il prezzo (${f2(p)}) è ${u50?'sopra':'sotto'} la media a 50 giorni (${f2(a50)}) e ${u200?'sopra':'sotto'} quella a 200 giorni (${f2(a200)}). ${u50&&u200?'Di solito vuol dire trend al rialzo.':!u50&&!u200?'Di solito vuol dire trend debole o al ribasso.':'Il quadro è misto: il trend non è chiaro.'}`)}
+  if(rsi!=null)L.push(`<b>Slancio (RSI ${f2(rsi)}).</b> ${rsi>=70?'È salito molto e in fretta: dopo un rialzo così il titolo spesso rallenta o ritraccia.':rsi<=30?'È sceso molto e in fretta: può rimbalzare, ma anche continuare a scendere.':'È in una zona normale, né troppo caldo né troppo freddo.'}`);
+  if(atr>0)L.push(`<b>Quanto balla.</b> In media si muove di circa ${f2(atr/p*100)}% al giorno. ${atr/p*100>=3?'È molto: aspettati giornate rosse anche dentro un buon andamento.':atr/p*100>=1.5?'È un livello medio per un titolo singolo.':'È poco: si muove piano.'}`);
+  if(h52>0){const d=(p/h52-1)*100;L.push(`<b>Rispetto al massimo di un anno (${f2(h52)}).</b> ${d>=-1?'Sei sul massimo o quasi: tutti quelli che hanno comprato prima sono in guadagno, ma comprare in alto ha un rischio.':`È ${f2(Math.abs(d))}% sotto.`}`)}
+  if(vr>0)L.push(`<b>Volumi.</b> ${vr>=1.5?'Oggi si scambia molto più del solito: c\'è interesse, in un senso o nell\'altro.':vr<=0.7?'Oggi si scambia meno del solito: i movimenti contano meno.':'Si scambia nella norma.'}`);
+  const sg=s.signal==='ENTRA'?'I filtri di trend, forza e volumi sono tutti passati.':s.signal==='WATCH'?'Manca ancora qualcosa tra trend, forza e volumi: per l\'app conviene aspettare.':'Il trend non è dalla tua parte.';
+  const C=[];if(Array.isArray(x.dq))x.dq.filter(q=>typeof q==='string').slice(0,2).forEach(q=>C.push(esc(q)));
+  if(!/\.[A-Z]{1,2}$/.test(x.t||'')&&x.s!=='ETF')C.push('È quotato in dollari: il risultato in euro dipende anche dal cambio.');
+  if(x.s!=='ETF')C.push('Un titolo singolo oscilla più di un ETF: tutto il risultato dipende da una sola azienda.');
+  return`<details class="card" style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">Spiega questo titolo in parole semplici</summary>
+  <ul style="margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5">${L.map(t=>`<li>${t}</li>`).join('')}</ul>
+  <p style="margin:8px 0 0;font-size:13.5px"><b>In sintesi.</b> ${sg}</p>
+  ${C.length?`<div style="margin:8px 0 0;font-size:13.5px"><b>Attenzione.</b><ul style="margin:2px 0 0;padding-left:18px">${C.map(t=>`<li>${t}</li>`).join('')}</ul></div>`:''}
+  <p class="note" style="margin:8px 0 0">Sono frasi generate dai numeri del titolo, non previsioni e non un consiglio personalizzato.</p></details>`}
 function verdictBlock(x,stop,risk,t2,t3){const m=x.m,s=x.sc,p=m.price,bear=state.market&&state.market.regime==='ribassista',er=x.x&&x.x.er?daysTo(x.x.er):null,etf=x.s==='ETF';
   const H=s.signal==='ENTRA'?['Setup d\'ingresso valido','var(--up)','Il titolo passa i filtri di trend, forza e volumi.']:s.signal==='WATCH'?['Da seguire, non ancora pronto','var(--wn)','Manca ancora qualcosa: di solito conviene aspettare che il quadro si completi.']:['Meglio aspettare','var(--dn)','Il trend non è dalla tua parte: la regola è non comprare in discesa sperando nel rimbalzo.'];
   const W=[];if(bear&&!etf)W.push('Il mercato è ribassista: la regola dell\'app è stare fermi o ridurre molto.');
@@ -971,6 +996,7 @@ function openSheet(t){
   ${mktLine(x.t)}${asofLine(x)}${eurLine(x)}
   ${x.c?'<div id="ichHost"></div>':liteChart(x.spark)}
   ${verdictBlock(x,stop,risk,t2,t3)}
+  ${explainBlock(x)}
   <div class="grid2" style="margin:12px 0"><button class="btn" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn ghost" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>
   <button class="btn ghost" style="width:100%;margin:-4px 0 12px" data-live="${esc(x.t)}">Grafico dal vivo (TradingView)</button>
   ${quickAlertBlock(x)}

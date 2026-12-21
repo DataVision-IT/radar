@@ -45,6 +45,8 @@ jobs:
       - run: python tests/prova_asof.py
       - run: python tests/prova_cambio.py
       - run: python tests/prova_mercato.py
+      - run: python tests/prova_intraday.py
+      - run: python tests/prova_spiega.py
       - run: python tests/prova_corta_storia.py
       - run: python tests/prova_verifica_app.py
 

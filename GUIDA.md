@@ -601,3 +601,8 @@ Per i titoli USA (ticker senza punto) la scheda mostra sotto il prezzo l'equival
 
 ### 7.1 vicies - Mercato aperto o chiuso
 Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa e quando riapre (ora italiana). Orari ordinari: USA 9:30-16:00 (New York), Milano/Francoforte/Parigi/Amsterdam 9:00-17:30, Londra 8:00-16:30. I festivi non sono considerati. Cripto, indici e simboli particolari non hanno etichetta.
+
+### 7.1 unvicies - Grafico del giorno, dopo la chiusura, spiegazione
+- Vista 1G: per i titoli in watchlist, nel Diario e nel portafoglio di prova il controllo rapido (ogni 15 minuti nelle ore di mercato) salva le barre a 15 minuti dell'ultima seduta e l'ultimo prezzo fuori orario nei dati privati (Supabase, collezione quotes). Toccando il grafico si vedono giorno e ora italiana. Il portafoglio di prova genera dati ma non avvisi. Gli altri titoli non hanno la vista 1G.
+- Prezzo dopo la chiusura o prima dell'apertura mostrato sotto il grafico, con l'avvertenza sui pochi volumi.
+- Riquadro Spiega questo titolo in parole semplici: frasi generate dai numeri (medie, RSI, volatilita, massimo annuo, volumi), senza previsioni.
