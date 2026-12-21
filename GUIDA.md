@@ -659,3 +659,5 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 ### 7.1 novemvicies · Chiudere la scheda con uno swipe
 
 - Con la scheda del titolo aperta, una tirata verso il basso (almeno 110 px, più verticale che diagonale, sotto gli 0,8 secondi) la chiude, ma solo se la scheda è in cima. Non parte da pulsanti, campi, grafico, carosello, tabelle o aree che scorrono di lato. Test in `tests/prova_swipe.py`.
+
+- Controllo incrociato dei prezzi (Twelve Data): richiede il segreto di repository `TWELVEDATA_API_KEY` (Settings, Secrets and variables, Actions, scheda Secrets). Senza, il log della scansione dice "[verifica] TWELVEDATA_API_KEY non impostata: controllo incrociato saltato" e l'app funziona lo stesso.
