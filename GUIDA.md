@@ -625,3 +625,8 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - Prova: `prova_video.py`.
 - **Etichette colorate nei riquadri (Base stretta, RS 92, Insider, VCP):** erano storte e sovrapposte perché la classe `hl` era la stessa del carosello "In evidenza" (flex, scorrimento orizzontale). Ora la classe è `hi`.
 - **Variazioni in percentuale:** sempre con due decimali (prima `+0,7218%` sotto l'1%).
+
+### 7.1 quatervicies · Swipe tra le sezioni e niente lampo "demo"
+
+- **Swipe laterale:** scorri a sinistra per la sezione successiva, a destra per la precedente (Radar, Candele, Piano, Calcola, Diario), con una breve animazione. Non parte dal carosello "In evidenza", dai chip, dalle tabelle, dal grafico, dai campi di testo, dai bordi dello schermo (gesto "indietro" di Android) né con una scheda aperta. Serve uno spostamento di almeno 70 pixel, più orizzontale che verticale. La barra in basso funziona come prima. Prova: `prova_swipe.py`.
+- **Lampo "Modalità demo":** ricaricando l'app (anche con il gesto di tirare giù) per un attimo compariva il banner demo e la scritta "Dati demo" perché erano visibili di partenza. Ora il banner è nascosto e la pastiglia dice "Carico i dati…" finché i dati non sono arrivati; la modalità demo si mostra solo se i dati davvero non ci sono.

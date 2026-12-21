@@ -51,6 +51,7 @@ jobs:
       - run: python tests/prova_filtri.py
       - run: python tests/prova_btp_prova.py
       - run: python tests/prova_video.py
+      - run: python tests/prova_swipe.py
       - run: python tests/prova_corta_storia.py
       - run: python tests/prova_verifica_app.py
 
