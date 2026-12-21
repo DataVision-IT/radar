@@ -312,6 +312,26 @@ body.locked>*:not(#lock){visibility:hidden}
     <p class="note" style="margin-top:8px">Per titoli in dollari inserisci il cambio EUR/USD del momento; per titoli in euro lascia 1.</p>
   </div>
   <div id="calcOut"></div>
+  <div class="card" id="costCard">
+    <div style="font-weight:700;font-size:16px">Costo di due ordini insieme</div>
+    <p class="note" style="margin:6px 0 10px">Ad esempio un ETF e un'azione. Mostra quanto costa entrare e uscire e di quanto devono salire per pareggiare. I costi sono valori di esempio: metti quelli del tuo broker.</p>
+    <div class="grid2">
+      <div><label for="kEtf">Importo ETF (€)</label><input id="kEtf" type="number" inputmode="decimal" value="1000"></div>
+      <div><label for="kAz">Importo azione (€)</label><input id="kAz" type="number" inputmode="decimal" value="1000"></div>
+    </div>
+    <div class="grid3" style="margin-top:10px">
+      <div><label for="kFix">Fissa a ordine (€)</label><input id="kFix" type="number" inputmode="decimal" step="any" value="1"></div>
+      <div><label for="kPct">Commissione (%)</label><input id="kPct" type="number" inputmode="decimal" step="any" value="0"></div>
+      <div><label for="kFx">Cambio in $ (%)</label><input id="kFx" type="number" inputmode="decimal" step="any" value="0.25"></div>
+    </div>
+    <div class="grid3" style="margin-top:10px">
+      <div><label for="kGE">Rialzo ETF (%)</label><input id="kGE" type="number" inputmode="decimal" step="any" value="7"></div>
+      <div><label for="kGA">Rialzo azione (%)</label><input id="kGA" type="number" inputmode="decimal" step="any" value="15"></div>
+      <div><label for="kTax">Tasse (%)</label><input id="kTax" type="number" inputmode="decimal" step="any" value="26"></div>
+    </div>
+    <div id="kOut" style="margin-top:10px"></div>
+    <p class="note" style="margin-top:8px">Stima semplificata: tasse sul guadagno al netto dei costi, cambio pagato all'ingresso e all'uscita. Non include imposta di bollo (0,2% annuo sul controvalore), ritenute sui dividendi esteri né la differenza tra prezzo di acquisto e di vendita. Lascia a 0 il cambio per azioni in euro. I rialzi sono ipotesi tue, non previsioni.</p>
+  </div>
   <div class="card" id="btpCard">
     <div style="font-weight:700;font-size:16px">Calcolatore BTP</div>
     <p class="note" style="margin:6px 0 10px">Quanto rende un BTP tenuto fino a scadenza, al netto della tassa del 12,5%. Compila i dati dall'app della banca o scegli un esempio.</p>
@@ -1291,6 +1311,22 @@ function renderBtpDiary(){const el=$('btpList');if(!el)return;const L=btpList().
     return`<div class="card"><div class="row between"><div class="grow"><span class="tk" style="font-size:14px">${esc(b.name||'BTP')}</span> <span class="badge ${scaduto?'b-NEUTRO':dd<=90?'b-WATCH':'b-ENTRA'}">${scaduto?'SCADUTO':dd<=90?'IN SCADENZA':'IN CORSO'}</span></div><button class="x" data-btp-del="${esc(b.id)}" aria-label="Elimina BTP">×</button></div>
     <div class="kv num" style="margin-top:8px"><span>Nominale</span><span>${nfmt(+b.nom,0)} €</span><span>Prezzo d'acquisto</span><span>${nfmt(+b.price)}</span><span>Cedola annua</span><span>${nfmt(+b.cpn)}%</span><span>Scadenza</span><span>${esc(String(b.mat).split('-').reverse().join('/'))}${scaduto?'':' · tra '+dd+' gg'}</span>${r?`<span>Netto a scadenza</span><span class="${r.net>=0?'good':'bad'}">${nfmt(r.net)} € (${npc(r.netPct)})</span><span>Netto annuo</span><span>${npc(r.ann)}</span>`:''}</div>${btpMkt(b)}
     ${dd>0&&dd<=90?'<div class="note" style="margin-top:6px">Scade a breve: il rimborso a 100 arriva sul tuo conto titoli. Decidi prima dove reinvestire.</div>':''}</div>`}).join('')+`<div class="note num" style="margin:-4px 0 10px">Totale investito in BTP: ${nfmt(tot)} €. Rendimento calcolato al prezzo d'acquisto, tenuto fino a scadenza.</div>`}
+function costiCalc(p){
+  const n=v=>{v=Number(v);return isFinite(v)&&v>=0?v:NaN},etf=n(p.etf),az=n(p.az),fix=n(p.fix),pct=n(p.pct),fxp=n(p.fx),gE=Number(p.gE),gA=Number(p.gA),tx=n(p.tax);
+  if(!(etf+az>0)||[fix,pct,fxp,tx].some(v=>v!==v)||!isFinite(gE)||!isFinite(gA)||tx>=100)return null;
+  const legE=etf>0?fix+etf*pct/100:0,legA=az>0?fix+az*pct/100+az*fxp/100:0,inv=etf+az,round=2*(legE+legA);
+  const one=(amt,leg,g)=>{if(!(amt>0))return{gross:0,cost:0,tax:0,net:0};const gross=amt*g/100,cost=2*leg,tax=Math.max(0,gross-cost)*tx/100;return{gross,cost,tax,net:gross-cost-tax}};
+  const E=one(etf,legE,gE),A=one(az,legA,gA),net=E.net+A.net;
+  const need=T=>T/(1-tx/100)+round/inv*100;
+  return{inv,legE,legA,entry:legE+legA,round,beE:etf>0?2*legE/etf*100:null,beA:az>0?2*legA/az*100:null,beAll:round/inv*100,E,A,net,netPct:net/inv*100,need5:need(5),need10:need(10)}}
+function renderCosti(){const el=$('kOut');if(!el)return;
+  const r=costiCalc({etf:$('kEtf').value,az:$('kAz').value,fix:$('kFix').value,pct:$('kPct').value,fx:$('kFx').value,gE:$('kGE').value,gA:$('kGA').value,tax:$('kTax').value});
+  if(!r){el.innerHTML='<div class="empty">Inserisci almeno un importo e valori validi (non negativi).</div>';return}
+  const pc=v=>v==null?'–':f2(v)+'%';
+  el.innerHTML=`<div class="kv num"><span>Costo per entrare</span><span>${eur(r.entry)}</span><span>Costo totale, entrata e uscita</span><span>${eur(r.round)} (${pc(r.beAll)} del capitale)</span><span>L'ETF deve salire di</span><span>${pc(r.beE)}</span><span>L'azione deve salire di</span><span>${pc(r.beA)}</span></div>
+  <p class="note" style="margin:6px 0 10px">Sono le soglie per pareggiare i costi: sotto, anche se sale, ci rimetti.</p>
+  <div class="kv num"><span>Con i guadagni ipotizzati</span><span></span><span>Guadagno lordo</span><span>${eur(r.E.gross+r.A.gross)}</span><span>Costi</span><span class="bad">−${eur(r.round)}</span><span>Tasse</span><span class="bad">−${eur(r.E.tax+r.A.tax)}</span><span><b>Netto in tasca</b></span><span class="${r.net>=0?'good':'bad'}"><b>${r.net>=0?'+':'−'}${eur(Math.abs(r.net))} (${r.net>=0?'+':'−'}${f2(Math.abs(r.netPct))}%)</b></span></div>
+  <div class="card" style="margin-top:10px;font-size:14px">Per chiudere a <b>+5% netto</b> serve un rialzo medio lordo del <b>${f2(r.need5)}%</b>; per <b>+10% netto</b> del <b>${f2(r.need10)}%</b>.</div>`}
 function renderCalc(){
   const cap=+$('cCap').value,rk=+$('cRisk').value,en=+$('cEntry').value,st=+$('cStop').value,tg=+$('cTarget').value,sat=+$('cSat').value,fx=+$('cFx').value||1;
   const out=$('calcOut');
@@ -1771,6 +1807,7 @@ $('q').addEventListener('input',()=>{state.q=$('q').value;state.shown=40;renderR
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.flt){const k=t.dataset.flt;if(!['trend','rsi','hi','vol'].includes(k))return;if(t.value)state.flt[k]=t.value;else delete state.flt[k];state.shown=40;renderRadar()}});
 $('sortSel').addEventListener('change',()=>{state.sort=$('sortSel').value;state.shown=40;renderRadar()});
 ['cCap','cRisk','cEntry','cStop','cTarget','cSat','cFx'].forEach(id=>$(id).addEventListener('input',renderCalc));
+['kEtf','kAz','kFix','kPct','kFx','kGE','kGA','kTax'].forEach(id=>$(id).addEventListener('input',renderCosti));
 $('bFee').addEventListener('input',()=>{$('bFee').dataset.manual='1'});
 ['bPrice','bCpn','bMat','bNom','bFee'].forEach(id=>$(id).addEventListener('input',renderBtp));
 function btpFromForm(g){const o={id:uid(),name:String(g.name||'').trim().slice(0,40),isin:(String(g.isin||g.name||'').toUpperCase().match(ISIN_BTP)||[])[1]||'',price:+g.price,cpn:+g.cpn,mat:g.mat,nom:+g.nom,fee:+g.fee||0,date:g.date||new Date().toISOString().slice(0,10)};
@@ -1824,7 +1861,7 @@ $('jAdd').addEventListener('click',()=>{const t=$('jTk').value.trim().toUpperCas
 $('jTk').addEventListener('input',resetCool);
 
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){const u=$('updBar');if(u)u.hidden=false}})}catch(e){}}
-syncPlanInputs();renderPlan();renderSim();renderCalc();renderBtp();renderBtpDiary();renderPaper();renderDiary();
+syncPlanInputs();renderPlan();renderSim();renderCalc();renderCosti();renderBtp();renderBtpDiary();renderPaper();renderDiary();
 /* la sincronizzazione col cloud parte a intro finita: il suo rendering pesante non deve bloccare l'animazione */
 loadData().then(()=>{renderDiary();(window.introDone||Promise.resolve()).then(()=>{initDb();if(state.pendingCfg)openSettings()})});
 </script>

@@ -644,3 +644,8 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 
 - Nel Radar, sopra la ricerca, c'è il riquadro a scomparsa "Come leggere i segnali": ENTRA (ci sono le condizioni per valutare l'ingresso), ATTENDI (buon quadro, manca qualcosa), NEUTRO (niente di particolare), EVITA (sotto la media a 200 giorni: non entrare ora). Con mercato ribassista aggiunge la regola "stare fermi o ridurre".
 - Le etichette nelle schede sono in italiano: WATCH si legge ATTENDI (il valore interno resta WATCH, quindi dati e filtri non cambiano).
+
+### 7.1 septvicies · Costo di due ordini
+
+- Nel tab Calcola, sotto il calcolatore della posizione, c'è la scheda "Costo di due ordini insieme" (ETF più azione): costo di entrata e uscita (commissione fissa, percentuale, cambio in dollari sull'azione), soglia di pareggio per ciascuno, netto con tasse sul guadagno e rialzo lordo necessario per chiudere a +5% e +10% netto.
+- Il calcolo è in `costiCalc()` (funzione pura, testata in `tests/prova_costi.py`). I costi sono valori di esempio modificabili, non quelli di un broker preciso; le tasse sono 26% sul guadagno al netto dei costi. Non include bollo, ritenute sui dividendi esteri né spread denaro/lettera.
