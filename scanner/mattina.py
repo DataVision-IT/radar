@@ -30,7 +30,7 @@ def clip(s, k):
     return s if len(s) <= k else s[:k - 1].rstrip() + "…"
 
 
-def build(today, regime, events, new_sigs, journal, watch, quotes, exits, btp_lines, prices_at=""):
+def build(today, regime, events, new_sigs, journal, watch, quotes, exits, btp_lines, prices_at="", calendar=None):
     """today: date. events: [{d,k,t,n}]. new_sigs: [(ticker, punteggio)]. journal: posizioni aperte. watch: watchlist.
     quotes: {ticker: {p}}. exits: {id: {reasons:[{lv,t}]}}. btp_lines: [str]. prices_at: testo con l'ora dei prezzi."""
     L = ["TradingRadar · buongiorno", f"{GIORNI[today.weekday()]} {today.day} {MESI[today.month - 1]}"]
@@ -50,6 +50,15 @@ def build(today, regime, events, new_sigs, journal, watch, quotes, exits, btp_li
             quando = "OGGI" if d == 0 else "domani" if d == 1 else f"tra {d} giorni"
             L.append(f"- {quando}: {clip(e.get('t'), 80)}")
             if e.get("n"): L.append(f"  {clip(e['n'], 140)}")
+
+    cal = []
+    for t, kind, d in calendar or []:
+        try: k = (date.fromisoformat(str(d)[:10]) - today).days
+        except ValueError: continue
+        if 0 <= k <= 1: cal.append((k, f"- {clip(t, 14)}: {kind} {'oggi' if k == 0 else 'domani'}"))
+    if cal:
+        L += ["", "SUI TUOI TITOLI"] + [x[1] for x in sorted(cal, key=lambda x: x[0])[:MAX_ROWS]]
+        L.append("  I conti possono muovere il prezzo con un gap: valuta prima, non dopo.")
 
     rows = []
     for j in journal or []:
@@ -95,6 +104,6 @@ def build(today, regime, events, new_sigs, journal, watch, quotes, exits, btp_li
 
     L.append("")
     if urgent: L.append(f"{urgent} {'cosa' if urgent == 1 else 'cose'} da guardare. Sono segnali per rivalutare: la decisione resta tua.")
-    elif not ev: L.append("Niente di urgente oggi.")
+    elif not ev and not cal: L.append("Niente di urgente oggi.")
     if prices_at: L.append(f"Prezzi: {prices_at}.")
     return "\n".join(L)

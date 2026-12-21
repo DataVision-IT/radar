@@ -175,6 +175,17 @@ body.locked>*:not(#lock){visibility:hidden}
   <div id="liveCard"></div>
   <div class="srow"><input id="q" type="search" placeholder="Cerca ticker, nome o ISIN" autocomplete="off" aria-label="Cerca titolo"><select id="sortSel" aria-label="Ordina per" style="width:auto"><option value="score">Score</option><option value="rs">Forza relativa</option><option value="ins">Insider</option></select></div>
   <div class="chips" id="secChips"></div>
+  <details class="pdet" id="fltBox" style="margin:6px 0"><summary id="fltSum">Filtri</summary>
+    <div class="chips" id="fltPre" style="margin:8px 0"></div>
+    <div class="grid2">
+      <div><label for="fTrend">Trend</label><select id="fTrend" data-flt="trend"><option value="">Tutti</option><option value="50">Sopra la media a 50 giorni</option><option value="both">Sopra le medie a 50 e 200</option><option value="below">Sotto la media a 200</option></select></div>
+      <div><label for="fRsi">Slancio (RSI)</label><select id="fRsi" data-flt="rsi"><option value="">Tutti</option><option value="low">Sceso molto (sotto 35)</option><option value="mid">Normale (35-65)</option><option value="high">Salito molto (sopra 65)</option></select></div>
+      <div><label for="fHi">Distanza dal massimo di un anno</label><select id="fHi" data-flt="hi"><option value="">Tutti</option><option value="5">Entro il 5%</option><option value="15">Entro il 15%</option><option value="far">Oltre il 30% sotto</option></select></div>
+      <div><label for="fVol">Volumi</label><select id="fVol" data-flt="vol"><option value="">Tutti</option><option value="hi">Sopra il solito</option><option value="lo">Sotto il solito</option></select></div>
+    </div>
+    <button class="btn ghost sm" type="button" id="fltReset" style="margin-top:10px">Azzera i filtri</button>
+    <p class="note" style="margin:8px 0 0">I filtri restringono l'elenco in base ai numeri del titolo. Non dicono se conviene comprare.</p>
+  </details>
   <div class="note" id="radarSum" style="margin:4px 0 10px"></div>
   <div id="radarList"></div>
   <div id="idxBox"></div>
@@ -310,6 +321,10 @@ body.locked>*:not(#lock){visibility:hidden}
     <p class="note" id="syncNote"></p>
   </div>
 
+  <h2>Conti e dividendi dei tuoi titoli</h2>
+  <div class="card" id="calCard"></div>
+
+
   <h2>Watchlist</h2>
   <div class="card">
     <div class="grid2">
@@ -324,47 +339,6 @@ body.locked>*:not(#lock){visibility:hidden}
   </div>
   <div id="watchList"></div>
 
-  <h2>BTP e titoli di Stato</h2>
-  <div class="card">
-    <div><label for="tName">Nome o ISIN</label><input id="tName" placeholder="BTP 3% set 2029" maxlength="40" autocomplete="off"></div>
-    <div class="grid3" style="margin-top:10px">
-      <div><label for="tPrice">Prezzo acquisto</label><input id="tPrice" type="number" inputmode="decimal" step="any"></div>
-      <div><label for="tCpn">Cedola annua %</label><input id="tCpn" type="number" inputmode="decimal" step="any"></div>
-      <div><label for="tMat">Scadenza</label><input id="tMat" type="date"></div>
-    </div>
-    <div class="grid3" style="margin-top:10px">
-      <div><label for="tNom">Nominale (€)</label><input id="tNom" type="number" inputmode="decimal"></div>
-      <div><label for="tFee">Commissioni (€)</label><input id="tFee" type="number" inputmode="decimal" step="any" value="0"></div>
-      <div><label for="tDate">Data acquisto</label><input id="tDate" type="date"></div>
-    </div>
-    <div id="tMsg" class="note" style="margin-top:8px"></div>
-    <button class="btn" style="margin-top:6px" id="tAdd" type="button">Aggiungi BTP</button>
-  </div>
-  <div id="btpList"></div>
-
-  <h2>Salvadanaio: il tuo obiettivo</h2>
-  <div class="card" id="goalBox">
-    <p class="note" style="margin:0 0 10px">Segna quanto vuoi mettere da parte e in quanto tempo ci arrivi. <b>Non è un conto</b>: l'app non custodisce soldi, fa solo il calcolo. Il tasso lo scrivi tu: controlla quello vero del conto o del prodotto che usi, perché cambia nel tempo.</p>
-    <label for="gName">Nome dell'obiettivo</label><input id="gName" maxlength="30" placeholder="Es. Fondo emergenze" autocomplete="off">
-    <div class="grid2" style="margin-top:8px"><div><label for="gSaved">Già messi da parte (€)</label><input id="gSaved" type="number" inputmode="decimal" min="0" step="any"></div><div><label for="gTarget">Obiettivo (€)</label><input id="gTarget" type="number" inputmode="decimal" min="0" step="any"></div></div>
-    <div class="grid2" style="margin-top:8px"><div><label for="gMonthly">Versi ogni mese (€)</label><input id="gMonthly" type="number" inputmode="decimal" min="0" step="any"></div><div><label for="gRate">Tasso annuo lordo (%)</label><input id="gRate" type="number" inputmode="decimal" min="0" max="30" step="any"></div></div>
-    <label for="gTax" style="margin-top:8px">Tasse sugli interessi</label><select id="gTax"><option value="26">26% (conti e prodotti ordinari)</option><option value="12.5">12,5% (titoli di Stato)</option><option value="0">Nessuna (solo per confronto)</option></select>
-    <div id="goalOut" style="margin-top:10px"></div></div>
-
-  <h2>Portafoglio di prova</h2>
-  <div class="card">
-    <p class="note" style="margin:0 0 10px">Compra "finto" con i prezzi veri dell'app e guarda com'è andata, senza rischiare soldi. Rendimento senza costi e tasse, nella valuta del titolo.</p>
-    <div class="grid3">
-      <div><label for="pTk">Ticker</label><input id="pTk" placeholder="VNGA60.MI" maxlength="14" autocomplete="off" autocapitalize="characters"></div>
-      <div><label for="pAmt">Importo (€)</label><input id="pAmt" type="number" inputmode="decimal" value="1000"></div>
-      <div><label for="pPx">Prezzo (vuoto = attuale)</label><input id="pPx" type="number" inputmode="decimal" step="any"></div>
-    </div>
-    <div id="pMsg" class="note" style="margin-top:8px"></div>
-    <button class="btn ghost sm" type="button" id="pSet" style="margin-top:10px">Aggiungi il set di confronto (5 titoli)</button>
-    <p class="note" id="pSetMsg" style="margin:6px 0 0">XEON, Vanguard 40/60/80 e VWCE: 1.000 € ciascuno nella prova e avviso "scende del 5%" in watchlist. Quelli già presenti restano com'erano.</p>
-    <button class="btn" style="margin-top:6px" id="pAdd" type="button">Aggiungi al portafoglio di prova</button>
-  </div>
-  <div id="paperList"></div>
 
   <h2>Diario operazioni</h2>
   <div class="card">
@@ -386,6 +360,51 @@ body.locked>*:not(#lock){visibility:hidden}
   <div id="stats"></div>
   <div id="insights"></div>
   <div id="tradeList"></div>
+
+
+  <h2>Portafoglio di prova</h2>
+  <div class="card">
+    <p class="note" style="margin:0 0 10px">Compra "finto" con i prezzi veri dell'app e guarda com'è andata, senza rischiare soldi. Rendimento senza costi e tasse, nella valuta del titolo.</p>
+    <div class="grid3">
+      <div><label for="pTk">Ticker</label><input id="pTk" placeholder="VNGA60.MI" maxlength="14" autocomplete="off" autocapitalize="characters"></div>
+      <div><label for="pAmt">Importo (€)</label><input id="pAmt" type="number" inputmode="decimal" value="1000"></div>
+      <div><label for="pPx">Prezzo (vuoto = attuale)</label><input id="pPx" type="number" inputmode="decimal" step="any"></div>
+    </div>
+    <div id="pMsg" class="note" style="margin-top:8px"></div>
+    <button class="btn ghost sm" type="button" id="pSet" style="margin-top:10px">Aggiungi il set di confronto (5 titoli)</button>
+    <p class="note" id="pSetMsg" style="margin:6px 0 0">XEON, Vanguard 40/60/80 e VWCE: 1.000 € ciascuno nella prova e avviso "scende del 5%" in watchlist. Quelli già presenti restano com'erano.</p>
+    <button class="btn" style="margin-top:6px" id="pAdd" type="button">Aggiungi al portafoglio di prova</button>
+  </div>
+  <div id="paperList"></div>
+
+
+  <h2>BTP e titoli di Stato</h2>
+  <div class="card">
+    <div><label for="tName">Nome o ISIN</label><input id="tName" placeholder="BTP 3% set 2029" maxlength="40" autocomplete="off"></div>
+    <div class="grid3" style="margin-top:10px">
+      <div><label for="tPrice">Prezzo acquisto</label><input id="tPrice" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="tCpn">Cedola annua %</label><input id="tCpn" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="tMat">Scadenza</label><input id="tMat" type="date"></div>
+    </div>
+    <div class="grid3" style="margin-top:10px">
+      <div><label for="tNom">Nominale (€)</label><input id="tNom" type="number" inputmode="decimal"></div>
+      <div><label for="tFee">Commissioni (€)</label><input id="tFee" type="number" inputmode="decimal" step="any" value="0"></div>
+      <div><label for="tDate">Data acquisto</label><input id="tDate" type="date"></div>
+    </div>
+    <div id="tMsg" class="note" style="margin-top:8px"></div>
+    <button class="btn" style="margin-top:6px" id="tAdd" type="button">Aggiungi BTP</button>
+  </div>
+  <div id="btpList"></div>
+
+
+  <h2>Salvadanaio: il tuo obiettivo</h2>
+  <div class="card" id="goalBox">
+    <p class="note" style="margin:0 0 10px">Segna quanto vuoi mettere da parte e in quanto tempo ci arrivi. <b>Non è un conto</b>: l'app non custodisce soldi, fa solo il calcolo. Il tasso lo scrivi tu: controlla quello vero del conto o del prodotto che usi, perché cambia nel tempo.</p>
+    <label for="gName">Nome dell'obiettivo</label><input id="gName" maxlength="30" placeholder="Es. Fondo emergenze" autocomplete="off">
+    <div class="grid2" style="margin-top:8px"><div><label for="gSaved">Già messi da parte (€)</label><input id="gSaved" type="number" inputmode="decimal" min="0" step="any"></div><div><label for="gTarget">Obiettivo (€)</label><input id="gTarget" type="number" inputmode="decimal" min="0" step="any"></div></div>
+    <div class="grid2" style="margin-top:8px"><div><label for="gMonthly">Versi ogni mese (€)</label><input id="gMonthly" type="number" inputmode="decimal" min="0" step="any"></div><div><label for="gRate">Tasso annuo lordo (%)</label><input id="gRate" type="number" inputmode="decimal" min="0" max="30" step="any"></div></div>
+    <label for="gTax" style="margin-top:8px">Tasse sugli interessi</label><select id="gTax"><option value="26">26% (conti e prodotti ordinari)</option><option value="12.5">12,5% (titoli di Stato)</option><option value="0">Nessuna (solo per confronto)</option></select>
+    <div id="goalOut" style="margin-top:10px"></div></div>
 </section>
 
 <!-- ============ SHEET DETTAGLIO ============ -->
@@ -496,7 +515,7 @@ function wipeLocal(){try{Object.keys(localStorage).filter(k=>k.startsWith('ar_')
   try{caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)))}catch(e){}setTimeout(()=>location.replace(location.pathname),300)}
 if(Lock.on())document.body.classList.add('locked');
 const CHECKS=['Broker in regime amministrato scelto (es. Directa, Fineco) — le tasse sulle plusvalenze le gestisce lui','Commissioni verificate: profilo variabile (es. 0,19% con minimo) o PAC a zero commissioni sugli ETF','Regola personale: nessun ingresso per emotività o notizia social; ogni ingresso passa dal Calcolatore e ha stop-loss e tesi scritti nel Diario'];
-const state={data:null,items:[],market:null,q:'',sort:'score',shown:40,sector:'Tutti',
+const state={flt:{},data:null,items:[],market:null,q:'',sort:'score',shown:40,sector:'Tutti',
   plan:Object.assign({capital:1000,core:70,res:20,sat:10,t1:false,t2:false,checks:[false,false,false]},lsGet('ar_plan',{})),
   journal:lsGet('ar_journal',[]),watch:lsGet('ar_watch',[]),db:null};
 var RULE_COST={mi:6.5,ue:16,us:17};   // costo stimato per ordine con le tariffe lette (Intesa): da verificare sulla schermata d'ordine
@@ -651,9 +670,24 @@ function tagsOf(x){const t=[],m=x.m,s=x.sc,e=x.x||{};
   t.push(['RSI '+Math.round(m.rsi),'']);t.push([sgn((m.price/m.high52-1)*100)+' da max 52w','']);
   if(!x.fund&&x.s!=='ETF')t.push(['fondamentali n.d.','']);
   if(x.s==='ETF'){const te=num(x.ter);if(te===te)t.push(['TER '+f2(te)+'%','']);if(x.pol==='acc'||x.pol==='dist')t.push([x.pol==='acc'?'Accumulazione':'Distribuzione',''])}
-  if(e.er){const d=daysTo(e.er);t.push(['Conti tra '+d+(d===1?' giorno':' giorni'),'wn'])}
+  if(e.er&&daysTo(e.er)<=14){const d=daysTo(e.er);t.push(['Conti tra '+d+(d===1?' giorno':' giorni'),'wn'])}
   return t}
 const SEC_ORDER=['Tech/AI','Semi','Pharma','Emerging','Industria','Finanza','Consumo','Energia','Milano','Europa','ETF','Altro'],SEC_LABEL={Semi:'Semiconduttori'};
+var FLT_PRE=[['Vicini ai massimi',{trend:'both',hi:'5'}],['Ipervenduti in trend',{trend:'both',rsi:'low'}],['Volumi anomali',{vol:'hi',trend:'50'}]];
+function fltOk(x,f){const m=x.m||{},p=+m.price,a50=+m.sma50,a200=+m.sma200,r=+m.rsi,h=+m.high52,v=+m.volRatio,fin=Number.isFinite;
+  if(f.trend==='50'&&!(fin(a50)&&p>=a50))return false;
+  if(f.trend==='both'&&!(fin(a50)&&fin(a200)&&p>=a50&&p>=a200))return false;
+  if(f.trend==='below'&&!(fin(a200)&&p<a200))return false;
+  if(f.rsi==='low'&&!(fin(r)&&r<35))return false;
+  if(f.rsi==='mid'&&!(fin(r)&&r>=35&&r<=65))return false;
+  if(f.rsi==='high'&&!(fin(r)&&r>65))return false;
+  if(f.hi){if(!(fin(h)&&h>0&&p>0))return false;const d=(1-p/h)*100;if(f.hi==='5'&&d>5)return false;if(f.hi==='15'&&d>15)return false;if(f.hi==='far'&&d<=30)return false}
+  if(f.vol==='hi'&&!(fin(v)&&v>=1.5))return false;
+  if(f.vol==='lo'&&!(fin(v)&&v<=0.7))return false;return true}
+function fltCount(){return Object.keys(state.flt).filter(k=>state.flt[k]).length}
+function renderFilters(){const n=fltCount();$('fltSum').textContent=n?`Filtri (${n} attiv${n===1?'o':'i'})`:'Filtri';
+  document.querySelectorAll('[data-flt]').forEach(e=>{e.value=state.flt[e.dataset.flt]||''});
+  $('fltPre').innerHTML=FLT_PRE.map((p,i)=>`<button data-fpre="${i}" class="${Object.keys(p[1]).length===n&&Object.keys(p[1]).every(k=>state.flt[k]===p[1][k])?'on':''}">${esc(p[0])}</button>`).join('')}
 function renderRadar(){
   try{renderHighlights()}catch(e){}
   const SECS=['Tutti','Segnali','Precoci',...CLS_ORDER.slice(1).filter(c=>state.items.some(i=>i.s==='ETF'&&acOf(i)===c)).map(c=>'cls:'+c),...SEC_ORDER.filter(x=>x!=='ETF'&&state.items.some(i=>i.s===x))];
@@ -665,13 +699,15 @@ function renderRadar(){
   else if(state.sector==='Precoci')L=L.filter(EARLY);
   else if(String(state.sector).startsWith('cls:'))L=L.filter(x=>acOf(x)===state.sector.slice(4));
   else if(state.sector!=='Tutti')L=L.filter(x=>x.s===state.sector);
+  if(fltCount()){const f=state.flt;L=L.filter(x=>fltOk(x,f))}
   const key={score:x=>x.sc.total,rs:x=>x.rs||0,ins:x=>(x.x.ins&&x.x.ins.v)||0}[state.sort];L.sort((a,b)=>key(b)-key(a)||b.sc.total-a.sc.total);
   const ent=state.items.filter(x=>x.sc.signal==='ENTRA').length,pre=state.items.filter(EARLY).length,st=state.data.stats;
   $('radarSum').textContent=(st?`Analizzati ${st.scanned} titoli su ${st.universe}, qui i migliori ${state.items.length}`:`${state.items.length} titoli scansionati`)+` · ${ent} con setup d'ingresso · ${pre} precoci`;
+  renderFilters();if(fltCount())$('radarSum').textContent+=` · filtrati: ${L.length}`;
   const shown=L.slice(0,state.shown);
   $('radarList').innerHTML=shown.length?shown.map(x=>`<div class="card item s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row">${ring(x.sc.total)}<div class="grow"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${x.sc.signal}">${x.sc.signal}</span></div><div class="nm">${esc(x.n)}${x.s?' · '+esc(SEC_LABEL[x.s]||x.s):''}</div></div></div>
     <div class="row between" style="margin-top:8px"><div><span class="num" style="font-weight:700">${f2(x.m.price)}</span> <span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${spark(x.c||x.spark||[])}</div>
-    <div class="tags">${tagsOf(x).map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div></div>`).join(''):'<div class="empty">Nessun titolo in questa vista.</div>';
+    <div class="tags">${tagsOf(x).map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div></div>`).join(''):`<div class="empty">Nessun titolo in questa vista${fltCount()?': prova ad azzerare i filtri':''}.</div>`;
   const more=$('moreBtn');more.style.display=L.length>shown.length?'inline-block':'none';more.textContent=`Mostra altri ${Math.min(40,L.length-shown.length)} (restano ${L.length-shown.length})`}
 function spark(c){const a=c.slice(-60);if(a.length<2)return'';const up=a[a.length-1]>=a[0],mn=Math.min(...a),mx=Math.max(...a),w=96,h=36;
   const pts=a.map((x,i)=>(i/(a.length-1)*w).toFixed(1)+','+(h-2-(x-mn)/((mx-mn)||1)*(h-4)).toFixed(1)).join(' ');
@@ -701,7 +737,6 @@ function chartSVG(x){const N=170,c=x.c,s50=smaSeries(c,50),s200=smaSeries(c,200)
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafico prezzo con medie mobili 50 e 200">${grid}${ax}${line(a200,'var(--dn)',1.3)}${line(a50,'var(--wn)',1.3)}${line(cc,'var(--tx)',1.7)}
   <g transform="translate(${pl+4},${H-3})"><text fill="var(--tx)">— Prezzo</text><text x="62" style="fill:var(--wn)">— SMA50</text><text x="118" style="fill:var(--dn)">— SMA200</text></g></svg>`}
 function whyBlock(x){const e=x.x||{},o=[];
-  if(e.er){const d=daysTo(e.er);o.push(`<p class="why"><b>Conti in arrivo (${esc(String(e.er).slice(8,10))}/${esc(String(e.er).slice(5,7))}, tra ${esc(d)} gg).</b> Entrare prima di un bilancio espone a gap in entrambe le direzioni: molti aspettano dopo.</p>`)}
   if(e.ins)o.push(`<p class="why"><b>Acquisti degli insider.</b> ${e.ins.n===1?'Un insider ha':esc(e.ins.n)+' insider hanno'} comprato azioni proprie sul mercato per $${kfmt(e.ins.v)} (ultimo ${esc(e.ins.d)} gg fa${e.ins.top?', tra loro un dirigente di vertice':''}). Fonte: Form 4 della SEC.</p>`)
   if(e.vcp)o.push('<p class="why"><b>Contrazione di volatilità (VCP).</b> Negli ultimi 60 giorni i tre tratti da 20 giorni hanno range sempre più stretti e i volumi si stanno prosciugando, vicino ai massimi: i venditori si esauriscono. È il pattern che Minervini cerca prima di un breakout.</p>')
   if(e.sec)o.push('<p class="why"><b>Settore forte.</b> Appartiene a uno dei tre settori con la forza relativa mediana più alta: i leader di solito si muovono insieme al loro gruppo.</p>')
@@ -729,11 +764,11 @@ function lastSession(now){if(!now)return'';let t=new Date(now.d+'T12:00:00Z'),wd
   if(wd===6)back=1;else if(wd===0)back=2;else if(now.h<1110){back=wd===1?3:1}
   t.setUTCDate(t.getUTCDate()-back);return t.toISOString().slice(0,10)}
 function asofLine(x){const a=x&&x.asof;if(!/^\d{4}-\d{2}-\d{2}$/.test(a||''))return'';const ds=a.slice(8,10)+'/'+a.slice(5,7),last=lastSession(romeNow());
-  const old=last&&a<last;return`<div class="note" style="margin:0 0 6px">Prezzo della chiusura del <b>${esc(ds)}</b>${old?` · <span class="warn-t">più vecchio dell'ultima seduta (${esc(last.slice(8,10)+'/'+last.slice(5,7))}): il prezzo sul tuo broker può essere diverso</span>`:''}</div>`}
+  const old=last&&a<last;return`Ultima chiusura nel dato: <b>${esc(ds)}</b>${old?` · <span class="warn-t">più vecchia dell'ultima seduta (${esc(last.slice(8,10)+'/'+last.slice(5,7))}): confronta il prezzo con il tuo broker</span>`:''}`}
 /* equivalente in euro per i titoli USA (cambio euro/dollaro dall'ultima chiusura, solo informativo) */
 function eurLine(x){const f=state.data&&state.data.fx;if(!f||!x||!x.m)return'';const r=Number(f.usd),px=Number(x.m.price);
   if(!(r>0.5&&r<2)||!(px>0)||!/^[A-Z]{1,5}$/.test(x.t||'')||!/^\d{4}-\d{2}-\d{2}$/.test(f.d||''))return'';
-  return`<div class="note" style="margin:0 0 6px">In euro circa <b class="num">${nfmt(px/r,2)} €</b> (cambio ${nfmt(r,4)} dollari per euro, chiusura del ${esc(f.d.slice(8,10)+'/'+f.d.slice(5,7))}). Su un broker in euro il prezzo reale include anche il suo spread.</div>`}
+  return`In euro circa <b class="num">${nfmt(px/r,2)} €</b> <span class="note">(cambio ${nfmt(r,4)}, chiusura del ${esc(f.d.slice(8,10)+'/'+f.d.slice(5,7))})</span>`}
 /* MERCATO APERTO/CHIUSO: orari ordinari per borsa, festivi non considerati */
 var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.(PA|AS)$/,'Europe/Paris',540,1050,'Parigi'],[/\.L$/,'Europe/London',480,990,'Londra']];
 function mktRule(t){t=String(t||'');for(const r of MKT_RULES)if(r[0].test(t))return r;return null}
@@ -744,11 +779,16 @@ function mktStatus(t,now){now=now||new Date();const r=mktRule(t);if(!r)return nu
   const n=mktNextOpen(r,now);let txt='';if(n){const f=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false}).format(n);txt=f}
   return{open:false,name:r[4],next:txt}}
 function mktLine(t){const m=mktStatus(t);if(!m)return'';
-  return m.open?`<div class="note" style="margin:0 0 6px">🟢 Mercato ${esc(m.name)} aperto ora: il prezzo si muove (può avere qualche minuto di ritardo).</div>`
-   :`<div class="note" style="margin:0 0 6px">🌙 <b>Mercato ${esc(m.name)} chiuso.</b> Il prezzo è quello dell'ultima chiusura e non cambia fino alla riapertura${m.next?` (${esc(m.next)}, ora italiana)`:''}. Festivi non considerati.</div>`}
+  return m.open?`🟢 <b>Mercato ${esc(m.name)} aperto</b>: prezzo con qualche minuto di ritardo`
+   :`🌙 <b>Mercato ${esc(m.name)} chiuso</b>${m.next?`, riapre ${esc(m.next)} (ora italiana)`:''}`}
+/* un solo riquadro di stato: mercato, data del prezzo, equivalente in euro */
+function statusBlock(x){const L=[mktLine(x.t),asofLine(x),eurLine(x)].filter(Boolean);
+  return L.length?`<div class="card" style="padding:8px 12px;margin:0 0 8px;font-size:13px;line-height:1.55">${L.map(l=>`<div>${l}</div>`).join('')}</div>`:''}
+/* avvisi sulla qualità del dato: una volta sola, in evidenza */
+function dqBlock(x){const w=Array.isArray(x&&x.dq)?x.dq.filter(q=>typeof q==='string').slice(0,3):[];
+  return w.length?`<div class="card warn" style="font-size:14px;margin:0 0 8px"><b>Attenzione ai dati.</b><ul style="margin:4px 0 0;padding-left:18px">${w.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div>`:''}
 function dataBlock(x){const d=x.asof&&/^\d{4}-\d{2}-\d{2}$/.test(x.asof)?x.asof.slice(8,10)+'/'+x.asof.slice(5,7)+'/'+x.asof.slice(0,4):'';
-  const w=Array.isArray(x.dq)?x.dq.filter(q=>typeof q==='string').slice(0,3):[];
-  return`<h3>Qualità del dato</h3>${w.map(q=>`<div class="card warn" style="font-size:14px;margin-bottom:8px"><b>Attenzione:</b> ${esc(q)}.</div>`).join('')}${vfBlock(x)}<div class="card"><p class="note" style="margin:0">Fonte dei prezzi: Yahoo Finance, gratuita e <b>non ufficiale</b>${x.fund&&x.fund.src==='sec'?'. Bilanci (crescita, margini, cassa): documenti depositati alla <b>SEC</b>, fonte ufficiale':''}${d?`; ultima chiusura nel dato: <b>${esc(d)}</b>`:''}. I prezzi possono avere qualche minuto di ritardo ed errori. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
+  return`<h3>Qualità del dato</h3>${vfBlock(x)}<div class="card"><p class="note" style="margin:0">Fonte dei prezzi: Yahoo Finance, gratuita e <b>non ufficiale</b>${x.fund&&x.fund.src==='sec'?'. Bilanci (crescita, margini, cassa): documenti depositati alla <b>SEC</b>, fonte ufficiale':''}. I prezzi possono avere qualche minuto di ritardo ed errori. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
 function costBlock(x){const ter=num(x.ter),pol=x.pol==='acc'||x.pol==='dist'?x.pol:'';if(!(ter===ter)&&!pol)return'';
   const t=ter===ter?`<p style="margin:0"><b>Costo annuo (TER): ${f2(ter)}%</b>: su 1.000 € sono <span class="num">${f2(ter*10)} €</span> l'anno, su 5.000 € <span class="num">${f2(ter*50)} €</span>. Si toglie da solo dal prezzo, non lo vedi in estratto conto.</p>`:'';
   const p=pol==='acc'?'<p class="note" style="margin:8px 0 0"><b>Accumulazione.</b> Dividendi e cedole restano nel fondo e fanno salire il prezzo. Non incassi nulla finché non vendi, e la tassa (di norma il 26% sul guadagno) si paga alla vendita.</p>'
@@ -933,14 +973,12 @@ function explainBlock(x){const m=x&&x.m,s=x&&x.sc;if(!m||!s)return'';const n=v=>
   if(atr>0)L.push(`<b>Quanto balla.</b> In media si muove di circa ${f2(atr/p*100)}% al giorno. ${atr/p*100>=3?'È molto: aspettati giornate rosse anche dentro un buon andamento.':atr/p*100>=1.5?'È un livello medio per un titolo singolo.':'È poco: si muove piano.'}`);
   if(h52>0){const d=(p/h52-1)*100;L.push(`<b>Rispetto al massimo di un anno (${f2(h52)}).</b> ${d>=-1?'Sei sul massimo o quasi: tutti quelli che hanno comprato prima sono in guadagno, ma comprare in alto ha un rischio.':`È ${f2(Math.abs(d))}% sotto.`}`)}
   if(vr>0)L.push(`<b>Volumi.</b> ${vr>=1.5?'Oggi si scambia molto più del solito: c\'è interesse, in un senso o nell\'altro.':vr<=0.7?'Oggi si scambia meno del solito: i movimenti contano meno.':'Si scambia nella norma.'}`);
-  const sg=s.signal==='ENTRA'?'I filtri di trend, forza e volumi sono tutti passati.':s.signal==='WATCH'?'Manca ancora qualcosa tra trend, forza e volumi: per l\'app conviene aspettare.':'Il trend non è dalla tua parte.';
-  const C=[];if(Array.isArray(x.dq))x.dq.filter(q=>typeof q==='string').slice(0,2).forEach(q=>C.push(esc(q)));
+  const C=[];
   if(!/\.[A-Z]{1,2}$/.test(x.t||'')&&x.s!=='ETF')C.push('È quotato in dollari: il risultato in euro dipende anche dal cambio.');
   if(x.s!=='ETF')C.push('Un titolo singolo oscilla più di un ETF: tutto il risultato dipende da una sola azienda.');
   return`<details class="card" style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">Spiega questo titolo in parole semplici</summary>
   <ul style="margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5">${L.map(t=>`<li>${t}</li>`).join('')}</ul>
-  <p style="margin:8px 0 0;font-size:13.5px"><b>In sintesi.</b> ${sg}</p>
-  ${C.length?`<div style="margin:8px 0 0;font-size:13.5px"><b>Attenzione.</b><ul style="margin:2px 0 0;padding-left:18px">${C.map(t=>`<li>${t}</li>`).join('')}</ul></div>`:''}
+  ${C.length?`<div style="margin:8px 0 0;font-size:13.5px"><b>Da tenere presente.</b><ul style="margin:2px 0 0;padding-left:18px">${C.map(t=>`<li>${t}</li>`).join('')}</ul></div>`:''}
   <p class="note" style="margin:8px 0 0">Sono frasi generate dai numeri del titolo, non previsioni e non un consiglio personalizzato.</p></details>`}
 function verdictBlock(x,stop,risk,t2,t3){const m=x.m,s=x.sc,p=m.price,bear=state.market&&state.market.regime==='ribassista',er=x.x&&x.x.er?daysTo(x.x.er):null,etf=x.s==='ETF';
   const H=s.signal==='ENTRA'?['Setup d\'ingresso valido','var(--up)','Il titolo passa i filtri di trend, forza e volumi.']:s.signal==='WATCH'?['Da seguire, non ancora pronto','var(--wn)','Manca ancora qualcosa: di solito conviene aspettare che il quadro si completi.']:['Meglio aspettare','var(--dn)','Il trend non è dalla tua parte: la regola è non comprare in discesa sperando nel rimbalzo.'];
@@ -993,13 +1031,13 @@ function openSheet(t){
   const inW=state.watch.some(w=>w.t===x.t);
   $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span><span class="badge b-${s.signal}">${s.signal}</span></div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-o="${f2(m.price)}">${f2(m.price)}</span> <span class="num ${m.chg1d>=0?'good':'bad'}" id="shChg" data-o="${sgn(m.chg1d)}" data-c="num ${m.chg1d>=0?'good':'bad'}">${sgn(m.chg1d)}</span></div>${ring(s.total)}</div>
-  ${mktLine(x.t)}${asofLine(x)}${eurLine(x)}
+  ${statusBlock(x)}${dqBlock(x)}
   ${x.c?'<div id="ichHost"></div>':liteChart(x.spark)}
   ${verdictBlock(x,stop,risk,t2,t3)}
-  ${explainBlock(x)}
   <div class="grid2" style="margin:12px 0"><button class="btn" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn ghost" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>
   <button class="btn ghost" style="width:100%;margin:-4px 0 12px" data-live="${esc(x.t)}">Grafico dal vivo (TradingView)</button>
   ${quickAlertBlock(x)}
+  ${explainBlock(x)}
   ${whyBlock(x)}
   ${x.s==='ETF'?classNote(x)+idBlock(x)+pacBlock(x):''}
   <details class="pdet"><summary>Dettagli tecnici e dati</summary>
@@ -1195,21 +1233,26 @@ function renderGoal(){const box=$('goalBox');if(!box)return;const g=goalClean(st
    <div class="kv num"><span>Tra 12 mesi</span><span>${nfmt(c.y1,0)} €</span><span>di cui interessi netti</span><span>${nfmt(c.int1,0)} €</span></div>
    <p class="note" style="margin:8px 0 0">Stima: il tasso reale cambia e non è garantito, l'imposta è applicata sugli interessi come se fosse mensile. Non è un consiglio personalizzato.</p>`}
 function goalRead(save){const g=goalClean({name:$('gName').value,saved:$('gSaved').value,target:$('gTarget').value,monthly:$('gMonthly').value,rate:$('gRate').value,tax:$('gTax').value});state.plan.goal=g;if(save)savePlan();renderGoal()}
-function renderPaper(){renderGoal();syncSetButtons();const el=$('paperList');if(!el)return;const L=paperList().sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(!L.length){el.innerHTML='';return}
+/* BTP della sezione "BTP e titoli di Stato": entrano nel totale del portafoglio di prova (prezzo di mercato se noto, altrimenti quanto pagato; cedole incassate escluse) */
+function btpPaper(){let inv=0,val=0,n=0;btpList().forEach(b=>{const nom=+b.nom,px=+b.price;if(!(nom>0&&nom<1e8&&px>0&&px<300))return;const m=ISIN_BTP.exec((String(b.isin||'')+' '+String(b.name||'')).toUpperCase()),v=m?btpLive(m[1]):null,c=nom*px/100;inv+=c;val+=v&&+v.p>0&&+v.p<300?nom*(+v.p)/100:c;n++});return{inv,val,n}}
+function paperHead(val,inv,bp,split){const tr=inv>0?(val/inv-1)*100:0;
+  return`<div class="card"><div class="row between"><div><div class="note">Valore del portafoglio di prova</div><div class="num" style="font-weight:700;font-size:20px">${nfmt(val)} €</div></div><div class="num" style="text-align:right"><div class="note">su ${nfmt(inv,0)} € investiti</div><b class="${tr>=0?'good':'bad'}" style="font-size:18px">${npc(tr)}</b></div></div>${bp.n?`<p class="note num" style="margin:8px 0 0">${split}</p>`:''}`}
+function renderPaper(){renderGoal();syncSetButtons();const el=$('paperList');if(!el)return;const L=paperList().sort((a,b)=>String(b.date).localeCompare(String(a.date))),bp=btpPaper();if(!L.length&&!bp.n){el.innerHTML='';return}
+  if(!L.length){el.innerHTML=paperHead(bp.val,bp.inv,bp,'Solo BTP, presi dalla sezione "BTP e titoli di Stato".')+'<p class="note" style="margin:8px 0 0">Valore al prezzo di mercato, senza le cedole incassate e senza tasse. Aggiungi qui sopra azioni o ETF per vederli nello stesso totale.</p></div>';return}
   const spy=paperItem('SPY'),sd=spy&&spy.c?seriesDates(spy):null;let inv=0,val=0;
   const cards=L.map(p=>{const it=paperItem(p.t),cur=it&&it.m?+it.m.price:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
     const eq=eqShare(it);let vs='';if(ret!=null&&eq!=null){if(eq===0)vs='<span>Azioni nel fondo</span><span>0%: non è fatto per battere le azioni</span>';else{const bm=refMix(eq,p.date);vs=`<span>Azioni nel fondo</span><span>${nfmt(eq,0)}%</span>`+(bm!=null?`<span>Vs mix di riferimento</span><span class="${ret-bm>=0?'good':'bad'}">${npc(ret-bm)}</span>`:'')}}
     const d=Math.max(0,Math.round((Date.now()-Date.parse(p.date+'T12:00:00Z'))/864e5));
     return`<div class="card" data-live="${esc(p.t)}" style="cursor:pointer" role="button" tabindex="0" aria-label="Apri il grafico di ${esc(p.t)}"><div class="row between"><div class="grow"><span class="tk" style="font-size:14px">${av(it||{t:p.t})}${esc(p.t)}</span> <span class="note">${esc(it?cutName(it.n):'')}</span></div><button class="x" data-paper-del="${esc(p.id)}" aria-label="Elimina posizione di prova">×</button></div>
     <div class="kv num" style="margin-top:8px"><span>Entrata</span><span>${nfmt(+p.price)} · ${esc(String(p.date).split('-').reverse().join('/'))} (${d} gg)</span><span>Ora</span><span>${cur>0?nfmt(cur):'–'}</span><span>Risultato</span><span class="${ret==null?'':ret>=0?'good':'bad'}">${ret==null?'–':npc(ret)+' ('+(ret>=0?'+':'')+nfmt(v-p.amt)+' € su '+nfmt(+p.amt,0)+' €)'}</span>${vs}</div><div class="note" style="margin-top:8px;color:var(--ac)">Tocca per il grafico dal vivo ›</div></div>`}).join('');
-  const tr=inv>0?(val/inv-1)*100:0;
-  let eqA=0,eqN=0;L.forEach(p=>{const e=eqShare(paperItem(p.t));if(e!=null){eqA+=+p.amt*e;eqN+=+p.amt}});const eqW=eqN>0?eqA/eqN:null;
-  const oldest=L.reduce((m,p)=>String(p.date)<m?String(p.date):m,'9999-99-99'),days=Math.max(0,Math.round((Date.now()-Date.parse(oldest+'T12:00:00Z'))/864e5)),fee=L.length*RULE_COST.mi,fpc=inv>0?fee/inv*100:0,trF=inv>0?((val-fee)/inv-1)*100:0;
-  const sum=`<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Dopo ${days} ${days===1?'giorno':'giorni'}: ${npc(tr)} (${val-inv>=0?'+':'−'}${nfmt(Math.abs(val-inv))} €).</b>${days<30?' È troppo presto per giudicare: in pochi giorni conta il caso. Rivedi i risultati dopo almeno tre mesi.':''}</p>
-  ${eqW!=null?`<p class="note" style="margin:6px 0 0"><b style="color:var(--tx)">Azioni nel portafoglio: circa ${nfmt(eqW,0)}%.</b> È questa quota, più dei singoli fondi, a decidere quanto sale e quanto scende. Se le azioni perdessero il 20%, perderesti circa ${nfmt(inv*eqW/100*0.2,0)} € (${npc(-eqW*0.2)}): è una stima semplice, la Prova di stress nel Piano è più precisa.</p>`:''}
+  const invT=inv+bp.inv,valT=val+bp.val,tr=invT>0?(valT/invT-1)*100:0;
+  let eqA=0,eqN=0;L.forEach(p=>{const e=eqShare(paperItem(p.t));if(e!=null){eqA+=+p.amt*e;eqN+=+p.amt}});const eqW=eqN>0&&invT>0?eqA/invT:null;
+  const oldest=L.reduce((m,p)=>String(p.date)<m?String(p.date):m,'9999-99-99'),days=Math.max(0,Math.round((Date.now()-Date.parse(oldest+'T12:00:00Z'))/864e5)),fee=L.length*RULE_COST.mi,fpc=inv>0?fee/inv*100:0,trF=invT>0?((valT-fee)/invT-1)*100:0;
+  const sum=`<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Dopo ${days} ${days===1?'giorno':'giorni'}: ${npc(tr)} (${valT-invT>=0?'+':'−'}${nfmt(Math.abs(valT-invT))} €).</b>${days<30?' È troppo presto per giudicare: in pochi giorni conta il caso. Rivedi i risultati dopo almeno tre mesi.':''}</p>
+  ${eqW!=null?`<p class="note" style="margin:6px 0 0"><b style="color:var(--tx)">Azioni nel portafoglio: circa ${nfmt(eqW,0)}%.</b> È questa quota, più dei singoli fondi, a decidere quanto sale e quanto scende. Se le azioni perdessero il 20%, perderesti circa ${nfmt(invT*eqW/100*0.2,0)} € (${npc(-eqW*0.2)}): è una stima semplice, la Prova di stress nel Piano è più precisa.</p>`:''}
   <p class="note" style="margin:6px 0 0"><b style="color:var(--tx)">Commissioni non incluse.</b> ${L.length} ${L.length===1?'acquisto':'acquisti'} a Milano costano circa ${nfmt(fee)} € (${nfmt(fpc,2)}%): dopo le commissioni il risultato è ${npc(trF)}.</p>
   <p class="note" style="margin:6px 0 0"><b style="color:var(--tx)">Mix di riferimento:</b> la stessa quota di azioni in un ETF mondiale (SWDA) e il resto in monetario (XEON). Serve a capire se un fondo ha fatto meglio o peggio di una soluzione semplice, non a dire cosa comprare.</p>`;
-  el.innerHTML=`<div class="card"><div class="row between"><div><div class="note">Valore del portafoglio di prova</div><div class="num" style="font-weight:700;font-size:20px">${nfmt(val)} €</div></div><div class="num" style="text-align:right"><div class="note">su ${nfmt(inv,0)} € investiti</div><b class="${tr>=0?'good':'bad'}" style="font-size:18px">${npc(tr)}</b></div></div>${sum}</div>${cards}`}
+  el.innerHTML=paperHead(valT,invT,bp,`Azioni e ETF ${nfmt(val,0)} € · BTP ${nfmt(bp.val,0)} € (dalla sezione BTP, cedole escluse)`)+`${sum}</div>${cards}`}
 function btpMkt(b){const isin=ISIN_BTP.test(String(b.isin||'').toUpperCase())?String(b.isin).toUpperCase():'';
   if(!isin)return'<div class="note" style="margin-top:6px">Scrivi l\'ISIN (IT…) nel nome per vedere qui il prezzo di mercato in automatico.</div>';
   const lk=`<div class="row" style="gap:10px;margin-top:6px"><a href="https://www.borsaitaliana.it/borsa/obbligazioni/mot/btp/scheda/${esc(isin)}.html?lang=it" target="_blank" rel="noopener noreferrer">Scheda su Borsa Italiana</a><button class="btn ghost sm" data-copy="${esc(isin)}">Copia ISIN</button></div>`;
@@ -1332,7 +1375,17 @@ function renderInsights(closed){const el=$('insights');if(!el)return;if(!closed.
   ${notes.length?'<div style="margin:8px 0">'+notes.map(n=>`<p style="margin:6px 0;font-size:14px">${n}</p>`).join('')+'</div>':'<p class="note" style="margin:8px 0">Servono almeno 3 operazioni per gruppo per dire qualcosa.</p>'}
   <div style="overflow:auto">${tbl(by,'Setup')}</div><div style="overflow:auto;margin-top:8px">${tbl(reg,'Mercato')}</div>
   <p class="note" style="margin-top:8px">R = guadagno in multipli del rischio iniziale. ${few?'Con meno di 30 operazioni sono indizi, non conclusioni: una striscia di fortuna o sfortuna può bastare a ribaltare tutto.':'Con più di 30 operazioni il quadro comincia a essere significativo, ma restano pochi casi per gruppo.'}</p></details>`}
-function renderDiary(){syncSetButtons();try{renderToday()}catch(e){}
+/* conti e stacco dividendo dei titoli che segui (watchlist, posizioni, portafoglio di prova): dati privati, calcolati dall'analisi */
+function calList(){const c=state.extras&&state.extras.cal;if(!Array.isArray(c))return[];const out=[],ok=iso=>/^\d{4}-\d{2}-\d{2}$/.test(String(iso||'')),today=new Date().toISOString().slice(0,10);
+  c.slice(0,60).forEach(e=>{if(!e||typeof e.t!=='string'||!/^[A-Za-z0-9.^=\-]{1,20}$/.test(e.t))return;
+    if(ok(e.er)&&e.er>=today)out.push({t:e.t,k:'Conti',d:e.er});if(ok(e.ex)&&e.ex>=today)out.push({t:e.t,k:'Stacco dividendo',d:e.ex})});
+  return out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t<b.t?-1:1).slice(0,10)}
+function renderCal(){const el=$('calCard');if(!el)return;const L=calList();
+  if(!L.length){el.innerHTML='<p class="note" style="margin:0">Nessun conto né dividendo nei prossimi 45 giorni per i titoli che segui. Si aggiorna a ogni analisi.</p>';return}
+  el.innerHTML=L.map(e=>{const n=daysTo(e.d),dt=new Date(e.d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}),open=state.items.some(i=>i.t===e.t);
+    return`<div class="row between" style="gap:8px;padding:6px 0;border-top:1px solid var(--bd,#2a2a30)${open?';cursor:pointer':''}"${open?` data-today-t="${esc(e.t)}"`:''}><div><b>${esc(e.t)}</b> <span class="note">${esc(e.k)}</span></div><div style="text-align:right"><span class="num">${esc(dt)}</span> <span class="badge ${n<=3?'b-WATCH':'b-NEUTRO'}">${n===0?'oggi':n===1?'domani':'tra '+n+' gg'}</span></div></div>`}).join('')
+   +'<p class="note" style="margin:8px 0 0">Ai conti il prezzo può saltare in entrambe le direzioni. Allo stacco del dividendo il prezzo scende di circa l\'importo pagato. La vigilia dei conti ricevi un avviso nel riepilogo delle 8 su Telegram.</p>'}
+function renderDiary(){syncSetButtons();try{renderToday()}catch(e){}try{renderCal()}catch(e){}
   const W=state.watch.slice().sort((a,b)=>(b.addedAt||'').localeCompare(a.addedAt||''));
   $('watchList').innerHTML=W.length?W.map(w=>{const p=priceOf(w.t),dn=w.dir==='down',hit=p!=null&&w.target>0&&(dn?p<=w.target:p>=w.target);
     return`<div class="card"><div class="row between"><div class="grow"><span class="tk">${esc(w.t)}</span> ${p!=null?`<span class="num note">${f2(p)}${quoteAge(w.t)?' · '+quoteAge(w.t):''}</span>`:(state.data&&state.data.source!=='demo'?'<span class="note">in attesa del prossimo scan</span>':'')} ${hit?'<span class="badge b-ENTRA">'+(dn?'LIVELLO RAGGIUNTO':'TARGET RAGGIUNTO')+'</span>':''}</div><button class="btn red sm" data-wdel="${esc(w.t)}" aria-label="Rimuovi ${esc(w.t)}">Rimuovi</button></div>
@@ -1658,6 +1711,8 @@ document.addEventListener('click',e=>{
   if(g('[data-cfg-invite]'))return inviteCfg();
   if(g('[data-cfg-off]')){Cloud.cfg=null;lsSet('ar_cloud',null);outbox=[];lsSet('ar_outbox',[]);sync.state='off';paintSync();return openSettings()}
   if(el=g('.tabbar button'))return goTab(el.dataset.tab);
+  if(el=g('[data-fpre]')){const pr=FLT_PRE[+el.dataset.fpre];if(pr){const same=Object.keys(pr[1]).length===fltCount()&&Object.keys(pr[1]).every(k=>state.flt[k]===pr[1][k]);state.flt=same?{}:Object.assign({},pr[1]);state.shown=40;renderRadar()}return}
+  if(g('#fltReset')){state.flt={};state.shown=40;return renderRadar()}
   if(el=g('[data-sec]')){state.sector=el.dataset.sec;state.shown=40;return renderRadar()}
   if(g('#moreBtn')){state.shown+=40;return renderRadar()}
   if(g('[data-close]')||e.target===$('sheet'))return closeSheet();
@@ -1681,6 +1736,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();const l
 ['ddHigh','ddNow'].forEach(id=>$(id).addEventListener('input',renderDD));
 ['simSrc','simN','simRisk','simCost','simWin','simRW','simRL'].forEach(id=>$(id).addEventListener('input',renderSim));
 $('q').addEventListener('input',()=>{state.q=$('q').value;state.shown=40;renderRadar();renderIdx()});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.flt){const k=t.dataset.flt;if(!['trend','rsi','hi','vol'].includes(k))return;if(t.value)state.flt[k]=t.value;else delete state.flt[k];state.shown=40;renderRadar()}});
 $('sortSel').addEventListener('change',()=>{state.sort=$('sortSel').value;state.shown=40;renderRadar()});
 ['cCap','cRisk','cEntry','cStop','cTarget','cSat','cFx'].forEach(id=>$(id).addEventListener('input',renderCalc));
 $('bFee').addEventListener('input',()=>{$('bFee').dataset.manual='1'});

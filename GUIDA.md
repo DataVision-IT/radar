@@ -606,3 +606,12 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - Vista 1G: per i titoli in watchlist, nel Diario e nel portafoglio di prova il controllo rapido (ogni 15 minuti nelle ore di mercato) salva le barre a 15 minuti dell'ultima seduta e l'ultimo prezzo fuori orario nei dati privati (Supabase, collezione quotes). Toccando il grafico si vedono giorno e ora italiana. Il portafoglio di prova genera dati ma non avvisi. Gli altri titoli non hanno la vista 1G.
 - Prezzo dopo la chiusura o prima dell'apertura mostrato sotto il grafico, con l'avvertenza sui pochi volumi.
 - Riquadro Spiega questo titolo in parole semplici: frasi generate dai numeri (medie, RSI, volatilita, massimo annuo, volumi), senza previsioni.
+
+### 7.1 duovicies · Schede più ordinate, conti e dividendi, filtri, BTP nel totale
+
+- **Scheda del titolo, ordine di priorità:** intestazione e prezzo → un solo riquadro di stato (mercato aperto/chiuso, data dell'ultima chiusura con avviso se vecchia, equivalente in euro) → avvisi sui dati (una volta sola, in evidenza) → grafico → verdetto → azioni → "Spiega" → segnali precoci → dettagli. Tolte le ripetizioni: la "sintesi" del riquadro Spiega (c'è già il verdetto), i conti in arrivo nei segnali precoci (li dice il verdetto entro 14 giorni), gli avvisi dato duplicati e la data ripetuta in "Qualità del dato".
+- **Conti e dividendi dei tuoi titoli** (Diario, in alto): lo scanner calcola `own_calendar` per watchlist, posizioni e portafoglio di prova (non ETF, non cripto, massimo 40, 45 giorni) e lo scrive solo su Supabase (`extras/latest.cal`), mai nei file pubblici. La vigilia compare nel riepilogo delle 8 su Telegram ("SUI TUOI TITOLI"). Non confondere con "Prossimi eventi che muovono i mercati" (Radar), che sono eventi macro.
+- **Filtri sull'elenco del Radar:** trend, RSI, distanza dal massimo a un anno, volumi, più tre preset; il settore resta nei chip. Non dicono se conviene comprare.
+- **Portafoglio di prova con BTP:** i BTP della sezione "BTP e titoli di Stato" entrano nello stesso totale (prezzo di mercato se noto, altrimenti quanto pagato; cedole incassate escluse). La quota azionaria e la prova di stress si calcolano sul totale.
+- Diario riordinato: conti, watchlist, diario operazioni, portafoglio di prova, BTP, salvadanaio.
+- Prove: `prova_calendario.py`, `prova_filtri.py`, `prova_btp_prova.py`.

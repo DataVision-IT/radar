@@ -477,18 +477,45 @@ def get_fund(ticker):
         print(f"[warn] fondamentali {ticker}: {e}", file=sys.stderr)
     return None
 
-def next_earnings(ticker, days=14):
+EXDIV = {}   # ticker -> data di stacco del dividendo, riempito da next_earnings (stessa richiesta al calendario)
+
+def next_earnings(ticker, days=45):
     try:
         import yfinance as yf
         cal = yf.Ticker(ticker).calendar
-        dates = cal.get("Earnings Date") if isinstance(cal, dict) else None
         today = datetime.now(timezone.utc).date()
-        for d in (dates or []):
-            dd = d if hasattr(d, "year") else datetime.fromisoformat(str(d)).date()
-            if 0 <= (dd - today).days <= days: return dd.isoformat()
+        def pick(key):
+            raw = cal.get(key) if isinstance(cal, dict) else None
+            if raw is None: return None
+            for d in (raw if isinstance(raw, (list, tuple)) else [raw]):
+                dd = d if hasattr(d, "year") else datetime.fromisoformat(str(d)[:10]).date()
+                if 0 <= (dd - today).days <= days: return dd.isoformat()
+            return None
+        try:
+            ex = pick("Ex-Dividend Date")
+            if ex: EXDIV[ticker] = ex
+        except Exception:
+            pass
+        return pick("Earnings Date")
     except Exception:
         pass
     return None
+
+CAL_SKIP = re.compile(r"(-USD$|-EUR$|=X$|=F$|^\^|^[A-Z]{2}\d{10}$)")
+
+def own_calendar(tickers, rows, days=45, limit=40):
+    """Conti e stacco del dividendo dei SOLI titoli dell'utente (watchlist, posizioni, portafoglio di prova): resta privato, va solo su Supabase."""
+    out = []
+    for t in sorted(set(tickers))[:limit]:
+        if CAL_SKIP.search(t) or (t in rows and rows[t].get("s") == "ETF"): continue
+        EXDIV.pop(t, None)
+        er = next_earnings(t, days); ex = EXDIV.get(t)
+        if er or ex:
+            e = {"t": t}
+            if er: e["er"] = er
+            if ex: e["ex"] = ex
+            out.append(e)
+    return out
 
 def load_json(p):
     try: return json.loads(Path(p).read_text())
@@ -622,6 +649,7 @@ def analyse(series, uni, prev, watch, insiders, args):
         if r["s"] != "ETF" and (r["sc"]["signal"] in ("ENTRA", "WATCH") or r["t"] in watch_t):
             er = args["next_earnings"](r["t"])
             if er: r["x"]["er"] = er
+            if EXDIV.get(r["t"]): r["x"]["ex"] = EXDIV[r["t"]]
     n_up200 = sum(1 for t in stocks if rows[t]["m"]["price"] > rows[t]["m"]["sma200"])
     n_up50 = sum(1 for t in stocks if rows[t]["m"]["price"] > rows[t]["m"]["sma50"])
     highs = sum(1 for t in stocks if rows[t]["m"]["price"] >= 0.98 * rows[t]["m"]["high52"])
@@ -940,7 +968,7 @@ def paper_tickers():
         out = []
         for p in (plan.get("paper") or [])[:60]:
             t = str((p or {}).get("t") or "").upper() if isinstance(p, dict) else ""
-            if TK_PAPER.match(t) and t not in out: out.append(t)
+            if TK_PAPER.match(t) and not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", t) and t not in out: out.append(t)
         return out[:40]
     except Exception as e:
         print(f"[rapido] portafoglio di prova non letto: {e}", file=sys.stderr); return []
@@ -1088,7 +1116,15 @@ def main():
         for j in lst:
             r = rows.get(str(j.get("t", "")).upper())
             if r: exits[str(j.get("id", j["t"]))] = exit_review(r, j, today)
-    if cloud_ready() and watch_t: cloud_put("extras", "latest", {"updated": datetime.now(timezone.utc).isoformat(), "items": priv, "exits": exits})
+    cal = []
+    if cloud_ready():
+        try:
+            pap = [t for lst in each_room(paper_tickers) for t in lst]
+            cal = own_calendar(list(watch_t) + pap, rows)
+            print(f"[calendario] {len(cal)} titoli tuoi con conti o dividendi nei prossimi 45 giorni", file=sys.stderr)
+        except Exception as ex:
+            print(f"[calendario] saltato: {type(ex).__name__}", file=sys.stderr)
+    if cloud_ready() and (watch_t or cal): cloud_put("extras", "latest", {"updated": datetime.now(timezone.utc).isoformat(), "items": priv, "exits": exits, "cal": cal})
     exit_msgs, orig = [], os.environ.get("ROOM_CODE", "")
     try:
         for room, lst in zip(rooms(), per_j):
@@ -1182,7 +1218,13 @@ def mattina_main():
             try:
                 u = datetime.fromisoformat(str(q.get("updated"))).astimezone(ZoneInfo("Europe/Rome")); at = f"ultimo controllo il {u:%d/%m} alle {u:%H:%M}"
             except (ValueError, TypeError): pass
-            text = mattinamod.build(today, regime, events, new_sigs, load_journal(), load_watch_one(), q.get("q") or {}, ex, btp_lines, at)
+            jn, wt = load_journal(), load_watch_one()
+            cal = []
+            for c in ((cloud_get("extras", "latest") or {}).get("cal") or []):
+                if not isinstance(c, dict) or not TICKER_RE.fullmatch(str(c.get("t") or "")): continue
+                if c.get("er"): cal.append((str(c["t"]), "conti", str(c["er"])))
+                if c.get("ex"): cal.append((str(c["t"]), "stacco del dividendo", str(c["ex"])))
+            text = mattinamod.build(today, regime, events, new_sigs, jn, wt, q.get("q") or {}, ex, btp_lines, at, cal)
             telegram(text); sent_n += 1
             if not force:   # una prova a mano non deve far saltare il vero riepilogo delle 8
                 state.setdefault("sent", {})[key] = today.isoformat(); cloud_put("alerts", "state", state)
