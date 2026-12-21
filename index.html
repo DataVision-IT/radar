@@ -219,6 +219,22 @@ body.locked>*:not(#lock){visibility:hidden}
 
 <!-- ============ PIANO ============ -->
 <section class="tab" id="t-plan">
+  <details class="card" id="profCard">
+    <summary style="font-weight:700;font-size:16px;cursor:pointer" id="profSum">Il tuo profilo (facoltativo)</summary>
+    <p class="note" style="margin:8px 0 10px">Compilalo una volta: l'app precompila Calcola e il costo dei due ordini con i tuoi numeri. Resta nel tuo archivio privato. Non scrivere qui password, codici o dati del conto.</p>
+    <div class="grid2">
+      <div><label for="pYears">Orizzonte (anni)</label><input id="pYears" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="pGoal">Obiettivo netto (%)</label><input id="pGoal" type="number" inputmode="decimal" step="any"></div>
+    </div>
+    <div style="margin-top:10px"><label for="pBroker">Broker (nome libero)</label><input id="pBroker" type="text" maxlength="30" autocomplete="off"></div>
+    <div class="grid3" style="margin-top:10px">
+      <div><label for="pFix">Fissa a ordine (€)</label><input id="pFix" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="pPct">Commissione (%)</label><input id="pPct" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="pFx">Cambio in $ (%)</label><input id="pFx" type="number" inputmode="decimal" step="any"></div>
+    </div>
+    <div style="margin-top:10px"><label for="pTax">Tasse sul guadagno (%)</label><input id="pTax" type="number" inputmode="decimal" step="any"></div>
+    <p class="note" style="margin-top:8px">Il capitale viene dal campo qui sotto. Svuota un campo per tornare al valore di esempio.</p>
+  </details>
   <div class="card">
     <label for="pCap">Capitale (€)</label><input id="pCap" type="number" inputmode="decimal" value="1000">
     <div class="grid3" style="margin-top:10px">
@@ -1112,7 +1128,16 @@ const closeSheet=()=>$('sheet').classList.remove('on');
     if(t.closest('#exitGo')){leaving=true;box().hidden=true;history.go(-1);setTimeout(()=>{try{window.close()}catch(x){}},80)}})})();
 
 /* ============ PIANO ============ */
-function syncPlanInputs(){const p=state.plan;[['pCap','capital'],['pCore','core'],['pRes','res'],['pSat','sat']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=p[k]})}
+function profClean(o){o=o&&typeof o==='object'?o:{};const n=(v,mx)=>{if(v===''||v==null)return '';v=+v;return Number.isFinite(v)?Math.min(mx,Math.max(0,v)):''};
+  return{years:n(o.years,60),goal:n(o.goal,1000),broker:String(o.broker||'').replace(/[<>]/g,'').slice(0,30),fix:n(o.fix,1000),pct:n(o.pct,20),fx:n(o.fx,20),tax:n(o.tax,99)}}
+function profFill(){const p=profClean(state.plan.prof);[['pYears','years'],['pGoal','goal'],['pBroker','broker'],['pFix','fix'],['pPct','pct'],['pFx','fx'],['pTax','tax']].forEach(([id,k])=>{const e=$(id);if(e&&document.activeElement!==e)e.value=p[k]});applyProfile()}
+function profRead(save){state.plan.prof=profClean({years:$('pYears').value,goal:$('pGoal').value,broker:$('pBroker').value,fix:$('pFix').value,pct:$('pPct').value,fx:$('pFx').value,tax:$('pTax').value});if(save)savePlan();applyProfile()}
+function applyProfile(){const p=profClean(state.plan.prof);
+  [['kFix','fix',1],['kPct','pct',0],['kFx','fx',.25],['kTax','tax',26]].forEach(([id,k,d])=>{const e=$(id);if(e&&document.activeElement!==e)e.value=p[k]!==''?p[k]:d});
+  const cap=+state.plan.capital;if(cap>0&&$('cCap')&&document.activeElement!==$('cCap'))$('cCap').value=cap;
+  const sm=$('profSum');if(sm){const any=Object.values(p).some(v=>v!=='');sm.textContent=any?'Il tuo profilo'+(p.broker?' · '+p.broker:' · compilato'):'Il tuo profilo (facoltativo)'}
+  renderCalc();renderCosti()}
+function syncPlanInputs(){const p=state.plan;[['pCap','capital'],['pCore','core'],['pRes','res'],['pSat','sat']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=p[k]});profFill()}
 // ---- Regole del mio trading: numero di posizioni, rischio per operazione e costi, controllati anche nel Diario ----
 function rulesClean(o){if(!o||typeof o!=='object')return null;const out={},lim={cap:[0,1e9],pos:[1,10],risk:[.1,10]};
   for(const k in lim){const v=num(o[k]);if(v===v&&v>=lim[k][0])out[k]=Math.min(v,lim[k][1])}
@@ -1317,16 +1342,16 @@ function costiCalc(p){
   const legE=etf>0?fix+etf*pct/100:0,legA=az>0?fix+az*pct/100+az*fxp/100:0,inv=etf+az,round=2*(legE+legA);
   const one=(amt,leg,g)=>{if(!(amt>0))return{gross:0,cost:0,tax:0,net:0};const gross=amt*g/100,cost=2*leg,tax=Math.max(0,gross-cost)*tx/100;return{gross,cost,tax,net:gross-cost-tax}};
   const E=one(etf,legE,gE),A=one(az,legA,gA),net=E.net+A.net;
-  const need=T=>T/(1-tx/100)+round/inv*100;
-  return{inv,legE,legA,entry:legE+legA,round,beE:etf>0?2*legE/etf*100:null,beA:az>0?2*legA/az*100:null,beAll:round/inv*100,E,A,net,netPct:net/inv*100,need5:need(5),need10:need(10)}}
+  const need=T=>T/(1-tx/100)+round/inv*100,gl=Number(p.goal),yr=Number(p.years);
+  return{inv,legE,legA,entry:legE+legA,round,beE:etf>0?2*legE/etf*100:null,beA:az>0?2*legA/az*100:null,beAll:round/inv*100,E,A,net,netPct:net/inv*100,need5:need(5),need10:need(10),needG:gl>0?need(gl):null,goal:gl>0?gl:null,years:yr>0?yr:null,annual:gl>0&&yr>0?(Math.pow(1+gl/100,1/yr)-1)*100:null}}
 function renderCosti(){const el=$('kOut');if(!el)return;
-  const r=costiCalc({etf:$('kEtf').value,az:$('kAz').value,fix:$('kFix').value,pct:$('kPct').value,fx:$('kFx').value,gE:$('kGE').value,gA:$('kGA').value,tax:$('kTax').value});
+  const r=costiCalc({etf:$('kEtf').value,az:$('kAz').value,fix:$('kFix').value,pct:$('kPct').value,fx:$('kFx').value,gE:$('kGE').value,gA:$('kGA').value,tax:$('kTax').value,goal:(state.plan.prof||{}).goal,years:(state.plan.prof||{}).years});
   if(!r){el.innerHTML='<div class="empty">Inserisci almeno un importo e valori validi (non negativi).</div>';return}
   const pc=v=>v==null?'–':f2(v)+'%';
   el.innerHTML=`<div class="kv num"><span>Costo per entrare</span><span>${eur(r.entry)}</span><span>Costo totale, entrata e uscita</span><span>${eur(r.round)} (${pc(r.beAll)} del capitale)</span><span>L'ETF deve salire di</span><span>${pc(r.beE)}</span><span>L'azione deve salire di</span><span>${pc(r.beA)}</span></div>
   <p class="note" style="margin:6px 0 10px">Sono le soglie per pareggiare i costi: sotto, anche se sale, ci rimetti.</p>
   <div class="kv num"><span>Con i guadagni ipotizzati</span><span></span><span>Guadagno lordo</span><span>${eur(r.E.gross+r.A.gross)}</span><span>Costi</span><span class="bad">−${eur(r.round)}</span><span>Tasse</span><span class="bad">−${eur(r.E.tax+r.A.tax)}</span><span><b>Netto in tasca</b></span><span class="${r.net>=0?'good':'bad'}"><b>${r.net>=0?'+':'−'}${eur(Math.abs(r.net))} (${r.net>=0?'+':'−'}${f2(Math.abs(r.netPct))}%)</b></span></div>
-  <div class="card" style="margin-top:10px;font-size:14px">Per chiudere a <b>+5% netto</b> serve un rialzo medio lordo del <b>${f2(r.need5)}%</b>; per <b>+10% netto</b> del <b>${f2(r.need10)}%</b>.</div>`}
+  <div class="card" style="margin-top:10px;font-size:14px">Per chiudere a <b>+5% netto</b> serve un rialzo medio lordo del <b>${f2(r.need5)}%</b>; per <b>+10% netto</b> del <b>${f2(r.need10)}%</b>.</div>${r.needG!=null?`<div class="card" style="margin-top:10px;font-size:14px">Per il <b>tuo obiettivo</b> di +${f2(r.goal)}% netto${r.years?` in ${f2(r.years)} ${r.years===1?'anno':'anni'} (circa ${f2(r.annual)}% netto all'anno)`:''} serve un rialzo lordo medio del <b>${f2(r.needG)}%</b>.</div>`:''}`}
 function renderCalc(){
   const cap=+$('cCap').value,rk=+$('cRisk').value,en=+$('cEntry').value,st=+$('cStop').value,tg=+$('cTarget').value,sat=+$('cSat').value,fx=+$('cFx').value||1;
   const out=$('calcOut');
@@ -1800,7 +1825,7 @@ document.addEventListener('click',e=>{
 });
 $('goalBox').addEventListener('input',()=>goalRead(false));$('goalBox').addEventListener('change',()=>goalRead(true));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();const lv=(e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-live][role=button]');if(lv){e.preventDefault();openLive(e.target.dataset.live)}});
-['pCap','pCore','pRes','pSat'].forEach((id,i)=>$(id).addEventListener('input',()=>{const k=['capital','core','res','sat'][i];state.plan[k]=+$(id).value||0;savePlan();renderPlan();renderSim();renderDD()}));
+['pCap','pCore','pRes','pSat'].forEach((id,i)=>$(id).addEventListener('input',()=>{const k=['capital','core','res','sat'][i];state.plan[k]=+$(id).value||0;savePlan();renderPlan();renderSim();renderDD();applyProfile()}));
 ['ddHigh','ddNow'].forEach(id=>$(id).addEventListener('input',renderDD));
 ['simSrc','simN','simRisk','simCost','simWin','simRW','simRL'].forEach(id=>$(id).addEventListener('input',renderSim));
 $('q').addEventListener('input',()=>{state.q=$('q').value;state.shown=40;renderRadar();renderIdx()});
@@ -1808,6 +1833,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.datas
 $('sortSel').addEventListener('change',()=>{state.sort=$('sortSel').value;state.shown=40;renderRadar()});
 ['cCap','cRisk','cEntry','cStop','cTarget','cSat','cFx'].forEach(id=>$(id).addEventListener('input',renderCalc));
 ['kEtf','kAz','kFix','kPct','kFx','kGE','kGA','kTax'].forEach(id=>$(id).addEventListener('input',renderCosti));
+['pYears','pGoal','pBroker','pFix','pPct','pFx','pTax'].forEach(id=>$(id).addEventListener('input',()=>profRead(true)));
 $('bFee').addEventListener('input',()=>{$('bFee').dataset.manual='1'});
 ['bPrice','bCpn','bMat','bNom','bFee'].forEach(id=>$(id).addEventListener('input',renderBtp));
 function btpFromForm(g){const o={id:uid(),name:String(g.name||'').trim().slice(0,40),isin:(String(g.isin||g.name||'').toUpperCase().match(ISIN_BTP)||[])[1]||'',price:+g.price,cpn:+g.cpn,mat:g.mat,nom:+g.nom,fee:+g.fee||0,date:g.date||new Date().toISOString().slice(0,10)};
@@ -1861,7 +1887,7 @@ $('jAdd').addEventListener('click',()=>{const t=$('jTk').value.trim().toUpperCas
 $('jTk').addEventListener('input',resetCool);
 
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){const u=$('updBar');if(u)u.hidden=false}})}catch(e){}}
-syncPlanInputs();renderPlan();renderSim();renderCalc();renderCosti();renderBtp();renderBtpDiary();renderPaper();renderDiary();
+syncPlanInputs();renderPlan();renderSim();renderCalc();renderCosti();profFill();renderBtp();renderBtpDiary();renderPaper();renderDiary();
 /* la sincronizzazione col cloud parte a intro finita: il suo rendering pesante non deve bloccare l'animazione */
 loadData().then(()=>{renderDiary();(window.introDone||Promise.resolve()).then(()=>{initDb();if(state.pendingCfg)openSettings()})});
 </script>

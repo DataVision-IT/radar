@@ -649,3 +649,9 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 
 - Nel tab Calcola, sotto il calcolatore della posizione, c'è la scheda "Costo di due ordini insieme" (ETF più azione): costo di entrata e uscita (commissione fissa, percentuale, cambio in dollari sull'azione), soglia di pareggio per ciascuno, netto con tasse sul guadagno e rialzo lordo necessario per chiudere a +5% e +10% netto.
 - Il calcolo è in `costiCalc()` (funzione pura, testata in `tests/prova_costi.py`). I costi sono valori di esempio modificabili, non quelli di un broker preciso; le tasse sono 26% sul guadagno al netto dei costi. Non include bollo, ritenute sui dividendi esteri né spread denaro/lettera.
+
+### 7.1 octovicies · Profilo (senza account)
+
+- Tab Piano, in cima: scheda a scomparsa "Il tuo profilo (facoltativo)": orizzonte, obiettivo netto, broker (testo libero), commissione fissa e percentuale, cambio in dollari, tasse. Salvato in `state.plan.prof` (stesso archivio privato del piano, `savePlan()`), pulito da `profClean()` (limiti, niente `<` e `>`).
+- `applyProfile()` precompila Calcola (capitale del Piano) e il costo dei due ordini; un campo vuoto torna al valore di esempio. Se c'è un obiettivo, il costo dei due ordini mostra il rialzo lordo necessario e il netto annuo equivalente.
+- Login con Google o email e regole per utente restano da fare: richiedono Supabase Auth e toccano archivio e Telegram.
