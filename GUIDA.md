@@ -618,8 +618,10 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 
 ### 7.1 tervicies · Miglioramenti dal video di prova
 
-- **Apertura:** la schermata con il radar dura circa 2 secondi (prima 4,5), e un tocco la salta.
+- **Apertura:** l'intro resta di circa 4,5 secondi (piace così). Dal video si vedevano blocchi dell'immagine di 385, 172 e 547 millisecondi a 3, 4 e 4,6 secondi: era la sincronizzazione col cloud che ridisegnava tutto durante l'animazione. Ora parte a intro finita (`window.introDone`) e i ridisegni dopo ogni sincronizzazione sono spezzati, uno alla volta. Un tocco salta l'intro.
 - **Ricerca:** il ticker esatto esce per primo, poi chi inizia con quelle lettere, poi gli altri; a parità vale l'ordinamento scelto.
 - **Radar senza ripetizioni:** "In evidenza" mostra i migliori (con l'etichetta "Nuovo" per i segnali dell'ultima giornata); il riquadro "Per te oggi" ha solo cose personali (eventi vicini, posizioni, watchlist) e non ripete segnali né regime; "Prova dal vivo dei segnali" è chiusa finché non la apri.
 - **Scheda del titolo:** tirare giù per chiuderla non ricarica più la pagina (`overscroll-behavior`), e la pagina sotto non scorre mentre la scheda è aperta.
 - Prova: `prova_video.py`.
+- **Etichette colorate nei riquadri (Base stretta, RS 92, Insider, VCP):** erano storte e sovrapposte perché la classe `hl` era la stessa del carosello "In evidenza" (flex, scorrimento orizzontale). Ora la classe è `hi`.
+- **Variazioni in percentuale:** sempre con due decimali (prima `+0,7218%` sotto l'1%).
