@@ -180,6 +180,15 @@ body.locked>*:not(#lock){visibility:hidden}
   <div id="btCard"></div>
   <div id="evCard"></div>
   <div id="liveCard"></div>
+  <details class="card" id="legCard" style="margin:6px 0"><summary style="cursor:pointer;font-weight:700">Come leggere i segnali</summary>
+    <div style="margin-top:8px;font-size:13.5px;line-height:1.5">
+      <p style="margin:0 0 8px"><span class="badge b-ENTRA">ENTRA</span> <b>Ci sono le condizioni per valutare l'ingresso.</b> Trend al rialzo, punto d'ingresso tecnico (breakout con volumi o ritorno sulla media a 50 giorni), punteggio da 70 e bilanci solidi. Nella scheda trovi già stop e obiettivo.</p>
+      <p style="margin:0 0 8px"><span class="badge b-WATCH">ATTENDI</span> <b>Buon quadro, ma manca ancora qualcosa.</b> Punteggio da 55, però senza punto d'ingresso, o senza bilanci, o con poca storia. Si segue, non si compra ancora.</p>
+      <p style="margin:0 0 8px"><span class="badge b-NEUTRO">NEUTRO</span> <b>Niente di particolare.</b> Sopra la media a 200 giorni ma con punteggio basso: nessun segnale.</p>
+      <p style="margin:0 0 8px"><span class="badge b-EVITA">EVITA</span> <b>Non entrare ora.</b> Il prezzo è sotto la media a 200 giorni: il trend lungo è contro di te.</p>
+      <p style="margin:0" id="legRegime"></p>
+      <p class="note" style="margin:8px 0 0">Sono i criteri del metodo, calcolati sui numeri del titolo. Non sono un consiglio personalizzato e non conoscono i tuoi obiettivi: la scelta resta tua.</p>
+    </div></details>
   <div class="srow"><input id="q" type="search" placeholder="Cerca ticker, nome o ISIN" autocomplete="off" aria-label="Cerca titolo"><select id="sortSel" aria-label="Ordina per" style="width:auto"><option value="score">Score</option><option value="rs">Forza relativa</option><option value="ins">Insider</option></select></div>
   <div class="chips" id="secChips"></div>
   <details class="pdet" id="fltBox" style="margin:6px 0"><summary id="fltSum">Filtri</summary>
@@ -712,9 +721,10 @@ function renderRadar(){
   L.sort((a,b)=>rk(a)-rk(b)||key(b)-key(a)||b.sc.total-a.sc.total);
   const ent=state.items.filter(x=>x.sc.signal==='ENTRA').length,pre=state.items.filter(EARLY).length,st=state.data.stats;
   $('radarSum').textContent=(st?`Analizzati ${st.scanned} titoli su ${st.universe}, qui i migliori ${state.items.length}`:`${state.items.length} titoli scansionati`)+` · ${ent} con setup d'ingresso · ${pre} precoci`;
+  try{const lr=$('legRegime');if(lr)lr.innerHTML=state.market&&state.market.regime==='ribassista'?'<b>Oggi il mercato è ribassista:</b> la regola dell\'app è stare fermi o ridurre molto, anche davanti a un ENTRA.':''}catch(e){}
   renderFilters();if(fltCount())$('radarSum').textContent+=` · filtrati: ${L.length}`;
   const shown=L.slice(0,state.shown);
-  $('radarList').innerHTML=shown.length?shown.map(x=>`<div class="card item s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row">${ring(x.sc.total)}<div class="grow"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${x.sc.signal}">${x.sc.signal}</span></div><div class="nm">${esc(x.n)}${x.s?' · '+esc(SEC_LABEL[x.s]||x.s):''}</div></div></div>
+  $('radarList').innerHTML=shown.length?shown.map(x=>`<div class="card item s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row">${ring(x.sc.total)}<div class="grow"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${x.sc.signal}">${esc(sigLbl(x.sc.signal))}</span></div><div class="nm">${esc(x.n)}${x.s?' · '+esc(SEC_LABEL[x.s]||x.s):''}</div></div></div>
     <div class="row between" style="margin-top:8px"><div><span class="num" style="font-weight:700">${f2(x.m.price)}</span> <span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${spark(x.c||x.spark||[])}</div>
     <div class="tags">${tagsOf(x).map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div></div>`).join(''):`<div class="empty">Nessun titolo in questa vista${fltCount()?': prova ad azzerare i filtri':''}.</div>`;
   const more=$('moreBtn');more.style.display=L.length>shown.length?'inline-block':'none';more.textContent=`Mostra altri ${Math.min(40,L.length-shown.length)} (restano ${L.length-shown.length})`}
@@ -724,13 +734,14 @@ function spark(c){const a=c.slice(-60);if(a.length<2)return'';const up=a[a.lengt
 function miniChart(c,cls,n){const a=(c||[]).slice(-(n||60));if(a.length<2)return'';const up=a[a.length-1]>=a[0],mn=Math.min(...a),mx=Math.max(...a),w=200,h=64,col=up?'var(--up)':'var(--dn)',
   P=a.map((x,i)=>[i/(a.length-1)*w,h-4-(x-mn)/((mx-mn)||1)*(h-10)]),ln=P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
   return`<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${h} ${ln} ${w},${h}" fill="${col}" fill-opacity=".13"/><polyline points="${ln}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`}
+const SIG_LBL={WATCH:'ATTENDI'};function sigLbl(s){return SIG_LBL[s]||String(s||'')}
 function newSigSet(){const g=state.sig,o=new Set();if(g&&Array.isArray(g.log)&&g.log.length){const D=g.log.reduce((m,e)=>e&&typeof e.d==='string'&&e.d>m?e.d:m,'');if(D&&(Date.now()-Date.parse(D+'T12:00:00'))/864e5<=4)g.log.forEach(e=>{if(e&&e.d===D&&typeof e.t==='string')o.add(e.t)})}return o}
 function renderHighlights(){const el=$('hlCard');if(!el)return;const L=state.items.filter(x=>x&&x.sc&&x.s!=='ETF'&&Array.isArray(x.c||x.spark)&&(x.c||x.spark).length>=2);
   let H=L.filter(x=>x.sc.signal==='ENTRA').sort((a,b)=>b.sc.total-a.sc.total).slice(0,6);
   if(H.length<4)H=H.concat(L.filter(x=>!H.includes(x)&&x.sc.signal==='WATCH').sort((a,b)=>b.sc.total-a.sc.total).slice(0,4-H.length));
   if(!H.length){el.innerHTML='';return}
   const bear=state.market&&state.market.regime==='ribassista',NS=newSigSet();
-  el.innerHTML=`<div class="hlh"><b>In evidenza</b><span class="note">${bear?'Mercato ribassista: prudenza':'Per punteggio'}</span></div><div class="hl">${H.map(x=>`<div class="card item hlc s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${esc(x.sc.signal)}">${esc(x.sc.signal)}</span></div><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${NS.has(x.t)?'<b style="color:var(--wn)">Nuovo · </b>':''}${esc(x.n)}</div><div class="row between" style="margin-top:6px"><span class="num" style="font-weight:700">${f2(x.m.price)}</span><span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${miniChart(x.c||x.spark,'big')}<div class="note" style="margin-top:4px">Punteggio ${esc(Math.round(x.sc.total))} · ultimi 60 giorni</div></div>`).join('')}</div>`}
+  el.innerHTML=`<div class="hlh"><b>In evidenza</b><span class="note">${bear?'Mercato ribassista: prudenza':'Per punteggio'}</span></div><div class="hl">${H.map(x=>`<div class="card item hlc s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${esc(x.sc.signal)}">${esc(sigLbl(x.sc.signal))}</span></div><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${NS.has(x.t)?'<b style="color:var(--wn)">Nuovo · </b>':''}${esc(x.n)}</div><div class="row between" style="margin-top:6px"><span class="num" style="font-weight:700">${f2(x.m.price)}</span><span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${miniChart(x.c||x.spark,'big')}<div class="note" style="margin-top:4px">Punteggio ${esc(Math.round(x.sc.total))} · ultimi 60 giorni</div></div>`).join('')}</div>`}
 function liteChart(a){if(!a||a.length<2)return'';const W=330,H=110,mn=Math.min(...a),mx=Math.max(...a),X=i=>i/(a.length-1)*(W-44),Y=v=>6+(1-(v-mn)/((mx-mn)||1))*(H-18);
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento ultimi 60 giorni"><path d="${a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--tx)" stroke-width="1.7" stroke-linejoin="round"/><text x="${W-40}" y="${Y(mx)+3}">${f2(mx)}</text><text x="${W-40}" y="${Y(mn)+3}">${f2(mn)}</text><text x="2" y="${H-2}">Ultimi 60 giorni: grafico semplificato</text></svg>`}
 function seriesDates(x){if(!x.c||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.d0||''))||!Array.isArray(x.dg)||x.dg.length!==x.c.length-1)return null;
@@ -1040,7 +1051,7 @@ function openSheet(t){
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
   const bar=(l,v,mx)=>v==null?'':`<div style="margin:8px 0"><div class="row between note"><span>${l}</span><span class="num">${f2(v)} / ${mx}</span></div><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div></div>`;
   const inW=state.watch.some(w=>w.t===x.t);
-  $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span><span class="badge b-${s.signal}">${s.signal}</span></div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
+  $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span><span class="badge b-${s.signal}">${esc(sigLbl(s.signal))}</span></div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-o="${f2(m.price)}">${f2(m.price)}</span> <span class="num ${m.chg1d>=0?'good':'bad'}" id="shChg" data-o="${sgn(m.chg1d)}" data-c="num ${m.chg1d>=0?'good':'bad'}">${sgn(m.chg1d)}</span></div>${ring(s.total)}</div>
   ${statusBlock(x)}${dqBlock(x)}
   ${x.c?'<div id="ichHost"></div>':liteChart(x.spark)}

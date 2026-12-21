@@ -639,3 +639,8 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - **Verdetto:** con mercato ribassista un setup ENTRA ora si intitola "Setup valido, ma il mercato è ribassista" (colore di attenzione), senza ripetere la frase nell'elenco.
 - **Intro:** niente barre di scorrimento e niente scorrimento della pagina mentre gira.
 - Prove: `prova_segnali.py`, `prova_universo.py`.
+
+### 7.1 sexvicies · Legenda dei segnali
+
+- Nel Radar, sopra la ricerca, c'è il riquadro a scomparsa "Come leggere i segnali": ENTRA (ci sono le condizioni per valutare l'ingresso), ATTENDI (buon quadro, manca qualcosa), NEUTRO (niente di particolare), EVITA (sotto la media a 200 giorni: non entrare ora). Con mercato ribassista aggiunge la regola "stare fermi o ridurre".
+- Le etichette nelle schede sono in italiano: WATCH si legge ATTENDI (il valore interno resta WATCH, quindi dati e filtri non cambiano).
