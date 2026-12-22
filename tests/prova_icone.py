@@ -8,7 +8,7 @@ def chk(c, m):
     global ok; print(('ok   ' if c else 'FAIL ') + m); ok = ok and c
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 800}); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8895/index.html'); pg.wait_for_timeout(600)
+    pg.goto('http://127.0.0.1:8895/index.html?nointro'); pg.wait_for_timeout(600)
     r = pg.evaluate("""()=>[av({t:'ANT',s:'Tech/AI'}),av({t:'VNGA60.MI',s:'ETF'}),av({t:'BRK-B'}),av({t:'<img src=x onerror=alert(1)>'}),av(null),av({t:'ANT'},'lg')]""")
     chk('>AN<' in r[0] and 'etf' not in r[0], 'azione: due iniziali, cerchio')
     chk('>VNG<' in r[1] and 'etf' in r[1], 'ETF: tre iniziali, quadrato arrotondato')

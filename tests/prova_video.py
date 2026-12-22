@@ -7,11 +7,17 @@ ok = True
 def chk(c, m):
     global ok; print(('ok   ' if c else 'FAIL ') + m); ok = ok and c
 src = open(os.path.join(ROOT, 'index.html')).read()
-chk('setTimeout(k,4700)' in src and 'window.introDone' in src and '.introDone||Promise.resolve()).then(()=>{initDb()' in src, 'intro lunga come prima; il cloud parte a intro finita')
+chk('window.introDone.then(()=>{initDb()' in src and 'window.introStill.then(loadData)' in src, 'i titoli si caricano a disegno finito, il cloud a intro finita')
+kf = re.findall(r"@keyframes i[A-Z]\w*\{((?:[^{}]*\{[^{}]*\})*)\}", src); pr = {q.split(':')[0].strip() for k in kf for z in re.findall(r"\{([^{}]*)\}", k) for q in z.split(';') if q.strip()}
+chk(pr == {'transform', 'opacity'} and len(kf) >= 9, 'intro: si animano solo transform e opacity (%s)' % pr)
 chk('overscroll-behavior:contain' in src, 'la scheda non fa partire il ricaricamento della pagina')
 chk('scrollbar-width:none' in src and 'html:has(#intro)' in src and '#intro{position:fixed;inset:0;overflow:hidden' in src, 'intro senza barre di scorrimento e senza scorrimento della pagina')
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 800}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    b = p.chromium.launch(); pi = b.new_page(viewport={'width': 360, 'height': 705}); ei = []; pi.on('pageerror', lambda e: ei.append(str(e)))
+    pi.goto('http://127.0.0.1:8912/index.html'); pi.wait_for_timeout(1500); g = pi.evaluate("[!!document.querySelector('#intro.go'),state.items.length,document.getAnimations().length>5]"); pi.wait_for_timeout(4000); g2 = pi.evaluate("[!!$('intro'),state.items.length>5]")
+    chk(g == [True, 0, True] and g2 == [False, True] and not ei, 'intro in movimento senza caricamenti, poi app pronta (%s %s %s)' % (g, g2, ei))
+    pi.evaluate("sessionStorage.clear()"); pi.reload(); pi.wait_for_timeout(900); pi.mouse.click(180, 350); pi.wait_for_timeout(900); chk(pi.evaluate("[!!$('intro'),state.items.length>5]") == [False, True], 'un tocco salta l intro e apre subito l app'); pi.close()
+    pg = b.new_page(viewport={'width': 390, 'height': 800}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('http://127.0.0.1:8912/index.html?nointro'); pg.wait_for_timeout(600)
     ev = lambda js: pg.evaluate(js)
     t = ev("(state.items.slice().sort((a,b)=>a.sc.total-b.sc.total).find(i=>!i.t.includes('.')&&i.t.length>=3)||{}).t")

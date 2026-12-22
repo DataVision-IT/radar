@@ -8,7 +8,7 @@ def chk(c, m):
     global ok; print(('ok   ' if c else 'FAIL ') + m); ok = ok and c
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 800}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8907/index.html'); pg.wait_for_timeout(600)
+    pg.goto('http://127.0.0.1:8907/index.html?nointro'); pg.wait_for_timeout(600)
     ev = lambda js: pg.evaluate(js)
     ev("state.plan.paper=[]; state.plan.btp=[{id:'b1',name:'BTP 3% 2029 IT0005716839',isin:'IT0005716839',nom:1000,price:99.09,cpn:3,mat:'2029-09-15'}]; state.btp={IT0005716839:{p:101,d:'2026-12-18',y:2.5}}; renderPaper()")
     h = ev("$('paperList').innerHTML")

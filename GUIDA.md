@@ -740,3 +740,7 @@ Prima prova (22/12/2026, 814 società, dal dicembre 2017, 60 sedute):
 | EVITA | -0,16 | 49,6% | +0,19 / -0,54 |
 
 A 20 sedute ENTRA è sotto la media anche con i bilanci (-0,30). La variante con crescita e utile al posto dei bilanci attuali (+0,58, metà +0,18 / +1,01) non è chiaramente migliore: **la regola resta la versione 2**. Il margine lordo non mostra vantaggi. Limiti: società fallite o acquisite assenti, finestre sovrapposte, differenze piccole.
+
+### 7.1 duotricies · Animazione iniziale rifatta
+
+Parte dal logo che Android mostra già all'avvio (stessa misura e posizione), senza farlo sparire e ricomparire. Si animano solo `transform` e `opacity`. I file si scaricano subito, ma i titoli si preparano quando il disegno è finito: prima quel lavoro bloccava il raggio per circa un secondo e mezzo. Un tocco la salta. Corretto anche l'avviso «oggi» su riunioni e conti già passati.

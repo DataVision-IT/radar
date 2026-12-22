@@ -23,7 +23,7 @@ h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT); h.l
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8898), h); threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8898/index.html'); pg.wait_for_timeout(500)
+    pg.goto('http://127.0.0.1:8898/index.html?nointro'); pg.wait_for_timeout(500)
     ev = lambda js: pg.evaluate(js)
     ev("state.data.fx={usd:1.0672,d:'2026-12-18'}")
     t = ev("eurLine({t:'ANT',m:{price:155.07}})")

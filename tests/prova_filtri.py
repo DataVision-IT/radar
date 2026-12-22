@@ -8,7 +8,7 @@ def chk(c, m):
     global ok; print(('ok   ' if c else 'FAIL ') + m); ok = ok and c
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 800}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8906/index.html'); pg.wait_for_timeout(600)
+    pg.goto('http://127.0.0.1:8906/index.html?nointro'); pg.wait_for_timeout(600)
     ev = lambda js: pg.evaluate(js)
     A = "{t:'A',m:{price:100,sma50:90,sma200:80,rsi:50,high52:102,volRatio:1}}"
     B = "{t:'B',m:{price:50,sma50:60,sma200:70,rsi:25,high52:100,volRatio:2}}"

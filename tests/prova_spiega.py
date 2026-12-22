@@ -8,7 +8,7 @@ def chk(c, m):
     global ok; print(('ok   ' if c else 'FAIL ') + m); ok = ok and c
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 800}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8902/index.html'); pg.wait_for_timeout(500)
+    pg.goto('http://127.0.0.1:8902/index.html?nointro'); pg.wait_for_timeout(500)
     ev = lambda js: pg.evaluate(js)
     t = ev("explainBlock({t:'ANT',s:'Tech',m:{price:155,sma50:130,sma200:100,rsi:78,atr:6,high52:155,volRatio:2},sc:{signal:'WATCH'},dq:['Quotata da poco: poche sedute']})")
     chk('sopra la media a 50 giorni' in t and 'sopra quella a 200' in t and 'trend al rialzo' in t, 'trend sopra le medie spiegato')

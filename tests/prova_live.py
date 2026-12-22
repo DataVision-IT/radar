@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 800}); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('https://s.tradingview.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<p>finto grafico</p>'))
-    pg.goto('http://127.0.0.1:8894/index.html'); pg.wait_for_timeout(700)
+    pg.goto('http://127.0.0.1:8894/index.html?nointro'); pg.wait_for_timeout(700)
     sy = pg.evaluate("['AAPL','BRK-B','G.MI','VNGA60.MI','SAP.DE','X.XX','','a\"><b>','AAPL.MI/../x',null].map(tvSymbol)")
     chk(sy == ['AAPL','BRK.B','MIL:G','MIL:VNGA60','XETR:SAP',None,None,None,None,None], 'simboli TradingView corretti, borse ignote e input ostili scartati: %s' % sy)
     pg.evaluate("""()=>{const m=p=>({price:p,chg1d:0,atr:1,sma50:p,sma200:p});
