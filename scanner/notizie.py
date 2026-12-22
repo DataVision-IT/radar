@@ -8,7 +8,7 @@ from email.utils import parsedate_to_datetime
 URL = "https://news.google.com/rss/search?q={}&hl=it&gl=IT&ceid=IT:it"
 SUFFISSI = r"\b(incorporated|inc|corporation|corp|company|co|limited|ltd|plc|s\.?p\.?a|s\.?a|s\.?e|n\.?v|a\.?g|ab|oyj|a/s|holdings?|group|class [a-c]|common stock|adr|ordinary shares)\b\.?"
 COMUNI = {"target", "visa", "gap", "snap", "block", "square", "ford", "shell", "best buy", "southern", "match", "unity", "progressive", "carnival", "hera", "terna", "fine", "oracle", "ball", "arch", "zoom", "generali", "stellantis"} - {"stellantis", "oracle"}
-RUMORE = re.compile(r"\b(scont[oi]|offert[ae] (amazon|del giorno|lampo)|coupon|black friday|cyber monday|codice promo|recensione|oroscopo|dove (vedere|comprare)|migliori (smartphone|cuffie|tv|notebook)|unboxing|fantacalcio)\b", re.I)
+RUMORE = re.compile(r"\b(scont[oi]|offert[ae] (amazon|del giorno|lampo)|coupon|black friday|cyber monday|codice promo|recensione|oroscopo|dove (vedere|comprare)|migliori (smartphone|cuffie|tv|notebook)|unboxing|fantacalcio|cash collect|certificates?|covered warrant|turbo (long|short))\b", re.I)
 
 def clean_name(n):
     """Nome da cercare: senza forma societaria, al massimo tre parole."""
