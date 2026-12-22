@@ -1122,7 +1122,7 @@ def quick_loop(max_min=55, every=60, now_fn=None, sleep_fn=None, clock=None):
         try: quick_main()
         except Exception as e: print(f"[rapido] giro {n} non riuscito: {e}", file=sys.stderr)
         t = now_fn()
-        if t.weekday() >= 5 or t.hour * 60 + t.minute >= 21 * 60 + 5: break
+        if t.weekday() >= 5 or not 6 * 60 + 40 <= t.hour * 60 + t.minute < 21 * 60 + 5: break
         if clock() + every > end: break
         sleep_fn(every)
     print(f"Ciclo rapido finito dopo {n} giri")

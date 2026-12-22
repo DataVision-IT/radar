@@ -688,3 +688,4 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - **Milano**: `gem.milano()` legge la scheda di Borsa Italiana (azioni del FTSE MIB in `MI_ISIN`, ETF in `ETF_META`), massimo 8 titoli ogni 2 minuti; `fresher()` tiene lo scambio più recente fra Borsa Italiana e Yahoo. Nella prova del 22/12/2026 l'ultimo scambio di Eni aveva 25 secondi.
 - **Controllo rapido** ogni minuto (prima 2), barre da 5 minuti, più i 40 titoli in cima al Radar ogni 5 minuti (`hot_list()`), senza avvisi.
 - **Limite per uno store**: Yahoo, Finnhub gratuito e le pagine di Borsa Italiana sono per uso personale. Prima di distribuire l'app servono dati con licenza.
+- `quick.yml` parte anche a ogni modifica di `scanner/`: il nuovo giro sostituisce quello in coda, così il codice vecchio non resta in uso per un'altra ora. Fuori orario fa un giro solo.
