@@ -744,3 +744,7 @@ A 20 sedute ENTRA è sotto la media anche con i bilanci (-0,30). La variante con
 ### 7.1 duotricies · Animazione iniziale rifatta
 
 Parte dal logo che Android mostra già all'avvio (stessa misura e posizione), senza farlo sparire e ricomparire. Si animano solo `transform` e `opacity`. I file si scaricano subito, ma i titoli si preparano quando il disegno è finito: prima quel lavoro bloccava il raggio per circa un secondo e mezzo. Un tocco la salta. Corretto anche l'avviso «oggi» su riunioni e conti già passati.
+
+### 7.1 tertricies · Animazione iniziale «La città» e ingresso «Dentro la candela»
+
+Le tre candele del logo diventano grattacieli, l'onda del radar fa sorgere il mercato, poi si entra nella candela d'oro e dentro c'è l'app vera. **Completa** alla prima apertura del giorno, poi solo l'**ingresso rapido**. Un tocco la salta. In Impostazioni > Animazione iniziale si può scegliere anche Eco, La linea, Polvere d'oro, **Classica** (quella di prima, tenuta come riserva) o Nessuna: la scelta vale per il dispositivo. Se il telefono è lento il disegno abbassa da solo la risoluzione; in caso di errore si entra subito nell'app. Prove in `tests/prova_intro.py`.

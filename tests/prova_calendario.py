@@ -23,7 +23,7 @@ import scan
 cal = scan.own_calendar(['NVDA', 'LATE', 'BOOM', 'BTC-USD', 'VWCE.MI', 'NVDA'], {'VWCE.MI': {'s': 'ETF'}})
 chk(cal == [{'t': 'NVDA', 'er': tom.isoformat(), 'ex': (tom + dt.timedelta(days=5)).isoformat()}], 'calendario: solo titoli con date entro 45 giorni, niente ETF/cripto/errori: %s' % cal)
 import mattina
-txt = mattina.build(dt.date.today(), None, [], [], [], [], {}, {}, [], '', [('NVDA', 'conti', tom.isoformat()), ('AAPL', 'conti', (tom + dt.timedelta(days=3)).isoformat())])
+txt = mattina.build(tom - dt.timedelta(days=1), None, [], [], [], [], {}, {}, [], '', [('NVDA', 'conti', tom.isoformat()), ('AAPL', 'conti', (tom + dt.timedelta(days=3)).isoformat())])
 chk('SUI TUOI TITOLI' in txt and 'NVDA: conti domani' in txt and 'AAPL' not in txt, 'Telegram: avviso solo per oggi/domani')
 chk('Niente di urgente' not in txt, 'con un avviso non dice "niente di urgente"')
 # --- app
