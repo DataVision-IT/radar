@@ -130,22 +130,22 @@ def states(series, spy_t="SPY", step=5):
             weeks.append((d, reg, h, md, mn, {g: (len(v), sum(1 for x in v if x > md), sum(v) / len(v) - mn, statistics.median(v) - md, sum(1 for x in v if x > 0)) for g, v in gr.items()}))
     return weeks
 
-def states_summary(weeks):
+def states_summary(weeks, rules=None, ymin=20):
     """Ogni settimana pesa uguale (minimo 3 titoli): così un giorno con tanti segnali non decide tutto. Prima metà e seconda metà separate: una regola vale solo se regge in entrambe."""
-    out = {}; days = sorted({w[0] for w in weeks}); half = days[len(days) // 2] if days else ""
-    def agg(W, g):
+    rules = rules or RULES; out = {}; days = sorted({w[0] for w in weeks}); half = days[len(days) // 2] if days else ""
+    def agg(W, g, least=20):
         X = [w[5][g] for w in W if g in w[5] and w[5][g][0] >= 3]
-        if len(X) < 20: return None
+        if len(X) < least: return None
         n = sum(x[0] for x in X)
         return {"w": len(X), "n": n, "beat": round(100 * sum(x[1] for x in X) / n, 1), "avg": round(sum(x[2] for x in X) / len(X), 2), "med": round(sum(x[3] for x in X) / len(X), 2),
                 "won": round(100 * sum(1 for x in X if x[2] > 0) / len(X)), "pos": round(100 * sum(x[4] for x in X) / n)}
-    for g in RULES:
-        out[g] = {"label": RULES[g]}
+    for g in rules:
+        out[g] = {"label": rules[g]}
         for h in HZ:
             W = [w for w in weeks if w[2] == h]; a = agg(W, g)
             if not a: continue
             a["h1"], a["h2"] = agg([w for w in W if w[0] < half], g), agg([w for w in W if w[0] >= half], g)
-            ys = sorted({w[0][:4] for w in W}); yr = {y: agg([w for w in W if w[0][:4] == y], g) for y in ys}
+            ys = sorted({w[0][:4] for w in W}); yr = {y: agg([w for w in W if w[0][:4] == y], g, ymin) for y in ys}
             a["yr"] = {y: v["avg"] for y, v in yr.items() if v}; a["reg"] = {r: (lambda z: z and {"avg": z["avg"], "beat": z["beat"], "w": z["w"]})(agg([w for w in W if w[1] == r], g)) for r in ("rialzista", "cauto", "ribassista")}
             out[g][str(h)] = a
     return {"half": half, "weeks": len(days), "rules": out}
