@@ -856,7 +856,7 @@ def session_rule(t):
     return None
 
 def quotes_from_df(df, tickers):
-    """Ultimo prezzo (solo seduta ordinaria) e chiusura precedente, da dati a 15 minuti. In piu: le barre dell'ultima seduta (i) e l'ultimo prezzo fuori orario (ah)."""
+    """Ultimo prezzo (solo seduta ordinaria) e chiusura precedente, da barre di pochi minuti. In piu: le barre dell'ultima seduta (i) e l'ultimo prezzo fuori orario (ah)."""
     import pandas as pd
     multi = isinstance(df.columns, pd.MultiIndex); out = {}
     for t in tickers:
@@ -876,7 +876,8 @@ def quotes_from_df(df, tickers):
             q = {"p": round(p, 2), "pc": round(float(prev["Close"].iloc[-1]), 2) if len(prev) else None, "at": reg.index[-1].isoformat()}
             day = reg[[d.date() == last_day for d in reg.index]]
             if len(day) >= 3:
-                q["i"] = {"d": str(last_day), "t": [int(d.timestamp()) for d in day.index][-60:], "c": [round(float(x), 2) for x in day["Close"]][-60:]}
+                k = max(1, -(-len(day) // 60)); keep = [j for j in range(len(day)) if (len(day) - 1 - j) % k == 0]   # massimo 60 punti, l'ultimo sempre incluso
+                q["i"] = {"d": str(last_day), "t": [int(day.index[j].timestamp()) for j in keep], "c": [round(float(day["Close"].iloc[j]), 2) for j in keep]}
             if rule is not None:
                 ext = sub[[d > reg.index[-1] for d in sub.index]]
                 ext = ext[[not (rule[0] <= d.hour * 60 + d.minute < rule[1]) for d in ext.index]]
@@ -890,7 +891,7 @@ def quotes_from_df(df, tickers):
 
 def download_quotes(tickers):
     import yfinance as yf
-    df = yf.download(tickers, period="5d", interval="15m", auto_adjust=True, prepost=True, group_by="ticker", threads=True, progress=False)
+    df = yf.download(tickers, period="5d", interval="5m", auto_adjust=True, prepost=True, group_by="ticker", threads=True, progress=False)
     return quotes_from_df(df, tickers)
 
 def quick_alerts(quotes, watch, journal, state, today):
@@ -1021,6 +1022,40 @@ def gem_targets(plan=None):
         print(f"[rapido] ISIN dei titoli recenti non letti: {e}", file=sys.stderr); return []
 
 
+BI = {}          # ultime letture da Borsa Italiana, per ISIN (valgono per tutto il ciclo)
+HOT = {"at": 0.0, "list": [], "qat": 0.0, "q": {}}
+BI_OGNI, HOT_OGNI, BI_MAX = 115, 290, 8
+
+def milano_targets(tickers, plan_isin=None):
+    """(ticker, ISIN, è un ETF) dei titoli di Milano di cui si conosce l'ISIN, nell'ordine ricevuto."""
+    out = []
+    for t in tickers:
+        if not t.endswith(".MI"): continue
+        etf = t in ETF_META
+        i = ETF_META[t].get("isin") if etf else gemmod.MI_ISIN.get(t[:-3]) or (plan_isin or {}).get(t)
+        if isin_ok(i) and (t, i, etf) not in out: out.append((t, i, etf))
+    return out[:BI_MAX]
+
+def fresher(yq, bq):
+    """Unisce Yahoo e Borsa Italiana: vince lo scambio più recente; le barre del grafico del giorno restano quelle di Yahoo."""
+    if not bq: return yq
+    if not yq: return dict(bq)
+    try: newer = datetime.fromisoformat(bq["at"].replace("Z", "+00:00")) >= datetime.fromisoformat(yq["at"])
+    except (KeyError, TypeError, ValueError): return yq
+    return {**yq, "p": bq["p"], "pc": bq["pc"], "at": bq["at"], "src": bq["src"]} if newer else yq
+
+def hot_list():
+    """I titoli più in alto nel Radar pubblico: anche loro hanno un prezzo recente. Letti dal sito, una volta per ciclo."""
+    if HOT["list"] and time.time() - HOT["at"] < 3000: return HOT["list"]
+    owner, _, repo = os.getenv("GITHUB_REPOSITORY", "DataVision-IT/radar").partition("/")
+    try:
+        with urllib.request.urlopen(f"https://{owner.lower()}.github.io/{repo}/data/market.json", timeout=30) as r: d = json.load(r)
+        L = sorted((i for i in d.get("items", []) if TK_PAPER.match(str(i.get("t")))), key=lambda i: -i["sc"]["total"])
+        ent = [i["t"] for i in L if i["sc"].get("signal") == "ENTRA" and i.get("s") != "ETF"][:8]
+        HOT["list"] = list(dict.fromkeys(ent + [i["t"] for i in L]))[:40]
+    except Exception as e: print(f"[rapido] titoli in evidenza non letti: {type(e).__name__}", file=sys.stderr)
+    HOT["at"] = time.time(); return HOT["list"]
+
 def quick_main():
     if not cloud_ready() or not rooms():
         print("Controllo rapido: mancano SUPABASE_URL, SUPABASE_KEY o ROOM_CODE, niente da fare."); return
@@ -1031,11 +1066,32 @@ def quick_main():
     if tickers:
         try: quotes = download_quotes(tickers)
         except Exception as e: print(f"[rapido] prezzi non scaricati: {e}", file=sys.stderr)
-    gems = {}
-    for isin in sorted({i for w, j, pp, gg in per for t, i in gg}):
-        q = gemmod.quote(isin)
-        if q: gems[isin] = q
-        time.sleep(1.0)
+    hot = [t for t in hot_list() if t not in tickers]
+    if hot and time.time() - HOT["qat"] >= HOT_OGNI:
+        HOT["qat"] = time.time()
+        try: HOT["q"] = {t: {k: v for k, v in q.items() if k not in ("i", "ah")} for t, q in download_quotes(hot).items()}
+        except Exception as e: print(f"[rapido] titoli in evidenza: prezzi non scaricati: {type(e).__name__}", file=sys.stderr)
+    from zoneinfo import ZoneInfo
+    rome = now.astimezone(ZoneInfo("Europe/Rome")); mr = rome.hour * 60 + rome.minute
+    mi = milano_targets(tickers + hot); gem_isin = sorted({i for w, j, pp, gg in per for t, i in gg})
+    if rome.weekday() < 5 and time.time() - BI.get("_at", 0) >= BI_OGNI:      # pochi titoli, ogni 2 minuti, con pausa: carico minimo sul sito
+        BI["_at"] = time.time()
+        for t, i, etf in (mi if 535 <= mr <= 1070 else []):
+            q = gemmod.milano(t, i, etf)
+            if q: BI[t] = q
+            time.sleep(0.7)
+        for i in (gem_isin if 535 <= mr <= 1240 else []):
+            q = gemmod.quote(i)
+            if q: BI[i] = q
+            time.sleep(0.7)
+    for t, i, etf in mi:
+        if t in quotes or t in tickers:
+            m = fresher(quotes.get(t), BI.get(t))
+            if m: quotes[t] = m
+        else:
+            m = fresher(HOT["q"].get(t), BI.get(t))
+            if m: HOT["q"][t] = m
+    gems = {i: BI[i] for i in gem_isin if i in BI}
     msgs_all = []
     orig = os.environ.get("ROOM_CODE", "")
     try:
@@ -1043,22 +1099,22 @@ def quick_main():
             os.environ["ROOM_CODE"] = room
             mine = sorted({str(x["t"]).upper() for x in watch + journal + [{"t": t} for t in paper]})
             old = (cloud_get("quotes", "latest") or {}).get("q", {})
-            merged = {**{t: v for t, v in old.items() if t in mine or t.endswith("@GEM")}, **{t: v for t, v in quotes.items() if t in mine}}
+            merged = {**{t: v for t, v in old.items() if t in mine or t in hot or t.endswith("@GEM")}, **{t: v for t, v in HOT["q"].items() if t in hot}, **{t: v for t, v in quotes.items() if t in mine}}
             for t, i in gem_t:
                 if i in gems: merged[t + "@GEM"] = gems[i]
             for t in [k for k in merged if k.endswith("@GEM") and k[:-4] not in {x for x, _ in gem_t}]: del merged[t]
             cloud_put("quotes", "latest", {"updated": now.isoformat(), "q": merged})
             state = cloud_get("alerts", "state") or {}
-            msgs_all += quick_alerts(merged, watch, journal, state, now.date().isoformat())
+            msgs_all += quick_alerts({t: v for t, v in merged.items() if t in mine}, watch, journal, state, now.date().isoformat())
             cloud_put("alerts", "state", state)
     finally:
         os.environ["ROOM_CODE"] = orig
     if msgs_all: telegram("TradingRadar\n\n" + "\n\n".join(msgs_all))
-    print(f"OK rapido: {len(quotes)}/{len(tickers)} prezzi, {len(msgs_all)} avvisi, {len(rooms())} stanze")
+    print(f"OK rapido: {len(quotes)}/{len(tickers)} prezzi, {len(HOT['q'])} in evidenza, Milano {sum(1 for t, _, _ in mi if t in BI)}/{len(mi)}, GEM {len(gems)}/{len(gem_isin)}, {len(msgs_all)} avvisi, {len(rooms())} stanze")
 
-def quick_loop(max_min=55, every=120, now_fn=None, sleep_fn=None, clock=None):
+def quick_loop(max_min=55, every=60, now_fn=None, sleep_fn=None, clock=None):
     """Controllo rapido ripetuto: GitHub avvia i lavori 'ogni 15 minuti' solo circa ogni ora, quindi un solo lavoro
-    gira per quasi un'ora e ripete il controllo ogni 2 minuti. Si ferma dopo la chiusura USA, nel fine settimana o allo scadere del tempo."""
+    gira per quasi un'ora e ripete il controllo ogni minuto. Si ferma dopo la chiusura USA, nel fine settimana o allo scadere del tempo."""
     now_fn = now_fn or (lambda: datetime.now(timezone.utc)); sleep_fn = sleep_fn or time.sleep; clock = clock or time.time
     end = clock() + max_min * 60; n = 0
     while True:
@@ -1154,6 +1210,7 @@ def main():
     priv = [i for i in items_all if i["t"] in watch_t]                     # privato: solo su Supabase, nella tua stanza
     old_priv = ((cloud_get("extras", "latest") or {}).get("items") or []) if cloud_ready() else []
     cache = {i["t"]: i["isin"] for i in prev_doc.get("items", []) + old_priv if isin_ok(i.get("isin"))}
+    cache.update({k + ".MI": v for k, v in gemmod.MI_ISIN.items() if isin_ok(v)})
     vf, pubsel = cross_check(rows, watch_t, prev_doc.get("items", []) + old_priv)
     for it in items_all:
         if it["t"] in vf: it["vf"] = vf[it["t"]]

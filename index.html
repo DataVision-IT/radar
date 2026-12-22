@@ -608,7 +608,7 @@ async function flush(){if(!Cloud.on()||flushing)return;flushing=true;
 async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pulling=true;
   try{const r=await fetch(Cloud.u('?select=col,id,data'),{headers:Cloud.h()});if(!r.ok)throw new Error('HTTP '+r.status);
     const rows=await r.json();if(outbox.length)return;
-    const qr=rows.find(x=>x.col==='quotes'&&x.id==='latest');if(qr&&qr.data)state.quotes=qr.data;
+    const qr=rows.find(x=>x.col==='quotes'&&x.id==='latest');if(qr&&qr.data){const nq=!state.quotes||state.quotes.updated!==qr.data.updated;state.quotes=qr.data;if(nq)Live.dirty=true}
     const er=rows.find(x=>x.col==='extras'&&x.id==='latest');if(er&&er.data&&(!state.extras||state.extras.updated!==er.data.updated)){state.extras=er.data;if(mergeExtras())renderRadar();try{renderDiary()}catch(e){}}
     const br=rows.find(x=>x.col==='backtest'&&x.id==='latest');if(br&&br.data&&(!state.bt||state.bt.updated!==br.data.updated)){state.bt=br.data;renderBt();renderSim()}
     const by=c=>rows.filter(x=>x.col===c).map(x=>x.data),pl=rows.find(x=>x.col==='settings'&&x.id==='plan');
@@ -766,7 +766,7 @@ function renderRadar(){
   renderFilters();if(fltCount())$('radarSum').textContent+=` · filtrati: ${L.length}`;
   const shown=L.slice(0,state.shown);
   $('radarList').innerHTML=shown.length?shown.map(x=>`<div class="card item s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row">${ring(x.sc.total)}<div class="grow"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${x.sc.signal}">${esc(sigLbl(x.sc.signal))}</span></div><div class="nm">${esc(x.n)}${x.s?' · '+esc(SEC_LABEL[x.s]||x.s):''}</div></div></div>
-    <div class="row between" style="margin-top:8px"><div><span class="num" style="font-weight:700">${f2(x.m.price)}</span> <span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${spark(x.c||x.spark||[])}</div>
+    <div class="row between" style="margin-top:8px"><div data-px="${esc(x.t)}">${pxInner(x)}</div>${spark(x.c||x.spark||[])}</div>
     <div class="tags">${tagsOf(x).map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div></div>`).join(''):`<div class="empty">Nessun titolo in questa vista${fltCount()?': prova ad azzerare i filtri':''}.</div>`;
   const more=$('moreBtn');more.style.display=L.length>shown.length?'inline-block':'none';more.textContent=`Mostra altri ${Math.min(40,L.length-shown.length)} (restano ${L.length-shown.length})`}
 function spark(c){const a=c.slice(-60);if(a.length<2)return'';const up=a[a.length-1]>=a[0],mn=Math.min(...a),mx=Math.max(...a),w=96,h=36;
@@ -782,7 +782,7 @@ function renderHighlights(){const el=$('hlCard');if(!el)return;const L=state.ite
   if(H.length<4)H=H.concat(L.filter(x=>!H.includes(x)&&x.sc.signal==='WATCH').sort((a,b)=>b.sc.total-a.sc.total).slice(0,4-H.length));
   if(!H.length){el.innerHTML='';return}
   const bear=state.market&&state.market.regime==='ribassista',NS=newSigSet();
-  el.innerHTML=`<div class="hlh"><b>In evidenza</b><span class="note">${bear?'Mercato ribassista: prudenza':'Per punteggio'}</span></div><div class="hl">${H.map(x=>`<div class="card item hlc s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${esc(x.sc.signal)}">${esc(sigLbl(x.sc.signal))}</span></div><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${NS.has(x.t)?'<b style="color:var(--wn)">Nuovo · </b>':''}${esc(x.n)}</div><div class="row between" style="margin-top:6px"><span class="num" style="font-weight:700">${f2(x.m.price)}</span><span class="num ${x.m.chg1d>=0?'good':'bad'}" style="font-size:13px">${sgn(x.m.chg1d)}</span></div>${miniChart(x.c||x.spark,'big')}<div class="note" style="margin-top:4px">Punteggio ${esc(Math.round(x.sc.total))} · ultimi 60 giorni</div></div>`).join('')}</div>`}
+  el.innerHTML=`<div class="hlh"><b>In evidenza</b><span class="note">${bear?'Mercato ribassista: prudenza':'Per punteggio'}</span></div><div class="hl">${H.map(x=>`<div class="card item hlc s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span><span class="badge b-${esc(x.sc.signal)}">${esc(sigLbl(x.sc.signal))}</span></div><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${NS.has(x.t)?'<b style="color:var(--wn)">Nuovo · </b>':''}${esc(x.n)}</div><div data-px="${esc(x.t)}" style="margin-top:6px">${pxInner(x)}</div>${miniChart(x.c||x.spark,'big')}<div class="note" style="margin-top:4px">Punteggio ${esc(Math.round(x.sc.total))} · ultimi 60 giorni</div></div>`).join('')}</div>`}
 function liteChart(a){if(!a||a.length<2)return'';const W=330,H=110,mn=Math.min(...a),mx=Math.max(...a),X=i=>i/(a.length-1)*(W-44),Y=v=>6+(1-(v-mn)/((mx-mn)||1))*(H-18);
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento ultimi 60 giorni"><path d="${a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--tx)" stroke-width="1.7" stroke-linejoin="round"/><text x="${W-40}" y="${Y(mx)+3}">${f2(mx)}</text><text x="${W-40}" y="${Y(mn)+3}">${f2(mn)}</text><text x="2" y="${H-2}">Ultimi 60 giorni: grafico semplificato</text></svg>`}
 function seriesDates(x){if(!x.c||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.d0||''))||!Array.isArray(x.dg)||x.dg.length!==x.c.length-1)return null;
@@ -826,7 +826,8 @@ function lastSession(now){if(!now)return'';let t=new Date(now.d+'T12:00:00Z'),wd
   if(wd===6)back=1;else if(wd===0)back=2;else if(now.h<1110){back=wd===1?3:1}
   t.setUTCDate(t.getUTCDate()-back);return t.toISOString().slice(0,10)}
 function asofLine(x){const a=x&&x.asof;if(!/^\d{4}-\d{2}-\d{2}$/.test(a||''))return'';const ds=a.slice(8,10)+'/'+a.slice(5,7),last=lastSession(romeNow());
-  const old=last&&a<last;return`Ultima chiusura nel dato: <b>${esc(ds)}</b>${old?` · <span class="warn-t">più vecchia dell'ultima seduta (${esc(last.slice(8,10)+'/'+last.slice(5,7))}): confronta il prezzo con il tuo broker</span>`:''}`}
+  const old=last&&a<last;const st=mktStatus(x.t);if(st&&st.open&&a===mktDay(x.t,Date.now()))return`Segnali calcolati sulla seduta di oggi, <b>ancora in corso</b>: possono cambiare fino alla chiusura`;
+  return`Ultima chiusura nel dato: <b>${esc(ds)}</b>${old?` · <span class="warn-t">più vecchia dell'ultima seduta (${esc(last.slice(8,10)+'/'+last.slice(5,7))}): confronta il prezzo con il tuo broker</span>`:''}`}
 /* equivalente in euro per i titoli USA (cambio euro/dollaro dall'ultima chiusura, solo informativo) */
 function eurLine(x){const f=state.data&&state.data.fx;if(!f||!x||!x.m)return'';const r=Number(f.usd),lq=liveQuote(x.t),px=Number(lq?lq.p:x.m.price);
   if(!(r>0.5&&r<2)||!(px>0)||!/^[A-Z]{1,5}$/.test(x.t||'')||!/^\d{4}-\d{2}-\d{2}$/.test(f.d||''))return'';
@@ -840,15 +841,37 @@ function mktNextOpen(r,now){const base=Math.ceil(now.getTime()/900000)*900000;fo
 function mktStatus(t,now){now=now||new Date();const r=mktRule(t);if(!r)return null;const open=mktIsOpen(r,now);if(open)return{open:true,name:r[4]};
   const n=mktNextOpen(r,now);let txt='';if(n){const f=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false}).format(n);txt=f}
   return{open:false,name:r[4],next:txt}}
-/* prezzo recente (aggiornamento rapido) solo a mercato aperto e se non troppo vecchio; altrimenti il prezzo mostrato è l'ultima chiusura */
-function liveQuote(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t],m=mktStatus(t);if(!q||!m||!m.open||!(q.p>0)||!(q.pc>0)||!q.at)return null;
-  const ms=Date.now()-new Date(q.at).getTime();if(!(ms>=-6e4)||ms>150*6e4)return null;return{p:q.p,chg:(q.p/q.pc-1)*100,age:Math.max(0,Math.round(ms/6e4)),at:q.at}}
+/* PREZZO MOSTRATO: 1) diretta dal telefono (Finnhub, solo USA, facoltativa) 2) aggiornamento rapido 3) ultima scansione. Vince sempre lo scambio più recente e l'etichetta dice quale */
+var RT={};
+function mktDay(t,ms){const r=mktRule(t);try{return new Intl.DateTimeFormat('en-CA',{timeZone:r?r[1]:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms))}catch(e){return''}}
+function liveQuote(t){const m=mktStatus(t);if(!m||!m.open)return null;const q=state.quotes&&state.quotes.q&&state.quotes.q[t],a=RT[t],C=[];
+  if(q&&q.p>0&&q.pc>0&&q.at)C.push({p:+q.p,pc:+q.pc,ms:Date.parse(q.at),rt:false});
+  if(a&&a.p>0&&a.pc>0&&a.at>0)C.push({p:a.p,pc:a.pc,ms:a.at,rt:true});
+  const now=Date.now(),b=C.filter(o=>now-o.ms>=-6e4&&now-o.ms<=150*6e4).sort((x,y)=>y.ms-x.ms)[0];if(!b)return null;
+  return{p:b.p,chg:(b.p/b.pc-1)*100,age:Math.max(0,Math.round((now-b.ms)/6e4)),sec:Math.max(0,(now-b.ms)/1000),at:new Date(b.ms).toISOString(),rt:b.rt}}
+function pxNow(x){const t=x.t,m=x.m||{},st=mktStatus(t),lq=liveQuote(t),as=/^\d{4}-\d{2}-\d{2}$/.test(x.asof||'')?x.asof:'',up=Date.parse((state.data&&state.data.updated)||'')||0,dm=d=>d.slice(8,10)+'/'+d.slice(5,7);
+  if(lq)return{p:lq.p,chg:lq.chg,k:lq.rt&&lq.sec<90?'live':'rec',lab:lq.rt&&lq.sec<90?'in diretta':'delle '+hhmm(lq.at)};
+  const q=state.quotes&&state.quotes.q&&state.quotes.q[t];
+  if(st&&!st.open&&as&&q&&q.p>0&&q.pc>0&&q.at){const ms=Date.parse(q.at),d=ms?mktDay(t,ms):'';if(d&&Date.now()-ms<4*864e5&&(d>as||(d===as&&up&&up<ms)))return{p:+q.p,chg:(q.p/q.pc-1)*100,k:'last',lab:'ultimo prezzo del '+dm(d)}}
+  if(st&&st.open&&as&&as===mktDay(t,Date.now()))return{p:m.price,chg:m.chg1d,k:'scan',lab:up?'scansione delle '+hhmm(new Date(up).toISOString()):'prezzo di oggi, non definitivo'};
+  return{p:m.price,chg:m.chg1d,k:st&&st.open&&as?'old':'close',lab:as?'chiusura del '+dm(as):''}}
+function pxCls(o){return o.k==='old'?'num note':'num '+(o.chg>=0?'good':'bad')}
+function pxInner(x){const o=pxNow(x);return`<span class="num" style="font-weight:700">${f2(o.p)}</span> <span class="${pxCls(o)}" style="font-size:13px">${sgn(o.chg)}</span>${o.lab?`<span class="note" style="display:block;font-size:12px;line-height:1.35">${o.k==='live'?'<span class="good">●</span> ':''}${esc(o.lab)}</span>`:''}`}
+function paintPx(){const M=new Map(state.items.map(i=>[i.t,i]));
+  document.querySelectorAll('[data-px]').forEach(e=>{const x=M.get(e.dataset.px);if(!x)return;const h=pxInner(x);if(e._h!==h){e._h=h;e.innerHTML=h}});
+  const sh=$('sheet'),px=$('shPx'),ch=$('shChg'),x=M.get(state.openT);if(!x||!sh||!sh.classList.contains('on')||!px||!ch||px.dataset.t!==x.t)return;
+  const o=pxNow(x),free=px.textContent===px.dataset.o&&ch.textContent===ch.dataset.o;   /* se il dito sta leggendo il grafico non si tocca la scritta */
+  px.dataset.o=f2(o.p);ch.dataset.o=sgn(o.chg);ch.dataset.c=pxCls(o);if(free){px.textContent=px.dataset.o;ch.textContent=ch.dataset.o;ch.className=ch.dataset.c}
+  const b=$('shSt');if(b){const h=statusBlock(x);if(b._h!==h){b._h=h;b.innerHTML=h}}}
 function hhmm(iso){try{return new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
-function mktLine(t){const m=mktStatus(t);if(!m)return'';
+function mktLine(t){const m=mktStatus(t);if(!m)return'';const x=state.items.find(i=>i.t===t);
   if(m.open){const lq=liveQuote(t);
-    return lq?`🟢 <b>Mercato ${esc(m.name)} aperto</b>: prezzo delle ${esc(hhmm(lq.at))} (${lq.age} min fa), l'aggiornamento non è continuo`
-      :`🟢 <b>Mercato ${esc(m.name)} aperto</b>: il prezzo qui sotto <b>non è in tempo reale</b>. Quello di adesso lo trovi nel grafico dal vivo o nel tuo broker${(state.plan.recent||[]).includes(t)?'. Da ora questo titolo è tra quelli aggiornati di frequente: riapri la scheda tra qualche minuto':''}`}
-  return`🌙 <b>Mercato ${esc(m.name)} chiuso</b>${m.next?`, riapre ${esc(m.next)} (ora italiana)`:''}`}
+    if(lq&&lq.rt&&lq.sec<90)return`🟢 <b>Mercato ${esc(m.name)} aperto</b>: prezzo <b class="good">in diretta</b>, ultimo scambio alle ${esc(hhmmss(lq.at))}`;
+    if(lq)return`🟢 <b>Mercato ${esc(m.name)} aperto</b>: prezzo delle ${esc(hhmm(lq.at))} (${lq.age} min fa), si aggiorna da solo`;
+    return`🟢 <b>Mercato ${esc(m.name)} aperto</b>: il prezzo qui sopra <b>non è in tempo reale</b>${x&&pxNow(x).k==='old'?' e la variazione è di quella seduta, non di oggi':''}. ${(state.plan.recent||[]).includes(t)?'Tra uno o due minuti dovrebbe comparire quello recente':'Quello di adesso lo trovi nel grafico dal vivo o nel tuo broker'}`}
+  const o=x?pxNow(x):null;
+  return`🌙 <b>Mercato ${esc(m.name)} chiuso</b>${m.next?`, riapre ${esc(m.next)} (ora italiana)`:''}${o&&o.k==='last'?`<br>Prezzo qui sopra: ${esc(o.lab)}`:''}`}
+function hhmmss(iso){try{return new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
 /* un solo riquadro di stato: mercato, data del prezzo, equivalente in euro */
 function gemLine(x){const q=state.quotes&&state.quotes.q&&state.quotes.q[x.t+'@GEM'];if(!q||!(q.p>0)||!q.at)return'';
   const ms=Date.now()-new Date(q.at).getTime();if(!(ms>=-6e4)||ms>180*6e4)return'';
@@ -859,7 +882,7 @@ function statusBlock(x){const L=[mktLine(x.t),gemLine(x),asofLine(x),eurLine(x)]
 function dqBlock(x){const w=Array.isArray(x&&x.dq)?x.dq.filter(q=>typeof q==='string').slice(0,3):[];
   return w.length?`<div class="card warn" style="font-size:14px;margin:0 0 8px"><b>Attenzione ai dati.</b><ul style="margin:4px 0 0;padding-left:18px">${w.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div>`:''}
 function dataBlock(x){const d=x.asof&&/^\d{4}-\d{2}-\d{2}$/.test(x.asof)?x.asof.slice(8,10)+'/'+x.asof.slice(5,7)+'/'+x.asof.slice(0,4):'';
-  return`<h3>Qualità del dato</h3>${vfBlock(x)}<div class="card"><p class="note" style="margin:0">Fonte dei prezzi: Yahoo Finance, gratuita e <b>non ufficiale</b>${x.fund&&x.fund.src==='sec'?'. Bilanci (crescita, margini, cassa): documenti depositati alla <b>SEC</b>, fonte ufficiale':''}. I prezzi possono essere in ritardo (tra un aggiornamento e l'altro anche un'ora o più) ed avere errori. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
+  return`<h3>Qualità del dato</h3>${vfBlock(x)}<div class="card"><p class="note" style="margin:0">Fonte dei prezzi: Yahoo Finance, gratuita e <b>non ufficiale</b>${x.fund&&x.fund.src==='sec'?'. Bilanci (crescita, margini, cassa): documenti depositati alla <b>SEC</b>, fonte ufficiale':''}. I prezzi recenti arrivano anche da Borsa Italiana (Milano) e, se l'hai attivata, dalla diretta di Finnhub (USA). Possono essere in ritardo o avere errori: accanto al prezzo c'è sempre scritto di quando è. I segnali si basano su medie di molti giorni, ma <b>prima di dare un ordine confronta sempre il prezzo con quello della tua banca</b>.</p></div>`}
 function costBlock(x){const ter=num(x.ter),pol=x.pol==='acc'||x.pol==='dist'?x.pol:'';if(!(ter===ter)&&!pol)return'';
   const t=ter===ter?`<p style="margin:0"><b>Costo annuo (TER): ${f2(ter)}%</b>: su 1.000 € sono <span class="num">${f2(ter*10)} €</span> l'anno, su 5.000 € <span class="num">${f2(ter*50)} €</span>. Si toglie da solo dal prezzo, non lo vedi in estratto conto.</p>`:'';
   const p=pol==='acc'?'<p class="note" style="margin:8px 0 0"><b>Accumulazione.</b> Dividendi e cedole restano nel fondo e fanno salire il prezzo. Non incassi nulla finché non vendi, e la tassa (di norma il 26% sul guadagno) si paga alla vendita.</p>'
@@ -918,7 +941,7 @@ function renderIdx(){const el=$('idxBox');if(!el)return;const q=state.q.trim();i
   const M=idxMatches(),listEmpty=!$('radarList').querySelector('.item');
   if(!M.length){el.innerHTML=listEmpty?`<div class="note" style="margin:8px 2px">${state.index===null?'Sto cercando fra tutti i titoli analizzati…':state.indexErr?'Non riesco a leggere l\'elenco completo dei titoli. Riprova fra poco.':'Nessun titolo con questo nome tra quelli analizzati. Se è quotato in una borsa che non seguiamo (per esempio Londra o l\'Asia) non c\'è.'}</div>`:'';return}
   const fol=new Set(state.watch.map(w=>w.t));
-  el.innerHTML=`<div class="hlh"><b>Altri titoli analizzati</b><span class="note">non fra i migliori</span></div>${M.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[0])}</div><div class="nm note">${esc(a[1])}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${f2(a[4])}</div><div class="num ${a[5]>=0?'good':'bad'}" style="font-size:12.5px">${sgn(a[5])}</div></div><button class="btn ghost sm" data-idx-follow="${esc(a[0])}" ${fol.has(a[0])?'disabled':''}>${fol.has(a[0])?'Seguito':'Segui'}</button></div>`).join('')}<p class="note" style="margin:0 2px">Punteggio e grafico completo compaiono dopo la prossima scansione: tocca Segui e il titolo viene aggiunto alla watchlist (entro un paio d'ore).</p>`}
+  el.innerHTML=`<div class="hlh"><b>Altri titoli analizzati</b><span class="note">prezzi dell'ultima scansione</span></div>${M.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[0])}</div><div class="nm note">${esc(a[1])}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${f2(a[4])}</div><div class="num ${a[5]>=0?'good':'bad'}" style="font-size:12.5px">${sgn(a[5])}</div></div><button class="btn ghost sm" data-idx-follow="${esc(a[0])}" ${fol.has(a[0])?'disabled':''}>${fol.has(a[0])?'Seguito':'Segui'}</button></div>`).join('')}<p class="note" style="margin:0 2px">Punteggio e grafico completo compaiono dopo la prossima scansione: tocca Segui e il titolo viene aggiunto alla watchlist (entro un paio d'ore).</p>`}
 function followFromSearch(t){if(!TK_OK.test(t)||state.watch.some(w=>w.t===t))return;const w={t,note:'Dalla ricerca',target:0,addedAt:new Date().toISOString()};state.watch.push(w);dbSet('watch/'+safeId(t),w);persist();renderIdx();renderDiary()}
 /* ---- Grafico interattivo: trascina il dito per leggere data e prezzo, scegli il periodo, medie, volumi, schermo intero ---- */
 function ichClean(o){const r=o&&ICH_R.some(a=>a[0]===o.r)?o.r:'3M';return{r,sma:!(o&&o.sma===false),vol:!!(o&&o.vol===true)}}   // le medie sono accese di default
@@ -985,12 +1008,12 @@ function ichClick(btn){const box=btn.closest('.ich');if(!box)return;const st=sta
 const QA=[['down',5,'Scende del 5%'],['down',10,'Scende del 10%'],['up',10,'Sale del 10%']];
 function qaLevel(price,dir,pc){return Math.round(price*(dir==='down'?1-pc/100:1+pc/100)*100)/100}
 function qaCurrent(t){const w=state.watch.find(w=>w.t===t&&w.target>0);return w?`Avviso attivo: ${w.dir==='down'?'scende':'sale'} a <b class="num">${f2(w.target)}</b>. <button class="btn ghost sm" type="button" data-qa-off="${esc(t)}">Togli</button>`:'Nessun avviso su questo titolo.'}
-function quickAlertBlock(x){const p=x.m&&x.m.price;if(!(p>0))return'';
-  return`<h3>Avviso rapido</h3><div class="card" id="qaBox"><p class="note" style="margin:0 0 8px">Scegli un livello rispetto al prezzo di oggi (<span class="num">${f2(p)}</span>). Ti avviso in app e su Telegram. Un solo avviso per titolo: il nuovo sostituisce il vecchio.</p>
-  <div class="chips" style="flex-wrap:wrap;overflow:visible">${QA.map(([d,pc,l])=>`<button type="button" data-qa="${d}|${pc}|${esc(x.t)}">${l} · <span class="num">${f2(qaLevel(p,d,pc))}</span></button>`).join('')}</div>
+function quickAlertBlock(x){const o=x.m?pxNow(x):{},p=o.p;if(!(p>0))return'';
+  return`<h3>Avviso rapido</h3><div class="card" id="qaBox"><p class="note" style="margin:0 0 8px">Scegli un livello rispetto al prezzo mostrato (<span class="num">${f2(p)}</span>${o.lab?', '+esc(o.lab):''}). Ti avviso in app e su Telegram. Un solo avviso per titolo: il nuovo sostituisce il vecchio.</p>
+  <div class="chips" style="flex-wrap:wrap;overflow:visible">${QA.map(([d,pc,l])=>`<button type="button" data-qa="${d}|${pc}|${esc(x.t)}|${qaLevel(p,d,pc)}">${l} · <span class="num">${f2(qaLevel(p,d,pc))}</span></button>`).join('')}</div>
   <p class="note" id="qaMsg" style="margin:8px 0 0">${qaCurrent(x.t)}</p></div>`}
-function setQuickAlert(t,dir,pc){const x=state.items.find(i=>i.t===t);if(!x||!(x.m&&x.m.price>0)||!(dir==='down'||dir==='up')||!(pc>0&&pc<=50))return null;
-  const old=state.watch.find(w=>w.t===t),w={t,note:old?old.note||'':'',target:qaLevel(x.m.price,dir,pc),dir,addedAt:new Date().toISOString()};
+function setQuickAlert(t,dir,pc,lev){const x=state.items.find(i=>i.t===t);if(!x||!(x.m&&x.m.price>0)||!(dir==='down'||dir==='up')||!(pc>0&&pc<=50))return null;
+  const old=state.watch.find(w=>w.t===t),w={t,note:old?old.note||'':'',target:lev>0?lev:qaLevel(x.m.price,dir,pc),dir,addedAt:new Date().toISOString()};
   state.watch=state.watch.filter(v=>v.t!==t).concat(w);persist();dbSet('watch/'+safeId(t),w);renderDiary();return w}
 
 /* Simulatore PAC: stessi soldi, a rate invece che tutti subito, sui prezzi veri dell'ultimo anno */
@@ -1057,12 +1080,14 @@ function verdictBlock(x,stop,risk,t2,t3){const m=x.m,s=x.sc,p=m.price,bear=state
   const W=[];if(bear&&!etf&&!tempered)W.push('Il mercato è ribassista: la regola dell\'app è stare fermi o ridurre molto.');
   if(er!=null&&er>=0&&er<=14)W.push(`Conti in arrivo tra ${esc(er)} ${er===1?'giorno':'giorni'}: possibile gap in entrambe le direzioni.`);
   if(s.dist>12)W.push('Il prezzo è già lontano dalla media a 50 giorni: entrare ora rischia di comprare in alto.');
+  const now=pxNow(x),lvDay=now.k==='scan'?esc(now.lab):/^\d{4}-\d{2}-\d{2}$/.test(x.asof||'')?'chiusura del '+esc(x.asof.slice(8,10)+'/'+x.asof.slice(5,7)):'ultima chiusura',gap=(now.p/p-1)*100;
+  if((now.k==='live'||now.k==='rec'||now.k==='last')&&Math.abs(gap)>=2)W.push(`Il prezzo si è già mosso del <b>${sgn(gap)}</b> da quando sono stati calcolati questi livelli: aspetta il prossimo aggiornamento prima di usarli.`);
   const pc=v=>sgn((v/p-1)*100),tile=(l,v,sub,c)=>`<div style="flex:1;min-width:0"><div class="note">${l}</div><div class="num" style="font-weight:700;font-size:17px;${c?'color:'+c:''}">${v}</div><div class="num note" style="font-size:12px">${sub}</div></div>`;
   return`<div class="card" style="margin-top:12px;border-left:4px solid ${H[1]}"><div style="font-weight:700;font-size:16px">${H[0]}</div><p class="note" style="margin:2px 0 0">${H[2]}</p>
   ${W.length?`<ul style="margin:8px 0 0;padding-left:18px;font-size:13.5px">${W.map(w=>`<li>${w}</li>`).join('')}</ul>`:''}
-  <div class="row" style="gap:10px;margin-top:12px;align-items:flex-start">${tile('Entri',f2(p),'prezzo di oggi')}${tile('Stop',f2(stop),'perdita max '+pc(stop),'var(--dn)')}${tile('Obiettivo',f2(t2),pc(t2)+' · poi '+f2(t3),'var(--up)')}</div>
+  <div class="row" style="gap:10px;margin-top:12px;align-items:flex-start">${tile('Entri',f2(p),lvDay)}${tile('Stop',f2(stop),'perdita circa '+pc(stop),'var(--dn)')}${tile('Obiettivo',f2(t2),pc(t2)+' · poi '+f2(t3),'var(--up)')}</div>
   <div style="margin-top:12px;font-weight:700;font-size:14px">Quando vendere</div>
-  <ol style="margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5"><li><b>Stop.</b> Se chiude sotto ${f2(stop)} esci: perdi al massimo ${f2(risk/p*100)}%. Scrivilo prima di entrare.</li>
+  <ol style="margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5"><li><b>Stop.</b> Se chiude sotto ${f2(stop)} esci: perdi circa il ${f2(risk/p*100)}%, di più se il prezzo salta. Scrivilo prima di entrare.</li>
   <li><b>Obiettivo.</b> A ${f2(t2)} (il doppio del rischio) incassa una parte; il resto lascialo correre con uno stop che segue il prezzo (massimo meno 2 volte la volatilità).</li>
   <li><b>Trend.</b> Sotto la media a 50 giorni (${f2(m.sma50)}) il trend si indebolisce; sotto quella a 200 (${f2(m.sma200)}) è finito.</li>
   <li><b>Conti in arrivo.</b> Valuta di ridurre prima: il prezzo può saltare.</li></ol>
@@ -1098,13 +1123,13 @@ function openLive(t){const x=state.items.find(i=>i.t===t);if(!x)return;const sym
   $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0}
 function openSheet(t){
   const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;noteRecent(t,x.isin);
-  const lq=liveQuote(t),hp=lq?lq.p:m.price,hc=lq?lq.chg:m.chg1d;
+  state.openT=t;const o=pxNow(x),hp=o.p,hc=o.chg;
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
   const bar=(l,v,mx)=>v==null?'':`<div style="margin:8px 0"><div class="row between note"><span>${l}</span><span class="num">${f2(v)} / ${mx}</span></div><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div></div>`;
   const inW=state.watch.some(w=>w.t===x.t);
   $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span><span class="badge b-${s.signal}">${esc(sigLbl(s.signal))}</span></div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
-  <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-o="${f2(hp)}">${f2(hp)}</span> <span class="num ${hc>=0?'good':'bad'}" id="shChg" data-o="${sgn(hc)}" data-c="num ${hc>=0?'good':'bad'}">${sgn(hc)}</span></div>${ring(s.total)}</div>
-  ${statusBlock(x)}${dqBlock(x)}
+  <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-t="${esc(x.t)}" data-o="${f2(hp)}">${f2(hp)}</span> <span class="${pxCls(o)}" id="shChg" data-o="${sgn(hc)}" data-c="${pxCls(o)}">${sgn(hc)}</span></div>${ring(s.total)}</div>
+  <div id="shSt">${statusBlock(x)}</div>${dqBlock(x)}
   ${x.c?'<div id="ichHost"></div>':liteChart(x.spark)}
   ${verdictBlock(x,stop,risk,t2,t3)}
   <div class="grid2" style="margin:12px 0"><button class="btn" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn ghost" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>
@@ -1125,8 +1150,50 @@ function openSheet(t){
   <div class="card kv num"><span>RSI (14)</span><span>${f2(m.rsi)}</span><span>SMA 20 / 50 / 200</span><span>${f2(m.sma20)} / ${f2(m.sma50)} / ${f2(m.sma200)}</span><span>Distanza da SMA50</span><span>${sgn(s.dist)}</span><span>Volume vs media 20gg</span><span>×${f2(m.volRatio)}</span><span>Distanza da max 52 sett.</span><span>${sgn((m.price/m.high52-1)*100)}</span>${x.fund?`<span>Ricavi YoY</span><span>${x.fund.rev>=0?'+':'−'}${f2(Math.abs(x.fund.rev))}%</span><span>Margine lordo</span><span>${f2(x.fund.gm)}%</span><span>Cassa &gt; debiti</span><span>${x.fund.cash?'Sì':'No'}</span>`:''}</div>
   </details>`;
   const ih=$('ichHost');if(ih&&x.c)ichMount(ih,x,false);
-  $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0;renderPac()}
-const closeSheet=()=>$('sheet').classList.remove('on');
+  $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0;renderPac();Live.tick()}
+/* PREZZI IN DIRETTA (facoltativi, solo USA): il telefono si collega a Finnhub con la chiave gratuita dell'utente. La chiave resta solo su questo dispositivo, non va nel cloud né nelle esportazioni */
+var FH_KEY='ar_fh';
+function fhKey(){try{const v=localStorage.getItem(FH_KEY)||'';return /^[A-Za-z0-9]{16,64}$/.test(v)?v:''}catch(e){return''}}
+var Live={ws:null,subs:new Set(),wait:2000,next:0,pause:0,bad:false,busy:false,rest:{},dirty:false,
+  us(t){const r=mktRule(t);return!!r&&r[4]==='USA'},
+  on(){return!!fhKey()&&!Live.bad&&!document.hidden&&!!mktStatus('AAPL').open},
+  want(){const L=[state.openT];(state.plan.paper||[]).forEach(p=>p&&L.push(p.t));state.watch.forEach(w=>w&&L.push(w.t));state.journal.forEach(j=>j&&j.status==='open'&&L.push(j.t));
+    document.querySelectorAll('[data-px]').forEach(e=>L.push(e.dataset.px));return[...new Set(L.filter(t=>typeof t==='string'&&Live.us(t)))].slice(0,45)},
+  stop(){if(Live.ws){const w=Live.ws;Live.ws=null;w.onclose=w.onmessage=w.onopen=w.onerror=null;try{w.close()}catch(e){}}Live.subs.clear()},
+  tick(){if(!Live.on()){Live.stop();return}const now=Date.now();
+    if(!Live.ws){if(now<Live.next)return;let w;try{w=new WebSocket('wss://ws.finnhub.io?token='+encodeURIComponent(fhKey()))}catch(e){Live.next=now+6e4;return}
+      Live.ws=w;w.onopen=()=>{Live.subs.clear();Live.sync()};w.onmessage=e=>Live.msg(e.data);
+      w.onclose=()=>{if(Live.ws===w){Live.ws=null;Live.subs.clear();Live.next=Date.now()+Live.wait;Live.wait=Math.min(Live.wait*2,6e4)}};return}
+    if(Live.ws.readyState===1)Live.sync()},
+  sync(){const W=new Set(Live.want()),send=(type,symbol)=>{try{Live.ws.send(JSON.stringify({type,symbol}))}catch(e){}};
+    Live.subs.forEach(t=>{if(!W.has(t)){send('unsubscribe',t);Live.subs.delete(t)}});W.forEach(t=>{if(!Live.subs.has(t)){send('subscribe',t);Live.subs.add(t)}})},
+  put(t,p,at,pc){const a=RT[t]||(RT[t]={}),now=Date.now();if(!(p>0)||!(at>0)||at>now+6e4)return;const ref=pc>0?pc:a.pc;if(ref>0&&Math.abs(p/ref-1)>.6)return;   /* scambio anomalo: scartato */
+    if(pc>0){a.pc=pc;a.day=mktDay(t,now)}else if(a.day&&a.day!==mktDay(t,now)){a.pc=0;Live.rest[t]=0}
+    if(!(a.at>at)){a.p=p;a.at=at;Live.dirty=true}},
+  msg(raw){let d;try{d=JSON.parse(raw)}catch(e){return}if(!d||d.type!=='trade'||!Array.isArray(d.data))return;Live.wait=2000;
+    d.data.slice(-500).forEach(o=>{if(o&&typeof o.s==='string'&&Live.subs.has(o.s))Live.put(o.s,Number(o.p),Number(o.t),0)})},
+  async quote(t){const r=await fetch('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(t)+'&token='+encodeURIComponent(fhKey()));
+    if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()},
+  async pump(){if(Live.busy||!Live.on()||Date.now()<Live.pause)return;const now=Date.now(),W=Live.want(),o=state.openT,age=t=>now-(Live.rest[t]||0);
+    const t=o&&Live.us(o)&&(!Live.rest[o]||(age(o)>2e4&&!(RT[o]&&now-RT[o].at<2e4)))?o:W.find(k=>!Live.rest[k])||W.find(k=>age(k)>3e5);if(!t)return;
+    Live.busy=true;Live.rest[t]=now;
+    try{const q=await Live.quote(t);if(q&&Number(q.pc)>0)Live.put(t,Number(q.c),Number(q.t)*1000,Number(q.pc))}
+    catch(e){if(e.status===401||e.status===403){Live.bad=true;Live.stop()}else Live.pause=Date.now()+(e.status===429?6e4:15e3)}finally{Live.busy=false}}};
+setInterval(()=>{Live.tick();Live.pump();if(Live.dirty){Live.dirty=false;paintPx()}},1200);
+setInterval(()=>{if(document.hidden)return;paintPx();const d=$('t-diary'),a=document.activeElement;if(d&&d.classList.contains('on')&&!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))){try{renderPaper()}catch(e){}}},15000);
+document.addEventListener('visibilitychange',()=>{Live.next=0;Live.tick();if(!document.hidden)paintPx()});
+function fhBlock(){const on=!!fhKey();return`<h3>Prezzi USA in diretta (facoltativo)</h3>
+  <div class="card"><p class="note" style="margin:0 0 8px">Crea un account gratuito su finnhub.io (nessuna carta), copia la tua <b>API key</b> e incollala qui. Con la borsa USA aperta i prezzi si muovono da soli, scambio per scambio. La chiave resta <b>solo su questo telefono</b>: non mandarla in chat o in uno screenshot. Uso personale.</p>
+    <label for="fhK">Chiave Finnhub</label><input id="fhK" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="64" placeholder="${on?'Chiave salvata':'Incolla qui la chiave'}">
+    <div class="grid2" style="margin-top:10px"><button class="btn" data-fh-save>Salva e prova</button><button class="btn ghost" data-fh-off ${on?'':'disabled'}>Togli la chiave</button></div>
+    <div id="fhMsg" class="note" style="margin-top:8px" role="status">${on?(Live.bad?'La chiave è stata rifiutata: controllala o creane una nuova.':'Attivi. In Europa restano i prezzi aggiornati ogni pochi minuti.'):'Non attivi.'}</div></div>`}
+async function fhSave(){const m=$('fhMsg'),v=$('fhK').value.trim(),say=(t,bad)=>{m.className='note'+(bad?' bad':'');m.textContent=t};
+  if(!/^[A-Za-z0-9]{16,64}$/.test(v))return say('Chiave non valida: deve avere solo lettere e numeri, senza spazi.',true);
+  try{localStorage.setItem(FH_KEY,v)}catch(e){return say('Non riesco a salvare su questo dispositivo.',true)}
+  $('fhK').value='';Live.stop();Live.bad=false;Live.rest={};Live.next=0;Live.pause=0;say('Provo la chiave…');
+  try{const q=await Live.quote('AAPL');if(Number(q&&q.c)>0)say('Funziona: Apple '+f2(Number(q.c))+' $. '+(mktStatus('AAPL').open?'I prezzi USA ora sono in diretta.':'I prezzi si muoveranno quando apre la borsa USA (15:30).'));else say('Finnhub ha risposto senza prezzo. Riprova tra poco.',true)}
+  catch(e){if(e.status===401||e.status===403){Live.bad=true;say('Finnhub ha rifiutato la chiave: controlla di averla copiata tutta.',true)}else say('Chiave salvata, ma la prova non è riuscita'+(e.status?' (errore '+e.status+')':': controlla la rete')+'.',true)}}
+const closeSheet=()=>{state.openT=null;$('sheet').classList.remove('on')};
 /* Tasto indietro: chiude la scheda aperta, poi torna al Radar; sulla prima pagina chiede conferma prima di uscire */
 (function(){let leaving=false;try{history.replaceState({ar:0},'');history.pushState({ar:1},'')}catch(e){return}
   const box=()=>$('exitBox');
@@ -1322,11 +1389,11 @@ function paperHead(val,inv,bp,split){const tr=inv>0?(val/inv-1)*100:0;
 function renderPaper(){renderGoal();syncSetButtons();const el=$('paperList');if(!el)return;const L=paperList().sort((a,b)=>String(b.date).localeCompare(String(a.date))),bp=btpPaper();if(!L.length&&!bp.n){el.innerHTML='';return}
   if(!L.length){el.innerHTML=paperHead(bp.val,bp.inv,bp,'Solo BTP, presi dalla sezione "BTP e titoli di Stato".')+'<p class="note" style="margin:8px 0 0">Valore al prezzo di mercato, senza le cedole incassate e senza tasse. Aggiungi qui sopra azioni o ETF per vederli nello stesso totale.</p></div>';return}
   const spy=paperItem('SPY'),sd=spy&&spy.c?seriesDates(spy):null;let inv=0,val=0;
-  const cards=L.map(p=>{const it=paperItem(p.t),cur=it&&it.m?+it.m.price:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
+  const cards=L.map(p=>{const it=paperItem(p.t),pn=it&&it.m?pxNow(it):null,cur=pn?+pn.p:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
     const eq=eqShare(it);let vs='';if(ret!=null&&eq!=null){if(eq===0)vs='<span>Azioni nel fondo</span><span>0%: non è fatto per battere le azioni</span>';else{const bm=refMix(eq,p.date);vs=`<span>Azioni nel fondo</span><span>${nfmt(eq,0)}%</span>`+(bm!=null?`<span>Vs mix di riferimento</span><span class="${ret-bm>=0?'good':'bad'}">${npc(ret-bm)}</span>`:'')}}
     const d=Math.max(0,Math.round((Date.now()-Date.parse(p.date+'T12:00:00Z'))/864e5));
     return`<div class="card" data-live="${esc(p.t)}" style="cursor:pointer" role="button" tabindex="0" aria-label="Apri il grafico di ${esc(p.t)}"><div class="row between"><div class="grow"><span class="tk" style="font-size:14px">${av(it||{t:p.t})}${esc(p.t)}</span> <span class="note">${esc(it?cutName(it.n):'')}</span></div><button class="x" data-paper-del="${esc(p.id)}" aria-label="Elimina posizione di prova">×</button></div>
-    <div class="kv num" style="margin-top:8px"><span>Entrata</span><span>${nfmt(+p.price)} · ${esc(String(p.date).split('-').reverse().join('/'))} (${d} gg)</span><span>Ora</span><span>${cur>0?nfmt(cur):'–'}</span><span>Risultato</span><span class="${ret==null?'':ret>=0?'good':'bad'}">${ret==null?'–':npc(ret)+' ('+(ret>=0?'+':'')+nfmt(v-p.amt)+' € su '+nfmt(+p.amt,0)+' €)'}</span>${vs}</div><div class="note" style="margin-top:8px;color:var(--ac)">Tocca per il grafico dal vivo ›</div></div>`}).join('');
+    <div class="kv num" style="margin-top:8px"><span>Entrata</span><span>${nfmt(+p.price)} · ${esc(String(p.date).split('-').reverse().join('/'))} (${d} gg)</span><span>Ora</span><span>${cur>0?nfmt(cur)+(pn.lab?' <span class="note">'+esc(pn.lab)+'</span>':''):'–'}</span><span>Risultato</span><span class="${ret==null?'':ret>=0?'good':'bad'}">${ret==null?'–':npc(ret)+' ('+(ret>=0?'+':'')+nfmt(v-p.amt)+' € su '+nfmt(+p.amt,0)+' €)'}</span>${vs}</div><div class="note" style="margin-top:8px;color:var(--ac)">Tocca per il grafico dal vivo ›</div></div>`}).join('');
   const invT=inv+bp.inv,valT=val+bp.val,tr=invT>0?(valT/invT-1)*100:0;
   let eqA=0,eqN=0;L.forEach(p=>{const e=eqShare(paperItem(p.t));if(e!=null){eqA+=+p.amt*e;eqN+=+p.amt}});const eqW=eqN>0&&invT>0?eqA/invT:null;
   const oldest=L.reduce((m,p)=>String(p.date)<m?String(p.date):m,'9999-99-99'),days=Math.max(0,Math.round((Date.now()-Date.parse(oldest+'T12:00:00Z'))/864e5)),fee=L.length*RULE_COST.mi,fpc=inv>0?fee/inv*100:0,trF=invT>0?((valT-fee)/invT-1)*100:0;
@@ -1447,7 +1514,7 @@ function renderToday(){const el=$('todayCard');if(!el)return;
   el.innerHTML=`<div class="card" id="todayBox"><div class="row between"><b>Per te oggi <span class="note">${esc(dt)}</span></b></div>
   ${body||'<p class="note" style="margin:10px 0 0">Niente di urgente: nessun evento vicino, nessuna posizione da guardare, nessun livello scattato.</p>'}
   ${urgent?`<p class="note" style="margin:10px 0 0;color:var(--wn)">${urgent} ${urgent===1?'cosa richiede':'cose richiedono'} attenzione. Sono segnali per rivalutare, la decisione resta tua.</p>`:''}</div>`}
-function priceOf(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t],x=state.items.find(i=>i.t===t);
+function priceOf(t){const lq=liveQuote(t);if(lq)return lq.p;const q=state.quotes&&state.quotes.q&&state.quotes.q[t],x=state.items.find(i=>i.t===t);
   if(q&&q.p>0&&Date.now()-new Date(q.at||0).getTime()<4*864e5)return q.p
   return x?x.m.price:null}
 function quoteAge(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t];if(!q||!q.at)return '';const m=Math.round((Date.now()-new Date(q.at).getTime())/6e4);return m<90?m+' min fa':m<2880?Math.round(m/60)+' h fa':''}
@@ -1519,6 +1586,7 @@ function openSettings(){
   <h3>I tuoi dati</h3>
   <div class="card"><p class="note" style="margin:0 0 8px">Scarica una copia di piano, regole, diario e watchlist. Non include la chiave del cloud né il PIN.</p><div class="grid2"><button class="btn ghost" data-export-json>Tutto (JSON)</button><button class="btn ghost" data-export-csv>Diario (CSV)</button></div></div>
   <h3>Informazioni legali</h3>
+  ${fhBlock()}
   <h3>Loghi ufficiali (facoltativo)</h3>
   <div class="card"><p class="note" style="margin:0 0 8px">Per mostrare i loghi veri accanto ai titoli crea un account gratuito su Brandfetch (nessuna carta) e incolla qui il tuo <b>ID cliente</b>, che è pubblico, non una password. Senza ID vedi le iniziali colorate. Non scrivere qui password o chiavi segrete.</p>
     <label for="bfId">ID cliente Brandfetch</label><input id="bfId" value="${esc(bfId())}" autocapitalize="off" autocomplete="off" placeholder="1id2xYz…">
@@ -1541,10 +1609,10 @@ const LEGAL=[
   <p>Gli strumenti hanno rischi diversi: azioni e ETF azionari oscillano molto; i BTP hanno rischio di tasso e di emittente; i titoli in valuta estera hanno anche il rischio di cambio.</p>`],
  ['Interessi e conflitti',`<p>Nell\'app non c\'è alcun accordo, compenso o link di affiliazione con emittenti, broker o piattaforme citati. I titoli e gli ETF negli esempi servono a mostrare come funziona l\'app, non sono una scelta fatta per conto di qualcuno.</p>
   <p>Il gestore dell\'app può possedere gli stessi strumenti che l\'app mostra. Se in futuro cambia qualcosa (un accordo, un compenso, un link di affiliazione), va scritto qui prima di usarlo.</p>`],
- ['Fonti dei dati e limiti',`<p>I loghi ufficiali sono facoltativi e arrivano da Brandfetch (i marchi restano dei rispettivi proprietari). Il pulsante «Grafico dal vivo» mostra una pagina di TradingView, un servizio esterno: i prezzi possono essere ritardati e non sono garantiti in tempo reale. Prezzi e bilanci: Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca. Bilanci dei titoli americani e acquisti degli insider: documenti pubblici depositati alla SEC (EDGAR). Controllo incrociato dei prezzi dei titoli americani: Twelve Data, piano gratuito per uso personale. Elenchi degli indici: un dataset pubblico su GitHub e Wikipedia (CC BY-SA). Costi degli ETF e codici ISIN: schede pubbliche di justETF. BTP: pagine pubbliche di Borsa Italiana.</p>
+ ['Fonti dei dati e limiti',`<p>I loghi ufficiali sono facoltativi e arrivano da Brandfetch (i marchi restano dei rispettivi proprietari). Il pulsante «Grafico dal vivo» mostra una pagina di TradingView, un servizio esterno: i prezzi possono essere ritardati e non sono garantiti in tempo reale. Prezzi e bilanci: Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca. Bilanci dei titoli americani e acquisti degli insider: documenti pubblici depositati alla SEC (EDGAR). Controllo incrociato dei prezzi dei titoli americani: Twelve Data, piano gratuito per uso personale. Elenchi degli indici: un dataset pubblico su GitHub e Wikipedia (CC BY-SA). Costi degli ETF e codici ISIN: schede pubbliche di justETF. BTP, azioni ed ETF di Milano: pagine pubbliche di Borsa Italiana. Prezzi USA in diretta, solo se li attivi con la tua chiave: Finnhub, piano gratuito per uso personale.</p>
   <p>Sono fonti gratuite e non ufficiali: i dati possono essere in ritardo, incompleti o sbagliati. Prima di operare controlla prezzo, costi e tasse con il tuo intermediario.</p>
   <p>I dati servono per uso personale: non condividere l\'indirizzo del sito e non rivendere i dati.</p>`],
- ['Privacy',`<p>L\'app non usa pubblicità, statistiche di visita né cookie di tracciamento. Solo se attivi i loghi ufficiali, il browser carica le immagini da Brandfetch, che vede il tuo indirizzo IP e i simboli dei titoli mostrati. Solo se tocchi il grafico dal vivo, il browser carica una pagina di TradingView, che vede il tuo indirizzo IP e il simbolo del titolo; l\'app non le invia altro.</p>
+ ['Privacy',`<p>L\'app non usa pubblicità, statistiche di visita né cookie di tracciamento. Solo se attivi i loghi ufficiali, il browser carica le immagini da Brandfetch, che vede il tuo indirizzo IP e i simboli dei titoli mostrati. Solo se attivi i prezzi in diretta, il browser si collega a Finnhub, che vede il tuo indirizzo IP, la tua chiave e i simboli dei titoli mostrati. Solo se tocchi il grafico dal vivo, il browser carica una pagina di TradingView, che vede il tuo indirizzo IP e il simbolo del titolo; l\'app non le invia altro.</p>
   <p>Piano, diario, watchlist, regole e simulatore stanno sul tuo dispositivo. Se colleghi Supabase, una copia viene salvata nel tuo progetto Supabase privato, protetta dal tuo codice personale: non condividerlo e non pubblicarlo. Il sito pubblico contiene solo dati di mercato, mai la tua watchlist né il tuo diario.</p>
   <p>Gli avvisi Telegram, se li attivi, passano dal tuo bot e dalla tua chat. Puoi cancellare i dati di questo dispositivo da Impostazioni, e scaricarne una copia con Esporta.</p>
   <p>I dati sono tuoi e li gestisci tu. Oltre a te, li vedono solo i servizi che scegli di collegare: GitHub (ospita il sito e lo scanner), Supabase (copia di piano e diario), Telegram (avvisi).</p>`],
@@ -1815,6 +1883,8 @@ document.addEventListener('click',e=>{
   const ib=g('[data-ich-r],[data-ich-sma],[data-ich-vol],[data-ich-full]');if(ib)return ichClick(ib);
   if(g('[data-idx-follow]'))return followFromSearch(g('[data-idx-follow]').dataset.idxFollow);
   if(g('[data-reload]'))return location.reload();
+  if(g('[data-fh-save]'))return void fhSave();
+  if(g('[data-fh-off]')){try{localStorage.removeItem(FH_KEY)}catch(err){}Live.stop();Live.bad=false;RT={};paintPx();$('fhMsg').className='note';$('fhMsg').textContent='Chiave tolta: prezzi in diretta spenti.';g('[data-fh-off]').disabled=true;return}
   if(g('[data-bf-save]')){const v=$('bfId').value.trim(),m=$('bfMsg');if(!/^[A-Za-z0-9_-]{6,64}$/.test(v)){m.className='note bad';m.textContent='ID non valido: solo lettere, numeri, - e _ (da 6 a 64).';return}
     try{localStorage.setItem(BF_KEY,v)}catch(err){m.className='note bad';m.textContent='Non riesco a salvare su questo dispositivo.';return}m.className='note';m.textContent='Salvato. Riapri una scheda per vedere i loghi.';if(typeof renderPaper==='function')renderPaper();return}
   if(g('[data-bf-off]')){try{localStorage.removeItem(BF_KEY)}catch(err){}const m=$('bfMsg');m.className='note';m.textContent='Loghi disattivati.';return}
@@ -1877,7 +1947,7 @@ document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#p
 document.addEventListener('click',e=>{const sv=e.target.closest('#btpSave');if(sv){const nm=(document.querySelector('#btpPre button.on')||{}).textContent;
     const on=document.querySelector('#btpPre button.on'),o=btpFromForm({name:nm||'',isin:on?(on.dataset.p.split('|')[4]||''):'',price:$('bPrice').value,cpn:$('bCpn').value,mat:$('bMat').value,nom:$('bNom').value,fee:$('bFee').value,date:''});
     if(o&&addBtp(o)){sv.textContent='Salvato nel Diario ✓';sv.disabled=true}return}
-  const qa=e.target.closest('[data-qa]');if(qa){const [d,pc,t]=qa.dataset.qa.split('|');const w=setQuickAlert(t,d,+pc),m=$('qaMsg');if(m)m.innerHTML=w?qaCurrent(t):'<span class="bad">Non riesco a impostare l\'avviso: manca il prezzo.</span>';return}
+  const qa=e.target.closest('[data-qa]');if(qa){const [d,pc,t,lv]=qa.dataset.qa.split('|');const w=setQuickAlert(t,d,+pc,+lv),m=$('qaMsg');if(m)m.innerHTML=w?qaCurrent(t):'<span class="bad">Non riesco a impostare l\'avviso: manca il prezzo.</span>';return}
   const qo=e.target.closest('[data-qa-off]');if(qo){const t=qo.dataset.qaOff;state.watch=state.watch.filter(w=>w.t!==t);persist();dbDel('watch/'+safeId(t));renderDiary();const m=$('qaMsg');if(m)m.innerHTML=qaCurrent(t);return}
   const pd=e.target.closest('[data-paper-del]');if(pd){state.plan.paper=paperList().filter(p=>p.id!==pd.dataset.paperDel);savePlan();renderPaper();return}
   const of=e.target.closest('[data-open-full]');if(of){openSheet(of.dataset.openFull);return}

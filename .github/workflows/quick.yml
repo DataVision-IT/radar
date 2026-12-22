@@ -2,7 +2,7 @@ name: TradingRadar controllo rapido
 
 # Nelle ore di mercato (UTC) nei giorni feriali: prezzi di watchlist, portafoglio di prova e posizioni aperte,
 # avvisi su Telegram quando si tocca uno stop o un target. GitHub avvia questo lavoro solo circa ogni ora (non ogni 15 minuti):
-# per questo ogni avvio resta in vita quasi un'ora e ripete il controllo ogni 2 minuti. L'avvio successivo aspetta in coda.
+# per questo ogni avvio resta in vita quasi un'ora e ripete il controllo ogni minuto. L'avvio successivo aspetta in coda.
 on:
   schedule:
     - cron: "*/15 7-21 * * 1-5"

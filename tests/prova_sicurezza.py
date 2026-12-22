@@ -32,7 +32,7 @@ def prova_csp():
     check(d.get("default-src") == "'none'", "default-src 'none'")
     check("'unsafe-inline'" not in d["script-src"] and "'unsafe-eval'" not in d["script-src"] and "*" not in d["script-src"], "script-src senza unsafe-inline/unsafe-eval/jolly")
     check(not re.search(r"<script[^>]*\bsrc=", out), "nessuno script esterno")
-    check(set(d["connect-src"].split()) <= {"'self'", "https://*.supabase.co"}, "connessioni solo a questo sito e a Supabase")
+    check(set(d["connect-src"].split()) == {"'self'", "https://*.supabase.co", "https://finnhub.io", "wss://ws.finnhub.io"}, "connessioni solo a questo sito, Supabase e Finnhub (diretta facoltativa)")
     check(set(d.get("img-src","").split()) == {"'self'", "data:", "https://cdn.brandfetch.io"}, "img-src solo questo sito, data: e Brandfetch (loghi facoltativi)")
     check(d.get("frame-src") == "https://s.tradingview.com", "frame-src solo TradingView (grafico dal vivo)")
     check(d.get("object-src") == "'none'" and d.get("base-uri") == "'none'" and d.get("form-action") == "'none'", "object-src, base-uri, form-action chiusi")
