@@ -193,6 +193,7 @@ body.locked>*:not(#lock){visibility:hidden}
       <p style="margin:0 0 8px"><span class="badge b-NEUTRO">NEUTRO</span> <b>Niente di particolare.</b> Sopra la media a 200 giorni ma con punteggio basso: nessun segnale.</p>
       <p style="margin:0 0 8px"><span class="badge b-EVITA">EVITA</span> <b>Non entrare ora.</b> Il prezzo è sotto la media a 200 giorni: il trend lungo è contro di te.</p>
       <p style="margin:0" id="legRegime"></p>
+      <div id="legPast"></div>
       <p class="note" style="margin:8px 0 0">Sono i criteri del metodo, calcolati sui numeri del titolo. Non sono un consiglio personalizzato e non conoscono i tuoi obiettivi: la scelta resta tua.</p>
     </div></details>
   <div class="srow"><input id="q" type="search" placeholder="Cerca ticker, nome o ISIN" autocomplete="off" aria-label="Cerca titolo"><select id="sortSel" aria-label="Ordina per" style="width:auto"><option value="score">Score</option><option value="rs">Forza relativa</option><option value="ins">Insider</option></select></div>
@@ -616,7 +617,7 @@ async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pu
     const rows=await r.json();if(outbox.length)return;
     const qr=rows.find(x=>x.col==='quotes'&&x.id==='latest');if(qr&&qr.data){const nq=!state.quotes||state.quotes.updated!==qr.data.updated;state.quotes=qr.data;if(nq)Live.dirty=true}
     const er=rows.find(x=>x.col==='extras'&&x.id==='latest');if(er&&er.data&&(!state.extras||state.extras.updated!==er.data.updated)){state.extras=er.data;if(mergeExtras())renderRadar();try{renderDiary()}catch(e){}}
-    const br=rows.find(x=>x.col==='backtest'&&x.id==='latest');if(br&&br.data&&(!state.bt||state.bt.updated!==br.data.updated)){state.bt=br.data;renderBt();renderSim()}
+    const br=rows.find(x=>x.col==='backtest'&&x.id==='latest');if(br&&br.data&&(!state.bt||state.bt.updated!==br.data.updated)){state.bt=br.data;renderBt();renderSim();const lp=$('legPast');if(lp)lp.innerHTML=legPastHTML(state.bt)}
     const by=c=>rows.filter(x=>x.col===c).map(x=>x.data),pl=rows.find(x=>x.col==='settings'&&x.id==='plan');
     const j=by('journal'),w=by('watch'),plan=pl?Object.assign({},state.plan,pl.data):state.plan,sig=JSON.stringify([j,w,plan,qr&&qr.data&&qr.data.updated]);
     if(sig!==lastSig){lastSig=sig;state.journal=j;state.watch=w;state.plan=plan;persist();syncPlanInputs();
@@ -702,6 +703,12 @@ function vsAllBlock(g){const V=g.vsAll||{},ok=v=>typeof v==='number'&&isFinite(v
   const [h,a]=R[R.length-1],w=a.n<30||!(a.days>=5)?'È ancora presto: servono almeno 5 giorni diversi di segnali.':a.beat>=55&&a.diff>0?'Per ora sceglie meglio del caso.':a.beat<=45&&a.diff<0?'Per ora sceglie peggio del caso.':'Per ora non sceglie meglio del caso.';
   return`<p style="margin:12px 0 4px;font-weight:600;font-size:14px">L'app sceglie meglio del caso?</p><div style="overflow:auto"><table class="bt"><tr><th>Dopo</th><th>Azioni</th><th>Lo batte</th><th>Differenza</th></tr>${R.map(([k,v])=>`<tr><td>${k} sedute</td><td class="num">${esc(v.n)}</td><td class="num ${v.beat>=50?'good':'bad'}">${esc(v.beat)}%</td><td class="num ${v.diff>=0?'good':'bad'}">${pt(v.diff)} punti</td></tr>`).join('')}</table></div>
   <p class="note" style="margin:6px 0">Confronto con il titolo mediano fra tutte le azioni analizzate (${esc(a.nall)}) negli stessi giorni. Scegliendo a caso lo si batterebbe il 50% delle volte. <b style="color:var(--tx)">${w}</b>${ok(a.up)&&ok(a.dn)?` Nello stesso periodo (${h} sedute) i titoli sopra la media a 200 giorni hanno fatto ${pt(a.up)}%, quelli sotto ${pt(a.dn)}%.`:''}</p>`}
+/* quanto hanno funzionato davvero gli stati dell'app negli ultimi anni (test sullo storico, contro tutti i titoli dello stesso giorno) */
+function legPastHTML(bt){const R=bt&&bt.states&&bt.states.rules,ok=v=>typeof v==='number'&&isFinite(v),pt=v=>(v>=0?'+':'−')+f2(Math.abs(v));if(!R)return'';
+  const L=[['entra','ENTRA'],['attendi','ATTENDI'],['neutro','NEUTRO'],['evita','EVITA']].map(([k,l])=>[l,R[k]&&R[k]['60']]).filter(a=>a[1]&&ok(a[1].avg)&&ok(a[1].beat));if(L.length<2)return'';
+  const y=a=>a.yr&&typeof a.yr==='object'?Object.values(a.yr).filter(ok):[];
+  return`<p style="margin:12px 0 4px;font-weight:600;font-size:14px">Quanto hanno funzionato in passato</p><div style="overflow:auto"><table class="bt"><tr><th>Stato</th><th>Differenza</th><th>Batte gli altri</th><th>Anni sopra</th></tr>${L.map(([l,a])=>`<tr><td>${l}</td><td class="num ${a.avg>=0?'good':'bad'}">${pt(a.avg)} punti</td><td class="num">${f2(a.beat)}%</td><td class="num">${y(a).filter(v=>v>0).length} su ${y(a).length}</td></tr>`).join('')}</table></div>
+  <p class="note" style="margin:6px 0 0">Rendimento dopo 60 sedute rispetto alla media di ${esc(bt.tickers)} azioni, dal ${esc(String(bt.from||'').slice(0,4))} a oggi. A caso: 0 punti e 50%. <b style="color:var(--tx)">Le differenze sono piccole: gli stati aiutano a scartare, non bastano per decidere.</b> Prova solo la parte tecnica, senza bilanci, costi e tasse, e non comprende le società fallite.</p>`}
 function renderLive(){const g=state.sig,el=$('liveCard');if(!el)return;if(!g||!g.log){el.innerHTML='';return}
   const f=v=>{v=num(v);return v!==v?'–':String(v).replace('.',',')},sg=v=>v>0?'+':'',H=(g.horizons||[5,20,60]).filter(h=>[5,20,60].includes(+h));
   const nEv=Math.max(0,...H.map(h=>((g.summary||{})[h]||{}).n||0));

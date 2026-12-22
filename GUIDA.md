@@ -700,3 +700,11 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 ### 7.1 quintricies · Eco radar
 
 - A ogni cambio di prezzo vero partono due onde (verde su, rossa giù): `eco()` sul punto accanto al prezzo (`#shEco`) e nell'elenco, `ichEcho()` sull'ultimo punto del grafico. Sostituisce il lampo di colore. Il punto del grafico non pulsa più da solo: se il prezzo è fermo, è fermo anche il punto. Punto verde = in diretta, grigio = prezzo recente. Con "riduci animazioni" del telefono le onde non partono.
+
+### 7.1 sextricies · Le regole provate sul passato
+
+- Il test settimanale (`backtest.yml`) falliva per una divisione per zero (titolo senza volumi per 20 sedute): corretto in `metrics()`. Ora parte anche quando cambia `backtest.py`.
+- `states()` ricostruisce ogni settimana che cosa avrebbe detto l'app su circa 1.300 azioni e misura il rendimento a 5, 20 e 60 sedute contro gli altri titoli dello stesso giorno; `states_summary()` separa prima e seconda metà, anni e regimi. Righe `[stati]` nel log.
+- **Risultato del 22/12/2026 (dicembre 2022 - dicembre 2026, 60 sedute):** ENTRA +0,47 punti, batte la mediana nel 52,9%; ATTENDI +0,24; NEUTRO +0,67; EVITA -1,14 (sotto in tutti e 4 gli anni). Breakout da solo: -0,61 (49,5%); ritorno sulla media a 50: +0,65 (54,1%). Troppo poche settimane di mercato ribassista per giudicare quel caso.
+- Limiti: solo parte tecnica, niente bilanci, costi e tasse; titoli quotati oggi (mancano i falliti); ETF non provati. Nell'app: legenda, "Quanto hanno funzionato in passato".
+- Non cambiare le regole inseguendo la migliore della tabella: provandone 14, qualcuna sembra buona per caso. Vale solo ciò che regge in entrambe le metà.
