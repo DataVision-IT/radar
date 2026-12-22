@@ -723,3 +723,20 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - **Termometro del prezzo** (`valOf()`, `valBlock()`, solo USA con chiave Finnhub): prezzo/utili, o prezzo/ricavi se in perdita, contro la mediana della sua storia annuale. Soglie: 1,25 e 0,8 volte. Più i giudizi degli analisti e la variazione nel mese. Fuori dal punteggio: non provato sullo storico.
 - **Effetto della notizia** (`newsMove()`): movimento dalla chiusura precedente alla notizia. È una misura, non una prova di causa.
 - **Notizie di mercato** (`notizie.MERCATO`): Wall Street, Piazza Affari, Fed, BCE; nelle schede ETF e in "Per te oggi".
+
+### 7.1 untricies · I bilanci servono? Prova storica con i documenti SEC
+
+`scanner/prova_bilanci.py` (workflow `bilanci.yml`, il 3 di ogni mese) rilegge i bilanci SEC usando in ogni giorno **solo ciò che era già depositato** (niente rettifiche successive, dati validi dal giorno dopo il deposito) e confronta i rendimenti con la media delle altre azioni americane di quel giorno. Risultato in `backtest/bilanci`, mostrato nella legenda.
+
+Prima prova (22/12/2026, 814 società, dal dicembre 2017, 60 sedute):
+
+| Gruppo | Differenza | Batte gli altri | Prima / seconda metà |
+|---|---|---|---|
+| ENTRA con i bilanci | +0,68 | 51,9% | -0,24 / +1,62 |
+| ENTRA senza bilanci, stesse società | +0,23 | 50,6% | -0,13 / +0,58 |
+| ENTRA tecnico scartato dai bilanci | -0,11 | 48,5% | -0,48 / +0,26 |
+| Ricavi oltre +20% e in utile | +1,06 | 51,2% | +0,45 / +1,70 |
+| Margine lordo oltre 60% | +0,02 | 48,9% | +0,76 / -0,77 |
+| EVITA | -0,16 | 49,6% | +0,19 / -0,54 |
+
+A 20 sedute ENTRA è sotto la media anche con i bilanci (-0,30). La variante con crescita e utile al posto dei bilanci attuali (+0,58, metà +0,18 / +1,01) non è chiaramente migliore: **la regola resta la versione 2**. Il margine lordo non mostra vantaggi. Limiti: società fallite o acquisite assenti, finestre sovrapposte, differenze piccole.

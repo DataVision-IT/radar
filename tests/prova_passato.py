@@ -13,5 +13,9 @@ with sync_playwright() as p:
     pg.wait_for_timeout(200); t = ev("$('legPast').textContent"); pg.screenshot(path='/tmp/passato.png')
     chk('+0,47 punti' in t and '−1,14 punti' in t and '0 su 4' in t and '2 su 4' in t, 'tabella dei quattro stati'); chk('non bastano per decidere' in t, 'conclusione prudente')
     chk(ev("legPastHTML(null)+legPastHTML({states:{}})+legPastHTML({states:{rules:{entra:{'60':{avg:'<b>',beat:null}}}}})") == '', 'dati assenti o rovinati: niente tabella')
+    chk('servono' not in t, 'senza la prova dei bilanci la seconda tabella non compare')
+    ev("()=>{const y={2018:-1.76,2019:.89,2020:-1.49,2021:1.08,2022:.82,2023:2.56,2024:1.41,2025:-.06,2026:2.56},r=(a,b)=>({'60':{avg:a,beat:b,yr:y}});state.btF={tickers:814,from:'2017-12-22',rules:{entra:r(.68,51.9),entra_f:r(.23,50.6),cresce_u:r(1.06,51.2),marg_a:r(.02,48.9),evita:r(-.16,49.6)}};$('legPast').innerHTML=legPastHTML(B)}")
+    t = ev("$('legPast').textContent"); pg.locator('#legPast').scroll_into_view_if_needed() if pg.locator('#legPast').is_visible() else None; pg.locator('#legPast').screenshot(path='/tmp/bilanci.png') if pg.locator('#legPast').is_visible() else None
+    chk('servono?' in t and '+0,68 punti' in t and '6 su 9' in t and 'già depositati' in t, 'prova dei bilanci in legenda'); chk(ev("legFundHTML({rules:{entra:{'60':{avg:'<b>',beat:1}}}})") == '', 'bilanci rovinati: niente tabella')
     chk(ev("document.documentElement.scrollWidth") <= 390 and not errs, 'nessuno scorrimento, nessun errore'); b.close()
 print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)
