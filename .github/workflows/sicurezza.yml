@@ -55,6 +55,7 @@ jobs:
       - run: python tests/prova_gem.py
       - run: python tests/prova_diretta.py
       - run: python tests/prova_sedute.py
+      - run: python tests/prova_backtest.py
       - run: python tests/prova_filtri.py
       - run: python tests/prova_btp_prova.py
       - run: python tests/prova_video.py

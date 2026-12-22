@@ -199,7 +199,7 @@ def metrics(s):
     c, n = s["c"], len(s["c"])
     return dict(price=c[-1], chg1d=(c[-1]/c[-2]-1)*100, sma20=sma(c, 20), sma50=sma(c, 50), sma200=sma(c, 200), rsi=rsi(c),
                 atr=atr(s["h"], s["l"], c), high20=max(c[max(0, n-21):n-1]), high52=max(c[-252:]),
-                volRatio=s["v"][-1] / (sum(s["v"][max(0, n-21):n-1]) / len(s["v"][max(0, n-21):n-1])))
+                volRatio=s["v"][-1] / ((sum(s["v"][max(0, n-21):n-1]) / max(1, len(s["v"][max(0, n-21):n-1]))) or max(1, s["v"][-1])))
 
 def score(it, m):
     cl = lambda x, a, b: min(b, max(a, x))
