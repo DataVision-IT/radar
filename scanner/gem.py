@@ -39,7 +39,10 @@ def parse(page, isin, code=None, src="gem"):
         d, mo, y, h, mi, s = (int(x) for x in m.groups())
         at = datetime(2000 + y, mo, d, h, mi, s, tzinfo=ZoneInfo("Europe/Rome")).astimezone(timezone.utc)
     except ValueError: return None
-    return {"p": p, "pc": round(p / (1 + chg / 100), 4), "chg": chg, "at": at.strftime("%Y-%m-%dT%H:%M:%SZ"), "ccy": "EUR", "src": src}
+    out = {"p": p, "pc": round(p / (1 + chg / 100), 4), "chg": chg, "at": at.strftime("%Y-%m-%dT%H:%M:%SZ"), "ccy": "EUR", "src": src}
+    hi, lo = btp.num(btp.after(L, "Max oggi") or ""), btp.num(btp.after(L, "Min oggi") or "")
+    if hi and lo and lo <= p <= hi: out["hi"], out["lo"] = hi, lo
+    return out
 
 
 def quote(isin, fetcher=fetch):

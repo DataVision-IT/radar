@@ -23,7 +23,7 @@ with sync_playwright() as p:
     ev("state.quotes={q:{ANT:{p:141.17,pc:155.07,at:new Date(Date.now()-9*60000).toISOString()}}}")
     ev("openSheet('ANT')"); pg.wait_for_timeout(150)
     h2 = ev("$('sheetBody').textContent")
-    chk(ev("$('shPx').textContent") == '141,17' and ev("$('shChg').textContent") == '\u22128,96%', 'con prezzo recente: 141,17 e -8,96%% (%s %s)' % (ev("$('shPx').textContent"), ev("$('shChg').textContent")))
+    chk(ev("$('shPx').textContent") == '141,17' and ev("$('shChg').textContent") == '\u221213,90 (\u22128,96%)', 'con prezzo recente: 141,17 e -8,96%% (%s %s)' % (ev("$('shPx').textContent"), ev("$('shChg').textContent")))
     chk('9 min fa' in h2 and 'non è in tempo reale' not in h2, 'dice quanto è vecchio il prezzo (9 min fa)')
     chk('In euro circa' in h2 and '131,71' in h2 and '144,68' not in h2, 'equivalente in euro calcolato sul prezzo recente')
     ev("closeSheet()")

@@ -418,7 +418,8 @@ def series_from_df(df, tickers):
     for t in tickers:
         try:
             sub = df[t] if multi else df
-            sub = sub.dropna(subset=["Open", "Close", "High", "Low", "Volume"])
+            sub = sub.dropna(subset=["Open", "Close", "High", "Low"])          # senza il volume la seduta resta: buttarla falsava la variazione del giorno
+            sub = sub.assign(Volume=sub["Volume"].fillna(0))
             if len(sub) < (16 if t in PINNED else 210):   # solo i titoli fissati (es. quotazioni recenti) si accettano con poca storia
                 if t in PINNED: print(f"[prezzi] {t}: solo {len(sub)} sedute con dati completi, non analizzato", file=sys.stderr)
                 continue
@@ -439,6 +440,78 @@ def series_from_df(df, tickers):
             continue
     return out
 
+# Giorni feriali di chiusura (fonti: calendario NYSE e calendario di Borsa Italiana, controllati il 22/12/2026)
+CHIUSO = {"US": {"2026-11-26", "2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"},
+          "MI": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-03-26", "2027-03-29"}}
+
+def market_of(t):
+    return "US" if re.fullmatch(r"[A-Z]{1,5}", t) else t.rsplit(".", 1)[1] if re.search(r"\.[A-Z]{1,2}$", t) else None
+
+def missing_days(series, now=None, back=12):
+    """Sedute recenti che mancano, per titolo. Milano e USA: dal calendario. Altre borse: giorni che la maggior parte dei titoli di quella borsa ha."""
+    from collections import Counter
+    now = now or datetime.now(timezone.utc); by = {}
+    for t in series:
+        m = market_of(t)
+        if m: by.setdefault(m, []).append(t)
+    out = {}
+    for m, T in by.items():
+        days = [(now.date() - timedelta(days=k)).isoformat() for k in range(back)]
+        if m in CHIUSO: exp = [d for d in days if datetime.fromisoformat(d).weekday() < 5 and d not in CHIUSO[m] and bar_complete(T[0], d, now)]
+        else:
+            cnt = Counter(d for t in T for d in series[t]["d"][-back:]); exp = [d for d in days if cnt[d] > len(T) * 0.5]
+        for t in T:
+            have = set(series[t]["d"][-back - 3:]); miss = sorted(d for d in exp if d not in have and d > series[t]["d"][0])
+            if miss: out[t] = miss
+    return out
+
+def daily_from_hours(df, t, days):
+    """Ricostruisce le sedute richieste dalle barre orarie (solo orario ordinario)."""
+    rule = session_rule(t); sub = df.dropna(subset=["Open", "High", "Low", "Close"]); out = {}
+    for d in days:
+        g = sub[[x.strftime("%Y-%m-%d") == d and (rule is None or rule[0] <= x.hour * 60 + x.minute < rule[1]) for x in sub.index]]
+        if len(g) < 3: continue
+        out[d] = (float(g["Open"].iloc[0]), float(g["High"].max()), float(g["Low"].min()), float(g["Close"].iloc[-1]), int(g["Volume"].fillna(0).sum()))
+    return out
+
+def repair_days(series, first=(), now=None, loader=None, limit=400):
+    """Rimette le sedute che Yahoo ha saltato. Quelle che non si trovano vengono dichiarate nell'app."""
+    from collections import Counter
+    miss = missing_days(series, now)
+    if not miss: print("[sedute] nessuna seduta mancante", file=sys.stderr); return series
+    print("[sedute] titoli con sedute mancanti: " + ", ".join(f"{k} {v}" for k, v in Counter(market_of(t) for t in miss).most_common(8)) +
+          " | giorni: " + ", ".join(f"{k} {v}" for k, v in Counter(d for x in miss.values() for d in x).most_common(6)), file=sys.stderr)
+    first = set(first); T = sorted(miss, key=lambda t: (t not in first, t not in ETF_T, t))[:limit]; ok = 0
+    if loader is None:
+        import yfinance as yf
+        loader = lambda p: yf.download(p, period="1mo", interval="60m", auto_adjust=True, group_by="ticker", threads=True, progress=False)
+    for i in range(0, len(T), 100):
+        part = T[i:i + 100]
+        try: df = loader(part)
+        except Exception as e: print(f"[sedute] barre orarie non scaricate: {type(e).__name__}", file=sys.stderr); continue
+        for t in part:
+            try:
+                s = series[t]; sub = df[t] if getattr(df.columns, "nlevels", 1) > 1 else df
+                if getattr(sub.index, "tz", None) is not None and rule_tz(t): sub = sub.tz_convert(rule_tz(t))
+                nd = 4 if s["c"][-1] < 5 else 2
+                for d, (o, h, l, cl, v) in sorted(daily_from_hours(sub, t, miss[t]).items()):
+                    k = next((j for j, x in enumerate(s["d"]) if x > d), len(s["d"])); near = s["c"][max(0, k - 1)]
+                    if not (near * 0.6 < cl < near * 1.6): continue
+                    for key, val in zip("ohlc", (o, h, l, cl)): s[key].insert(k, round(val, nd))
+                    s["v"].insert(k, v); s["d"].insert(k, d); miss[t] = [x for x in miss[t] if x != d]
+                if not miss[t]: ok += 1
+            except Exception: continue
+    left = {t: m for t, m in miss.items() if m}
+    for t, m in left.items():
+        series[t].setdefault("dq", []).insert(0, "nella fonte manca la seduta del " + ", ".join(f"{d[8:10]}/{d[5:7]}" for d in m[-3:]) + ": la variazione del giorno può essere sbagliata")
+    print(f"[sedute] ricostruiti {ok} titoli, ancora incompleti {len(left)}", file=sys.stderr)
+    return series
+
+def rule_tz(t):
+    for rx, tz in SESS_TZ:
+        if rx.search(str(t)): return tz
+    return None
+
 def download_all(tickers, chunk=100):
     import yfinance as yf
     res = {}; t0 = time.time()
@@ -453,6 +526,8 @@ def download_all(tickers, chunk=100):
             except Exception as e:
                 print(f"[prezzi] blocco {i//chunk} tentativo {attempt+1}: {e}", file=sys.stderr); time.sleep(5)
         time.sleep(1)
+    try: repair_days(res, PINNED)
+    except Exception as e: print(f"[sedute] controllo non riuscito: {type(e).__name__}: {e}", file=sys.stderr)
     return res
 
 SEC = None            # lettore dei bilanci SEC: creato in main se c'è SEC_USER_AGENT (nome e email)
@@ -713,6 +788,27 @@ SIG_KEEP_DAYS = 420
 
 def _sig_class(r): return ETF_CLASS.get(r["t"], "ETF azionari") if r["s"] == "ETF" else "Azioni"
 
+BASE_MIN = 200           # sotto questo numero di titoli il confronto non si fa
+
+def base_all(rows, d, h, now=None):
+    """Com'è andato, nelle h sedute dopo il giorno d, il titolo mediano fra TUTTE le azioni analizzate; e, a parte, chi quel giorno era sopra o sotto la media a 200."""
+    A, up, dn = [], [], []
+    for t, r in rows.items():
+        if r.get("s") == "ETF" or t.endswith("-USD"): continue
+        s = r["ser"]
+        try: i = s["d"].index(d, max(0, len(s["d"]) - h - 25))
+        except ValueError:
+            try: i = s["d"].index(d)
+            except ValueError: continue
+        n_ok = len(s["c"]) - (0 if bar_complete(t, s["d"][-1], now) else 1)
+        if i + h >= n_ok or not s["c"][i] > 0: continue
+        x = (s["c"][i + h] / s["c"][i] - 1) * 100; A.append(x)
+        if i >= 149:
+            w = s["c"][max(0, i - 199):i + 1]; (up if s["c"][i] > sum(w) / len(w) else dn).append(x)
+    if len(A) < BASE_MIN: return None
+    med = lambda a: round(sorted(a)[len(a) // 2], 2) if len(a) >= 20 else None
+    return {"n": len(A), "med": med(A), "pos": round(100 * sum(1 for x in A if x > 0) / len(A)), "up": med(up), "dn": med(dn), "nu": len(up), "nd": len(dn)}
+
 def signals_update(doc, rows, regime=None, now=None):
     """Registra ogni segnale ENTRA e, quando passano 5, 20 e 60 sedute, misura com'è andata (rendimento, extra rispetto all'S&P 500 e stop toccato).
     Usa la chiusura del giorno del segnale: è una prova su carta, utile per capire se il metodo funziona davvero."""
@@ -750,7 +846,22 @@ def signals_update(doc, rows, regime=None, now=None):
             if j is not None and j + h < n_spy: ex = round(ret - (spy["c"][j + h] / spy["c"][j] - 1) * 100, 2)
             stop = 1 if min(ser["l"][i + 1:i + h + 1]) <= e["p"] * (1 - e["r"]) else 0
             e.setdefault("res", {})[k] = [round(ret, 2), ex, stop]
+    base = {d: dict(v) for d, v in (doc.get("base") or {}).items() if isinstance(v, dict) and d >= cut}
+    for d in sorted({e["d"] for e in log}):
+        j = sp_idx.get(d)
+        if j is None: continue
+        for h in SIG_H:
+            if str(h) in base.get(d, {}) or j + h >= n_spy: continue       # si calcola una volta sola, a sedute finite
+            b = base_all(rows, d, h, now)
+            if b: base.setdefault(d, {})[str(h)] = b
     med = lambda a: sorted(a)[len(a) // 2] if a else None
+    def versus(h):
+        """Segnali su azioni contro il titolo mediano dello stesso giorno: quanti punti in più o in meno, e quante volte lo battono (50% = a caso)."""
+        k = str(h); L = [(e["res"][k][0], base[e["d"]][k]) for e in log if e.get("ac") == "Azioni" and k in e.get("res", {}) and k in base.get(e["d"], {})]
+        if not L: return None
+        D = [a - b["med"] for a, b in L]; mean = lambda f: round(sum(b[f] for _, b in L if b[f] is not None) / max(1, sum(1 for _, b in L if b[f] is not None)), 2) if any(b[f] is not None for _, b in L) else None
+        return {"n": len(L), "diff": round(med(D), 2), "beat": round(100 * sum(1 for x in D if x > 0) / len(D)), "days": len({e["d"] for e in log if e.get("ac") == "Azioni" and k in e.get("res", {}) and k in base.get(e["d"], {})}),
+                "med": mean("med"), "up": mean("up"), "dn": mean("dn"), "nall": max(b["n"] for _, b in L)}
     def stats(es, h):
         v = [x["res"][str(h)] for x in es if str(h) in x.get("res", {})]
         if not v: return None
@@ -764,7 +875,7 @@ def signals_update(doc, rows, regime=None, now=None):
         st = {str(h): stats(es, h) for h in SIG_H}
         if any(v and v["n"] >= 5 for v in st.values()): by[c] = st
     return {"updated": datetime.now(timezone.utc).isoformat(), "since": min((e["d"] for e in log), default=None),
-            "total": len(log), "horizons": list(SIG_H), "summary": summary, "byClass": by, "log": log}
+            "total": len(log), "horizons": list(SIG_H), "summary": summary, "vsAll": {str(h): versus(h) for h in SIG_H}, "base": base, "byClass": by, "log": log}
 
 # ---------- avvisi ----------
 def telegram(text):
@@ -875,6 +986,7 @@ def quotes_from_df(df, tickers):
             p = float(reg["Close"].iloc[-1])
             q = {"p": round(p, 2), "pc": round(float(prev["Close"].iloc[-1]), 2) if len(prev) else None, "at": reg.index[-1].isoformat()}
             day = reg[[d.date() == last_day for d in reg.index]]
+            if "High" in day and "Low" in day and day["High"].notna().any() and day["Low"].notna().any(): q["hi"], q["lo"] = round(float(day["High"].max()), 2), round(float(day["Low"].min()), 2)
             if len(day) >= 3:
                 k = max(1, -(-len(day) // 60)); keep = [j for j in range(len(day)) if (len(day) - 1 - j) % k == 0]   # massimo 60 punti, l'ultimo sempre incluso
                 q["i"] = {"d": str(last_day), "t": [int(day.index[j].timestamp()) for j in keep], "c": [round(float(day["Close"].iloc[j]), 2) for j in keep]}
@@ -1042,7 +1154,7 @@ def fresher(yq, bq):
     if not yq: return dict(bq)
     try: newer = datetime.fromisoformat(bq["at"].replace("Z", "+00:00")) >= datetime.fromisoformat(yq["at"])
     except (KeyError, TypeError, ValueError): return yq
-    return {**yq, "p": bq["p"], "pc": bq["pc"], "at": bq["at"], "src": bq["src"]} if newer else yq
+    return {**yq, "p": bq["p"], "pc": bq["pc"], "at": bq["at"], "src": bq["src"], **{k: bq[k] for k in ("hi", "lo") if bq.get(k)}} if newer else yq
 
 def hot_list():
     """I titoli più in alto nel Radar pubblico: anche loro hanno un prezzo recente. Letti dal sito, una volta per ciclo."""

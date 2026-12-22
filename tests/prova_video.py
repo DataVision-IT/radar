@@ -36,7 +36,7 @@ with sync_playwright() as p:
     chk(all(ev("mktStatus('%s')" % t) for t in ('ABB.ST', 'ELISA.HE', 'ABI.BR', 'NESN.SW', 'SAN.MC', 'NOVO-B.CO', 'BP.L')), 'etichetta mercato aperto/chiuso per le nuove borse')
     ev("state.sig={since:'2026-12-14',total:121,log:[{t:'A',d:'2026-12-14',sc:80,res:{'5':[3,1,0]}}],summary:{'5':{n:40,pos:60,med:2,exc:1,stop:10}},byClass:{},horizons:[5,20,60]};renderLive()")
     lv = ev("$('liveCard').innerHTML")
-    chk('1 giorno di segnali' in lv, 'prova dal vivo: avviso se i casi vengono da un solo giorno')
+    chk('da un solo giorno di segnali' in lv, 'prova dal vivo: avviso se i casi vengono da un solo giorno')
     ev("state.sig.log=[1,2,3,4,5].map(i=>({t:'A'+i,d:'2026-12-1'+i,sc:80,res:{'5':[3,1,0]}}));renderLive()")
     chk('giorni di segnali' not in ev("$('liveCard').innerHTML"), 'cinque giorni diversi: nessun avviso')
     ev("state.market={regime:'ribassista'}")

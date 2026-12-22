@@ -75,7 +75,7 @@ with sync_playwright() as p:
     chk('subscribe:ANT' in sent and not any('.MI' in x for x in sent) and len(sent) <= 45, "iscritto ai titoli USA visibili, mai a quelli di Milano (%d)" % len(sent))
     trade = "(a)=>__ws[__ws.length-1].onmessage({data:JSON.stringify({type:'trade',data:[{s:a[0],p:a[1],t:Date.now()-1000,v:5}]})})"
     ev(trade, ['ANT', 151.47]); pg.wait_for_timeout(1500)
-    chk(ev("$('shPx').textContent") == '151,47' and ev("$('shChg').textContent") == '+2,00%', "scambio ricevuto: la scheda cambia da sola (%s %s)" % (ev("$('shPx').textContent"), ev("$('shChg').textContent")))
+    chk(ev("$('shPx').textContent") == '151,47' and ev("$('shChg').textContent") == '+2,97 (+2,00%)', "scambio ricevuto: la scheda cambia da sola (%s %s)" % (ev("$('shPx').textContent"), ev("$('shChg').textContent")))
     chk('in diretta' in ev("$('shSt').textContent") and 'in diretta' in tx('ANT') and '151,47' in tx('ANT'), "scheda ed elenco dicono 'in diretta'")
     pg.screenshot(path='/tmp/diretta_scheda.png')
     ev(trade, ['ANT', 9999]); ev(trade, ['ZZZZ', 5]); ev("__ws[__ws.length-1].onmessage({data:'{rotto'})"); ev(trade, ['ANT', '<b>x']); pg.wait_for_timeout(1400)
