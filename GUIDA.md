@@ -716,3 +716,10 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - **"Cosa può muoverlo adesso"** (`moveRisk()`): livello 0, 1 o 2. Il 2 richiede un fatto misurabile: movimento di almeno 2 volte quello medio di un giorno (ATR), conti entro 3 giorni, oppure notizia pesante con molte più notizie del solito. Una notizia pesante da sola vale 1, altrimenti i titoli famosi sarebbero sempre in allarme. Avviso "Prima di comprare" vicino ai pulsanti e sezione in "Per te oggi".
 - Le etichette sono parole chiave (`NEWS_CAT`, `NEWS_RUM`): non capiscono il testo, non danno la direzione e non toccano il punteggio.
 - L'app rilegge notizie, extra e test storico ogni 90 secondi invece di 8, per consumare meno dati.
+
+### 7.1 duodequadragies · ETF con verdetto proprio, termometro del prezzo, effetto delle notizie
+
+- **ETF: niente ENTRA/EVITA.** `etf_test()` in `backtest.py` (storico massimo, dal 1993 per i più vecchi): negli azionari stare dentro solo sopra la media a 200 giorni ha reso 6,4% l'anno contro 10,1% di chi è rimasto dentro, peggio in 12 su 12; in cambio il calo massimo medio è stato -30,3% invece di -45,7%. Per ETF azionari, bilanciati e obbligazionari l'app mostra TREND SU / TREND GIÙ (`sigBadge()`) e il riquadro `etfVerdict()`: esito di chi ha tenuto 1, 2, 3 anni. Il segnale interno e il registro della prova dal vivo non cambiano. Limiti: valute diverse, niente tasse, fondi americani usati come storico lungo.
+- **Termometro del prezzo** (`valOf()`, `valBlock()`, solo USA con chiave Finnhub): prezzo/utili, o prezzo/ricavi se in perdita, contro la mediana della sua storia annuale. Soglie: 1,25 e 0,8 volte. Più i giudizi degli analisti e la variazione nel mese. Fuori dal punteggio: non provato sullo storico.
+- **Effetto della notizia** (`newsMove()`): movimento dalla chiusura precedente alla notizia. È una misura, non una prova di causa.
+- **Notizie di mercato** (`notizie.MERCATO`): Wall Street, Piazza Affari, Fed, BCE; nelle schede ETF e in "Per te oggi".
