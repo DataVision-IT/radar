@@ -150,6 +150,76 @@ def states_summary(weeks):
             out[g][str(h)] = a
     return {"half": half, "weeks": len(days), "rules": out}
 
+# ---------- ETF: tenerli 1, 2 o 3 anni, e la regola della media a 200 giorni ----------
+ETF_G = {"az": ("Azionari", ["SPY", "QQQ", "IWM", "ACWI", "VT", "EFA", "EEM", "SWDA.MI", "CSSPX.MI", "EIMI.MI", "VEUR.MI", "VWCE.MI"]),
+         "misti": ("Misti azioni e obbligazioni", ["AOR", "AOM", "VBINX", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI"]),
+         "obb": ("Obbligazionari", ["AGG", "IEF", "TLT", "LQD", "HYG", "TIP", "VAGF.MI"])}
+HOLD = {"1": 252, "2": 504, "3": 756}; COSTO = 0.001      # 0,1% a ogni entrata o uscita
+
+def etf_one(c, step=5):
+    """Un ETF: esito di ogni acquisto settimanale tenuto 1, 2 o 3 anni; e confronto fra restare sempre dentro e stare dentro solo sopra la media a 200 (deciso ogni settimana, eseguito il giorno dopo)."""
+    out = {"hold": {}, "st": {}}
+    for y, h in HOLD.items():
+        R = [(c[i + h] / c[i] - 1) * 100 for i in range(0, len(c) - h, step)]
+        if len(R) >= 50: out["hold"][y] = R
+    S = {"su": [], "giu": []}; ps = [0.0]
+    for x in c: ps.append(ps[-1] + x)
+    for i in range(200, len(c) - 61, step):
+        up = c[i] > (ps[i + 1] - ps[i - 199]) / 200; e = c[i + 1]; w = c[i + 1:i + 62]
+        S["su" if up else "giu"].append(((w[-1] / e - 1) * 100, (min(w) / e - 1) * 100))
+    out["st"] = S
+    if len(c) < 1260: return out
+    def dd(v):
+        pk, worst = v[0], 0.0
+        for x in v: pk = max(pk, x); worst = min(worst, x / pk - 1)
+        return worst * 100
+    a, r, inside, n = [1.0], [1.0], None, 0
+    for i in range(200, len(c) - 1):
+        g = c[i + 1] / c[i]; a.append(a[-1] * g)
+        if (i - 200) % step == 0: want = c[i - 1] > (ps[i] - ps[i - 200]) / 200          # decide sulla chiusura di ieri
+        v = r[-1]
+        if want != inside:
+            if inside is not None or want: v *= 1 - COSTO; n += 1
+            inside = want
+        r.append(v * g if inside else v)
+    yrs = (len(a) - 1) / 252
+    out["str"] = {"hold": ((a[-1] ** (1 / yrs) - 1) * 100, dd(a)), "sma": ((r[-1] ** (1 / yrs) - 1) * 100, dd(r)), "sw": n / yrs, "y": yrs}
+    return out
+
+def etf_test(series):
+    res = {}; q = lambda a, p: sorted(a)[min(len(a) - 1, int(len(a) * p))]
+    for g, (label, T) in ETF_G.items():
+        P = {t: etf_one(series[t]["c"]) for t in T if t in series and len(series[t]["c"]) >= 500}
+        if not P: continue
+        o = {"label": label, "n": len(P), "from": min(series[t]["d"][0] for t in P), "t": sorted(P), "hold": {}, "st": {}}
+        for y in HOLD:
+            L = [v["hold"][y] for v in P.values() if y in v["hold"]]
+            if L: o["hold"][y] = {"n": len(L), "pos": round(sum(100 * sum(1 for x in a if x > 0) / len(a) for a in L) / len(L)), "med": round(sum(q(a, .5) for a in L) / len(L), 1),
+                                  "bad": round(sum(q(a, .05) for a in L) / len(L), 1), "min": round(min(min(a) for a in L), 1)}
+        for s in ("su", "giu"):
+            L = [v["st"][s] for v in P.values() if len(v["st"][s]) >= 30]
+            if L: o["st"][s] = {"avg": round(sum(sum(x[0] for x in a) / len(a) for a in L) / len(L), 2), "drop": round(sum(100 * sum(1 for x in a if x[1] <= -10) / len(a) for a in L) / len(L), 1)}
+        L = [v["str"] for v in P.values() if "str" in v]
+        if L:
+            m = lambda f: round(sum(f(x) for x in L) / len(L), 1)
+            o["str"] = {"n": len(L), "hr": m(lambda x: x["hold"][0]), "hd": m(lambda x: x["hold"][1]), "sr": m(lambda x: x["sma"][0]), "sd": m(lambda x: x["sma"][1]), "sw": m(lambda x: x["sw"]), "win": sum(1 for x in L if x["sma"][0] > x["hold"][0])}
+        res[g] = o
+        print(f"[etf] {label}: {len(P)} dal {o['from']} | tenere {o['hold']} | sopra/sotto media 200 a 60 sedute {o['st']} | sempre dentro o regola {o.get('str')}")
+    return res
+
+def etf_series():
+    import yfinance as yf
+    out = {}
+    for t in sorted({t for _, T in ETF_G.values() for t in T}):
+        try:
+            df = yf.Ticker(t).history(period="max", interval="1d", auto_adjust=True).dropna(subset=["Close"])
+            c = [float(x) for x in df["Close"]]; d = [x.strftime("%Y-%m-%d") for x in df.index]
+            if len(c) >= 500 and min(c) > 0 and max(max(a / b, b / a) for a, b in zip(c, c[1:])) < 1.45: out[t] = {"c": c, "d": d}      # salti impossibili = dato sbagliato, si scarta
+            else: print(f"[etf] {t} scartato ({len(c)} sedute)")
+        except Exception as e: print(f"[etf] {t}: {type(e).__name__}", file=sys.stderr)
+        time.sleep(.3)
+    return out
+
 def main():
     uni = scan.build_universe([])
     stocks = [t for t, n, s in uni if s != "ETF"]
@@ -172,6 +242,8 @@ def main():
                 print(f"[backtest] {tick[:2]} tentativo {attempt + 1}: {e}", file=sys.stderr); time.sleep(5)
     if "SPY" not in series or len(series) < 100:
         print("Dati insufficienti, backtest non aggiornato.", file=sys.stderr); sys.exit(1)
+    try: etf = etf_test(etf_series())
+    except Exception as e: etf = {}; print(f"[etf] test non riuscito: {type(e).__name__}: {e}", file=sys.stderr)
     st = states_summary(states(series))
     for g, v in st["rules"].items():
         for h in HZ:
@@ -179,7 +251,7 @@ def main():
             if a: print(f"[stati] {g:12s} {h:2d} sedute | n {a['n']:6d} sett {a['w']:3d} | batte {a['beat']:4.1f}% | media {a['avg']:+.2f} mediana {a['med']:+.2f} | settimane vinte {a['won']}% | meta1 {a['h1'] and a['h1']['avg']} meta2 {a['h2'] and a['h2']['avg']} | anni {a['yr']} | regimi { {r: z and z['avg'] for r, z in a['reg'].items()} }")
     obs = run(series)
     res = {"updated": datetime.now(timezone.utc).isoformat(), "tickers": len(series) - 1, "obs": len(obs),
-           "from": series["SPY"]["d"][WARM], "to": series["SPY"]["d"][-1], "horizon": HORIZON, "states": st, "setups": summarize(obs)}
+           "from": series["SPY"]["d"][WARM], "to": series["SPY"]["d"][-1], "horizon": HORIZON, "states": st, "etf": etf, "setups": summarize(obs)}
     OUT.parent.mkdir(exist_ok=True); OUT.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")))
     if scan.cloud_ready(): scan.cloud_put("backtest", "latest", res)
     print(f"OK backtest: {res['tickers']} titoli, {res['obs']} osservazioni, {res['from']} → {res['to']}")

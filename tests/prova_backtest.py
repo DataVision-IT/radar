@@ -23,4 +23,11 @@ for t in X:
 a = {(w[0], w[2]): {g: v[0] for g, v in w[5].items()} for w in A if D.index(w[0]) < 380}; b = {(w[0], w[2]): {g: v[0] for g, v in w[5].items()} for w in B.states(X) if D.index(w[0]) < 380}
 chk(a and a == b, 'cambiando il futuro gli stati del passato non cambiano: non bara')
 chk(S['half'] in D and r['evita']['20']['h1'] and r['evita']['20']['h2'], 'prima e seconda metà separate')
+up = [100 * 1.0004 ** i for i in range(3000)]; e = B.etf_one(up)
+chk(min(e['hold']['3']) > 0 and not e['st']['giu'] and abs(e['str']['hold'][0] - e['str']['sma'][0]) < .2 and e['str']['hold'][1] == 0, 'ETF che sale sempre: sempre in utile, la regola non cambia nulla')
+cr = [100 + i * .1 for i in range(1000)] + [200 * .997 ** i for i in range(400)] + [200 * .997 ** 400 * 1.002 ** i for i in range(1200)]; e = B.etf_one(cr)
+chk(e['str']['sma'][1] > e['str']['hold'][1] + 20 and min(e['hold']['1']) < -40, 'crollo lento: la regola riduce la perdita massima (%.0f contro %.0f)' % (e['str']['sma'][1], e['str']['hold'][1]))
+fl = [100 * (1.06 if (i // 12) % 2 else 1) for i in range(3000)]; e = B.etf_one(fl)
+chk(e['str']['sma'][0] < e['str']['hold'][0], 'mercato che oscilla: la regola ci rimette, e il test lo dice')
+r = B.etf_test({'SPY': {'c': up, 'd': [str(1990 + i // 252) + '-01-01' for i in range(3000)]}}); chk(r['az']['hold']['1']['pos'] == 100 and 'misti' not in r, 'gruppi senza dati: assenti')
 print('tempo %.0f s' % (time.time() - t0)); print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)

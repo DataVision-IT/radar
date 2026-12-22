@@ -53,6 +53,8 @@ def parse(raw, name, now=None, keep=6, ticker=""):
     L.sort(key=lambda a: a["at"], reverse=True); lim = (now - timedelta(hours=48)).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {"n": L[:keep], "c48": sum(1 for a in L if a["at"] >= lim), "c7": len(L) if len(items) < 95 else None}
 
+MERCATO = (("@USA", "Wall Street"), ("@ITA", "Piazza Affari"), ("@FED", "Fed"), ("@BCE", "BCE"))      # notizie di mercato: servono soprattutto agli ETF
+
 def update(old, wanted, now=None, fetcher=None, every=1800, cap=25, pause=.6):
     """wanted = [(ticker, nome)]. Rilegge ogni mezz'ora; un titolo nuovo viene letto subito. Se la fonte non risponde resta l'ultima lettura."""
     now = now or datetime.now(timezone.utc); T = dict((old or {}).get("t") or {}); wanted = list(dict(wanted).items())[:cap]; keep = {t for t, _ in wanted}; done = bad = 0

@@ -1241,7 +1241,7 @@ def quick_main():
             try:
                 plan = cloud_get("settings", "plan") or {}; rec = [str(r).upper() for r in (plan.get("recent") or []) if isinstance(r, str)]
                 first = [t for t in rec[:5] if t in mine]; want = news_wanted(list(dict.fromkeys(first + sorted({str(x["t"]).upper() for x in watch + journal} | {str(p.get("t", "")).upper() for p in (plan.get("paper") or []) if isinstance(p, dict)}) + rec)))
-                nw, nd = notizie.update(cloud_get("extras", "news"), want, now)
+                nw, nd = notizie.update(cloud_get("extras", "news"), list(notizie.MERCATO) + want, now, cap=29)
                 if nd: cloud_put("extras", "news", nw); news_n += nd
             except Exception as e: print(f"[notizie] non aggiornate: {type(e).__name__}", file=sys.stderr)
             state = cloud_get("alerts", "state") or {}
