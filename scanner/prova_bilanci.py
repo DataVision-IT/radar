@@ -11,6 +11,7 @@ N, STEP, WARM = 900, 10, 252
 EXTRA = {"ni": ["NetIncomeLoss", "ProfitLoss"], "as": ["Assets"], "cfo": ["NetCashProvidedByUsedInOperatingActivities"]}
 TAGS = set(S.REV + S.GP + S.COST + S.CASH + S.SHORT_INV + S.DEBT_TOTAL + S.DEBT_LT + ["LongTermDebtCurrent", "ShortTermBorrowings", "CommercialPaper", "DebtCurrent"] + [t for v in EXTRA.values() for t in v])
 RULES = {"entra": "ENTRA (regola completa)", "attendi": "ATTENDI", "neutro": "NEUTRO", "evita": "EVITA", "entra_t": "ENTRA senza guardare i bilanci",
+         "entra_f": "ENTRA senza bilanci, stesse società", "entra_c": "ENTRA con crescita (30) e utile (10) al posto dei bilanci attuali", "entra_x": "ENTRA tecnico scartato dai bilanci", "cresce_u": "Ricavi oltre +20% e in utile",
          "b_alti": "Bilanci forti (30+ su 40)", "b_medi": "Bilanci medi", "b_bassi": "Bilanci deboli (sotto 12)",
          "cresce": "Ricavi oltre +20%", "cala": "Ricavi in calo", "marg_a": "Margine lordo oltre 60%", "marg_b": "Margine lordo sotto 25%",
          "cassa": "Più cassa che debiti", "debito": "Più debiti che cassa", "utile": "In utile nell'anno", "perdita": "In perdita nell'anno",
@@ -74,6 +75,11 @@ def weeks(series, TL, step=STEP):
             f = o["f"]; up = m["price"] > m["sma200"]; te = scan.score({"s": "x"}, m); et = up and te["pullback"] and te["total"] >= 70; g = []
             if f:
                 g.append({"ENTRA": "entra", "WATCH": "attendi", "NEUTRO": "neutro", "EVITA": "evita"}[scan.score({"s": "x", "fund": f}, m)["signal"]]); p = fpts(f)
+                if et:
+                    g.append("entra_f"); full = "entra" in g
+                    if not full: g.append("entra_x")
+                if up and te["pullback"] and o.get("ni") is not None and te["total"] * .6 + min(1, max(0, f["rev"] / 30)) * 30 + (10 if o["ni"] > 0 else 0) >= 70: g.append("entra_c")
+                if f["rev"] > 20 and (o.get("ni") or 0) > 0: g.append("cresce_u")
                 g.append("b_alti" if p >= 30 else "b_bassi" if p < 12 else "b_medi")
                 if f["rev"] > 20: g.append("cresce")
                 if f["rev"] < 0: g.append("cala")
