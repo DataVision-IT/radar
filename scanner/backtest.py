@@ -81,7 +81,7 @@ def summarize(obs):
 
 # ---------- Gli stati dell'app (e alcune regole alternative) contro il titolo mediano dello stesso giorno ----------
 HZ = (5, 20, 60)
-RULES = {"entra": "ENTRA (parte tecnica)", "attendi": "ATTENDI", "neutro": "NEUTRO", "evita": "EVITA",
+RULES = {"entra": "ENTRA (parte tecnica)", "entra1": "ENTRA, regola fino al 22/12/2026", "attendi": "ATTENDI", "neutro": "NEUTRO", "evita": "EVITA",
          "breakout": "Breakout con volumi", "pullback": "Ritorno sulla media a 50", "sopra200": "Sopra la media a 200",
          "rs80": "Forza relativa ≥ 80", "mom10": "Miglior 10% a 12 mesi (escluso l'ultimo)", "max52": "Entro il 5% dal massimo, trend su",
          "calmi": "Trend su, terzo meno volatile", "calmi_rs": "Trend su, forza ≥ 70, meno volatile della metà", "ribasso": "Trend su, RSI sotto 35", "ipervenduto": "Trend giù, RSI sotto 30"}
@@ -107,7 +107,8 @@ def states(series, spy_t="SPY", step=5):
         tags = {}
         for t, i, m in C:
             sc = scan.score({"s": "x"}, m); up = m["price"] > m["sma200"]; g = []
-            g.append("evita" if not up else "entra" if (sc["breakout"] or sc["pullback"]) and sc["total"] >= 70 else "attendi" if sc["total"] >= 55 else "neutro")
+            g.append("evita" if not up else "entra" if sc["pullback"] and sc["total"] >= 70 else "attendi" if sc["total"] >= 55 else "neutro")
+            if up and (sc["breakout"] or sc["pullback"]) and sc["total"] >= 70: g.append("entra1")
             if sc["breakout"]: g.append("breakout")
             if up and sc["pullback"]: g.append("pullback")
             if up: g.append("sopra200")

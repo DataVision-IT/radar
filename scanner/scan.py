@@ -22,6 +22,7 @@ import verifica as verificamod
 import secfund as secmod
 import isinwd
 import gem as gemmod
+import notizie
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
@@ -215,9 +216,10 @@ def score(it, m):
     fund = None if not f else cl(f["rev"]/30, 0, 1)*18 + cl((f["gm"]-30)/40, 0, 1)*12 + (10 if f["cash"] else 0)
     tech = trend + setup + mom
     total = math.floor((tech/60*100 if fund is None else fund + tech) + 0.5)
+    # dal 22/12/2026 il breakout da solo vale ATTENDI: nel test su 4 anni non ha reso più della media (vedi GUIDA, 7.1 septetricies)
     signal = "NEUTRO"
     if not up: signal = "EVITA"
-    elif (breakout or pullback) and total >= 70 and (fund is not None or it.get("s") == "ETF"): signal = "ENTRA"
+    elif pullback and total >= 70 and (fund is not None or it.get("s") == "ETF"): signal = "ENTRA"
     elif total >= 55: signal = "WATCH"
     return dict(total=total, signal=signal, breakout=breakout, pullback=pullback)
 
@@ -757,7 +759,7 @@ def pack(rows, watch_t):
     last_dates = Counter(r["ser"]["d"][-1] for r in rows.values() if not r["t"].endswith("-USD") and r["ser"].get("d"))
     ref = last_dates.most_common(1)[0][0] if last_dates else None
     for r in keep:
-        it = {"t": r["t"], "n": PIN_NAMES.get(r["t"], r["n"]), "s": r["s"], "fund": r["fund"], "m": {k: round(v, 4) for k, v in r["m"].items()}}
+        it = {"t": r["t"], "n": PIN_NAMES.get(r["t"]) or (gemmod.MI_NAME.get(r["t"][:-3]) if r["t"].endswith(".MI") and r["n"] in ("", None, r["t"]) else None) or r["n"], "s": r["s"], "fund": r["fund"], "m": {k: round(v, 4) for k, v in r["m"].items()}}
         if r.get("fundAt"): it["fundAt"] = r["fundAt"]
         if "rs" in r: it["rs"] = r["rs"]
         if r["x"]: it["x"] = r["x"]
@@ -809,6 +811,8 @@ def base_all(rows, d, h, now=None):
     med = lambda a: round(sorted(a)[len(a) // 2], 2) if len(a) >= 20 else None
     return {"n": len(A), "med": med(A), "pos": round(100 * sum(1 for x in A if x > 0) / len(A)), "up": med(up), "dn": med(dn), "nu": len(up), "nd": len(dn)}
 
+SIG_RULE = 2           # versione della regola ENTRA: 1 = breakout o ritorno sulla media, 2 = solo ritorno sulla media
+
 def signals_update(doc, rows, regime=None, now=None):
     """Registra ogni segnale ENTRA e, quando passano 5, 20 e 60 sedute, misura com'è andata (rendimento, extra rispetto all'S&P 500 e stop toccato).
     Usa la chiusura del giorno del segnale: è una prova su carta, utile per capire se il metodo funziona davvero."""
@@ -825,7 +829,7 @@ def signals_update(doc, rows, regime=None, now=None):
         if last.get(t) == d: continue
         if t in last and (datetime.fromisoformat(d) - datetime.fromisoformat(last[t])).days < SIG_PAUSE_DAYS: continue
         m = r["m"]
-        e = {"t": t, "d": d, "p": round(m["price"], 4), "sc": r["sc"]["total"], "ac": _sig_class(r), "rg": regime or "", "r": round(2 * m["atr"] / m["price"], 4), "res": {}}
+        e = {"t": t, "d": d, "p": round(m["price"], 4), "sc": r["sc"]["total"], "ac": _sig_class(r), "rg": regime or "", "r": round(2 * m["atr"] / m["price"], 4), "v": SIG_RULE, "res": {}}
         log.append(e); last[t] = d
     cut = (datetime.now(timezone.utc).date() - timedelta(days=SIG_KEEP_DAYS)).isoformat()
     log = [e for e in log if e["d"] >= cut][-4000:]
@@ -855,12 +859,12 @@ def signals_update(doc, rows, regime=None, now=None):
             b = base_all(rows, d, h, now)
             if b: base.setdefault(d, {})[str(h)] = b
     med = lambda a: sorted(a)[len(a) // 2] if a else None
-    def versus(h):
+    def versus(h, only=None):
         """Segnali su azioni contro il titolo mediano dello stesso giorno: quanti punti in più o in meno, e quante volte lo battono (50% = a caso)."""
-        k = str(h); L = [(e["res"][k][0], base[e["d"]][k]) for e in log if e.get("ac") == "Azioni" and k in e.get("res", {}) and k in base.get(e["d"], {})]
+        k = str(h); L = [(e["res"][k][0], base[e["d"]][k]) for e in log if e.get("ac") == "Azioni" and (only is None or e.get("v", 1) == only) and k in e.get("res", {}) and k in base.get(e["d"], {})]
         if not L: return None
         D = [a - b["med"] for a, b in L]; mean = lambda f: round(sum(b[f] for _, b in L if b[f] is not None) / max(1, sum(1 for _, b in L if b[f] is not None)), 2) if any(b[f] is not None for _, b in L) else None
-        return {"n": len(L), "diff": round(med(D), 2), "beat": round(100 * sum(1 for x in D if x > 0) / len(D)), "days": len({e["d"] for e in log if e.get("ac") == "Azioni" and k in e.get("res", {}) and k in base.get(e["d"], {})}),
+        return {"n": len(L), "diff": round(med(D), 2), "beat": round(100 * sum(1 for x in D if x > 0) / len(D)), "days": len({e["d"] for e in log if e.get("ac") == "Azioni" and (only is None or e.get("v", 1) == only) and k in e.get("res", {}) and k in base.get(e["d"], {})}),
                 "med": mean("med"), "up": mean("up"), "dn": mean("dn"), "nall": max(b["n"] for _, b in L)}
     def stats(es, h):
         v = [x["res"][str(h)] for x in es if str(h) in x.get("res", {})]
@@ -875,7 +879,8 @@ def signals_update(doc, rows, regime=None, now=None):
         st = {str(h): stats(es, h) for h in SIG_H}
         if any(v and v["n"] >= 5 for v in st.values()): by[c] = st
     return {"updated": datetime.now(timezone.utc).isoformat(), "since": min((e["d"] for e in log), default=None),
-            "total": len(log), "horizons": list(SIG_H), "summary": summary, "vsAll": {str(h): versus(h) for h in SIG_H}, "base": base, "byClass": by, "log": log}
+            "total": len(log), "horizons": list(SIG_H), "summary": summary, "vsAll": {str(h): versus(h) for h in SIG_H}, "rule": SIG_RULE,
+            "byRule": {str(r): {"total": sum(1 for e in log if e.get("v", 1) == r), "since": min((e["d"] for e in log if e.get("v", 1) == r), default=None), "vsAll": {str(h): versus(h, r) for h in SIG_H}} for r in (1, 2)}, "base": base, "byClass": by, "log": log}
 
 # ---------- avvisi ----------
 def telegram(text):
@@ -1172,9 +1177,18 @@ def hot_list():
     owner, _, repo = os.getenv("GITHUB_REPOSITORY", "DataVision-IT/radar").partition("/")
     try:
         with urllib.request.urlopen(f"https://{owner.lower()}.github.io/{repo}/data/market.json", timeout=30) as r: d = json.load(r)
-        HOT["list"] = pick_hot(d)
+        HOT["list"] = pick_hot(d); HOT["names"] = {i["t"]: i.get("n") or "" for i in d.get("items", []) if i.get("t")}
     except Exception as e: print(f"[rapido] titoli in evidenza non letti: {type(e).__name__}", file=sys.stderr)
     HOT["at"] = time.time(); return HOT["list"]
+
+def news_wanted(tickers):
+    """(ticker, nome della società) dei titoli seguiti o aperti di recente. Niente ETF, cripto e titoli di cui non si conosce il nome."""
+    N = HOT.get("names") or {}; out = []
+    for t in tickers:
+        if t in ETF_META or t in ETF_T or t.endswith("-USD"): continue
+        n = PIN_NAMES.get(t) or gemmod.MI_NAME.get(t[:-3] if t.endswith(".MI") else "") or N.get(t) or ""
+        if n and n.upper() != t: out.append((t, n))
+    return out
 
 def quick_main():
     if not cloud_ready() or not rooms():
@@ -1212,7 +1226,7 @@ def quick_main():
             m = fresher(HOT["q"].get(t), BI.get(t))
             if m: HOT["q"][t] = m
     gems = {i: BI[i] for i in gem_isin if i in BI}
-    msgs_all = []
+    msgs_all = []; news_n = 0
     orig = os.environ.get("ROOM_CODE", "")
     try:
         for room, (watch, journal, paper, gem_t) in zip(rooms(), per):
@@ -1224,13 +1238,19 @@ def quick_main():
                 if i in gems: merged[t + "@GEM"] = gems[i]
             for t in [k for k in merged if k.endswith("@GEM") and k[:-4] not in {x for x, _ in gem_t}]: del merged[t]
             cloud_put("quotes", "latest", {"updated": now.isoformat(), "q": merged})
+            try:
+                plan = cloud_get("settings", "plan") or {}; rec = [str(r).upper() for r in (plan.get("recent") or []) if isinstance(r, str)]
+                first = [t for t in rec[:5] if t in mine]; want = news_wanted(list(dict.fromkeys(first + sorted({str(x["t"]).upper() for x in watch + journal} | {str(p.get("t", "")).upper() for p in (plan.get("paper") or []) if isinstance(p, dict)}) + rec)))
+                nw, nd = notizie.update(cloud_get("extras", "news"), want, now)
+                if nd: cloud_put("extras", "news", nw); news_n += nd
+            except Exception as e: print(f"[notizie] non aggiornate: {type(e).__name__}", file=sys.stderr)
             state = cloud_get("alerts", "state") or {}
             msgs_all += quick_alerts({t: v for t, v in merged.items() if t in mine}, watch, journal, state, now.date().isoformat())
             cloud_put("alerts", "state", state)
     finally:
         os.environ["ROOM_CODE"] = orig
     if msgs_all: telegram("TradingRadar\n\n" + "\n\n".join(msgs_all))
-    print(f"OK rapido: {len(quotes)}/{len(tickers)} prezzi, {len(HOT['q'])} in evidenza, Milano {sum(1 for t, _, _ in mi if t in BI)}/{len(mi)}, GEM {len(gems)}/{len(gem_isin)}, {len(msgs_all)} avvisi, {len(rooms())} stanze")
+    print(f"OK rapido: {len(quotes)}/{len(tickers)} prezzi, {len(HOT['q'])} in evidenza, Milano {sum(1 for t, _, _ in mi if t in BI)}/{len(mi)}, GEM {len(gems)}/{len(gem_isin)}, notizie {news_n}, {len(msgs_all)} avvisi, {len(rooms())} stanze")
 
 def quick_loop(max_min=55, every=60, now_fn=None, sleep_fn=None, clock=None):
     """Controllo rapido ripetuto: GitHub avvia i lavori 'ogni 15 minuti' solo circa ogni ora, quindi un solo lavoro

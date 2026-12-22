@@ -14,6 +14,8 @@ LDO:IT0003856405 LTMC:IT0005541336 MB:IT0000062957 MONC:IT0004965148 NEXI:IT0005
 SPM:IT0005495657 SRG:IT0003153415 STLAM:NL00150001Q9 STMMI:NL0000226223 TPRO:IT0005482333 TIT:IT0005712671 TEN:LU2598331598 TRN:IT0003242622
 UCG:IT0005239360 UNI:IT0004810054""".split())
 
+MI_NAME = dict(x.split(":") for x in """A2A:A2A|AMP:Amplifon|AVIO:Avio|AZM:Azimut|BMED:Banca Mediolanum|BMPS:Monte dei Paschi|BAMI:Banco BPM|BPE:BPER Banca|BC:Brunello Cucinelli|BZU:Buzzi|CPR:Campari|ENEL:Enel|ENI:Eni|RACE:Ferrari|FCT:Fincantieri|FBK:FinecoBank|G:Generali|HER:Hera|ISP:Intesa Sanpaolo|INW:Inwit|IG:Italgas|IVG:Iveco|LDO:Leonardo|LTMC:Lottomatica|MB:Mediobanca|MONC:Moncler|NEXI:Nexi|PST:Poste Italiane|PRY:Prysmian|REC:Recordati|SPM:Saipem|SRG:Snam|STLAM:Stellantis|STMMI:STMicroelectronics|TPRO:Technoprobe|TIT:Telecom Italia|TEN:Tenaris|TRN:Terna|UCG:UniCredit|UNI:Unipol""".split("|"))
+
 def fetch(isin, kind="gem"):
     if not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", isin or ""): raise ValueError("ISIN non valido")
     req = urllib.request.Request(URLS[kind].format(isin), headers={"User-Agent": btp.UA, "Accept-Language": "it-IT,it;q=0.9"})

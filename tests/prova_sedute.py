@@ -52,7 +52,7 @@ with sync_playwright() as p:
     def route(r):
         u = r.request.url
         d = {"c": 150.0, "pc": 148.5, "h": 151.2, "l": 146.1, "t": now} if '/quote' in u else {"marketCapitalization": 2125000.0, "currency": "USD"} if 'profile2' in u else [
-            {"headline": "Prima <img src=x onerror=window.__pwn=1>", "url": "https://example.com/a", "source": "Fonte", "datetime": now - 600}, {"headline": "Cattiva", "url": "javascript:alert(1)", "source": "x", "datetime": now}, {"headline": "Seconda notizia", "url": "https://example.com/b", "source": "Altra", "datetime": now - 7200}]
+            {"headline": "Anthropic, prima <img src=x onerror=window.__pwn=1>", "url": "https://example.com/a", "source": "Fonte", "datetime": now - 600}, {"headline": "Cattiva", "url": "javascript:alert(1)", "source": "x", "datetime": now}, {"headline": "Anthropic, seconda notizia", "url": "https://example.com/b", "source": "Altra", "datetime": now - 7200}]
         r.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps(d))
     pg.route("https://finnhub.io/**", route); pg.add_init_script(CLK); pg.goto('http://127.0.0.1:8915/index.html?nointro'); pg.wait_for_timeout(5500); ev = pg.evaluate
     ev("""(n)=>{const b=state.items.find(i=>i.c&&i.c.length>200),c=b.c.map(v=>v/b.c[b.c.length-1]*148.5);state.items.unshift(Object.assign({},b,{t:'ANT',n:'Anthropic',asof:'2026-12-21',dq:[],c,m:Object.assign({},b.m,{price:148.5,chg1d:-4.24})}));
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3500); tx = ev("$('sheetBody').textContent")
     chk('+1,50 (+1,01%)' in ev("$('shChg').textContent") and '$' in tx, 'intestazione: variazione in valore, in percentuale e valuta (%s)' % ev("$('shChg').textContent"))
     chk('minimo e massimo di oggi' in tx and '146,10' in tx and '151,20' in tx and '52 settimane' in tx, 'minimo e massimo di oggi e 52 settimane')
-    chk('2,13 mila miliardi' in tx or '2,12 mila miliardi' in tx, 'capitalizzazione'); chk('Seconda notizia' in tx and 'Cattiva' not in tx and not ev("window.__pwn") and ev("document.querySelectorAll('#shNews img').length") == 0, 'notizie mostrate, link e testi ostili neutralizzati')
+    chk('2,13 mila miliardi' in tx or '2,12 mila miliardi' in tx, 'capitalizzazione'); chk('seconda notizia' in tx and 'Cattiva' not in tx and not ev("window.__pwn") and ev("document.querySelectorAll('#shNews img').length") == 0, 'notizie mostrate, link e testi ostili neutralizzati')
     chk(ev("(()=>{const g=document.querySelector('#ichHost .ich')._g;return g.v[g.n-1]})()") == 150, 'grafico: arriva al prezzo in alto')
     ev("__w.onmessage({data:JSON.stringify({type:'trade',data:[{s:'ANT',p:151.5,t:Date.now()}]})})"); pg.wait_for_timeout(1300)
     chk(ev("(()=>{const g=document.querySelector('#ichHost .ich')._g;return g.v[g.n-1]})()") == 151.5 and '151,50' in ev("$('shRg').textContent") and ev("$('shEco').classList.contains('eco-u')&&document.querySelectorAll('#ichHost .ecor').length===2"), 'nuovo scambio in salita: grafico e massimo si aggiornano, eco verde accanto al prezzo e sul grafico')

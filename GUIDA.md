@@ -708,3 +708,11 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 - **Risultato del 22/12/2026 (dicembre 2022 - dicembre 2026, 60 sedute):** ENTRA +0,47 punti, batte la mediana nel 52,9%; ATTENDI +0,24; NEUTRO +0,67; EVITA -1,14 (sotto in tutti e 4 gli anni). Breakout da solo: -0,61 (49,5%); ritorno sulla media a 50: +0,65 (54,1%). Troppo poche settimane di mercato ribassista per giudicare quel caso.
 - Limiti: solo parte tecnica, niente bilanci, costi e tasse; titoli quotati oggi (mancano i falliti); ETF non provati. Nell'app: legenda, "Quanto hanno funzionato in passato".
 - Non cambiare le regole inseguendo la migliore della tabella: provandone 14, qualcuna sembra buona per caso. Vale solo ciò che regge in entrambe le metà.
+
+### 7.1 septetricies · Breakout ridimensionato, notizie e rischio di oscillazione
+
+- **Regola ENTRA, versione 2 (dal 22/12/2026):** solo ritorno sulla media a 50 con punteggio da 70. Il breakout con volumi da solo vale ATTENDI (nel test su 4 anni -0,61 punti a 60 sedute, negativo in entrambe le metà). `score()` in `scan.py` e in `index.html` devono restare uguali. Nella prova dal vivo ogni segnale ha `v` (1 o 2) e `byRule` tiene i risultati separati; nel test storico `entra1` è la regola vecchia.
+- **Raccolta (`scanner/notizie.py`):** Google News RSS in italiano per i titoli seguiti o aperti di recente (massimo 25, ogni 30 minuti, quelli nuovi subito), solo titolo, fonte, ora e link; salvate in `extras/news`, archivio privato. Con la chiave Finnhub il telefono aggiunge le notizie USA in inglese.
+- **"Cosa può muoverlo adesso"** (`moveRisk()`): livello 0, 1 o 2. Il 2 richiede un fatto misurabile: movimento di almeno 2 volte quello medio di un giorno (ATR), conti entro 3 giorni, oppure notizia pesante con molte più notizie del solito. Una notizia pesante da sola vale 1, altrimenti i titoli famosi sarebbero sempre in allarme. Avviso "Prima di comprare" vicino ai pulsanti e sezione in "Per te oggi".
+- Le etichette sono parole chiave (`NEWS_CAT`, `NEWS_RUM`): non capiscono il testo, non danno la direzione e non toccano il punteggio.
+- L'app rilegge notizie, extra e test storico ogni 90 secondi invece di 8, per consumare meno dati.
