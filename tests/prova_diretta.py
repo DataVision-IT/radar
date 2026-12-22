@@ -41,6 +41,7 @@ class FD(dt.datetime):
     @classmethod
     def now(cls, tz=None): return dt.datetime(2026, 12, 22, 11, 11, tzinfo=dt.timezone.utc).astimezone(tz)
 scan.datetime = FD
+scan.notizie.update = lambda old, want, now, **k: ({'t': {}}, 0)      # niente rete nelle prove
 scan.quick_main(); Q = db[("quotes", "latest")]["q"]
 chk(set(Q) == {"NVDA", "SWDA.MI", "HOTT", "ENI.MI"} and "i" not in Q["HOTT"] and "i" in Q["NVDA"], "titoli seguiti e in evidenza salvati (%s)" % sorted(Q))
 chk(Q["SWDA.MI"]["p"] == 20.0 and Q["ENI.MI"]["p"] == 20.0 and Q["NVDA"]["p"] == 10.0, "Milano dal sito della borsa, USA da Yahoo")
