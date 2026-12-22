@@ -70,7 +70,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .idxr{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 8px}.idxr .grow{min-width:0}.idxr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ichro{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-height:20px;margin:8px 0 2px;font-size:13px}.ichsvg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
 .ichsvg text{font-size:9px;fill:var(--mu);font-family:inherit}.ichsvg .chip{fill:var(--s2)}.ichsvg .chipt{fill:var(--tx);font-size:9.5px}
-.ichpulse{animation:ichp 1.9s ease-out infinite}@keyframes ichp{0%{r:4;opacity:.5}100%{r:12;opacity:0}}@media (prefers-reduced-motion:reduce){.ichpulse{animation:none}}
+.ichpulse{opacity:.22;r:7px}
 .ichbar{display:flex;gap:2px;align-items:center;margin-top:6px;flex-wrap:wrap}.ichbar button{border:0;background:transparent;color:var(--mu);font:inherit;font-weight:600;font-size:14px;padding:6px 10px;border-radius:999px;min-height:36px}.ichbar button.on{background:var(--s2);color:var(--tx)}.ichbar .sp{flex:1}
 #ichFull{position:fixed;inset:0;z-index:1000;background:var(--bg);padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;overflow:auto}#ichFull[hidden]{display:none}
 .hlh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px}.hlh b{font-size:15px}
@@ -95,7 +95,11 @@ textarea{resize:vertical;min-height:58px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .sheet.on{display:flex}
 .sheet,.sheet>div{overscroll-behavior:contain}
-@keyframes flU{0%{background:rgba(74,222,128,.42)}100%{background:transparent}}@keyframes flD{0%{background:rgba(248,113,113,.42)}100%{background:transparent}}.fl-u,.fl-d{border-radius:5px;animation:flU 1s ease-out}.fl-d{animation-name:flD}@media (prefers-reduced-motion:reduce){.fl-u,.fl-d{animation:none}}
+.eco{position:relative;display:inline-block;width:7px;height:7px;border-radius:50%;background:#8b8b96;margin:0 7px 0 2px;vertical-align:1px;color:#8b8b96}.eco.live{background:#4ade80}.eco-u{color:#4ade80;background:#4ade80!important}.eco-d{color:#f87171;background:#f87171!important}
+.eco-u::before,.eco-u::after,.eco-d::before,.eco-d::after{content:'';position:absolute;inset:0;border-radius:50%;border:1.5px solid currentColor;opacity:0;pointer-events:none;animation:eco 1.15s ease-out}.eco-u::after,.eco-d::after{animation-delay:.2s}
+@keyframes eco{0%{transform:scale(1);opacity:.9}100%{transform:scale(4);opacity:0}}#shEco{width:10px;height:10px;margin:0 12px 0 6px;vertical-align:4px}#shEco[hidden]{display:none}
+.ecor{fill:none;stroke-width:1.6;opacity:0;pointer-events:none;animation:ecor 1.25s ease-out}.ecor+.ecor{animation-delay:.22s}@keyframes ecor{0%{r:4px;opacity:.9}100%{r:24px;opacity:0}}
+@media (prefers-reduced-motion:reduce){.eco-u::before,.eco-u::after,.eco-d::before,.eco-d::after,.ecor{animation:none}}
 .rng{position:relative;height:4px;border-radius:3px;background:var(--bd);margin:5px 4px 2px}.rng i{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ac)}
 body:has(.sheet.on){overflow:hidden}
 .sheet>div{background:var(--bg);border:1px solid var(--bd);border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:92vh;overflow:auto;padding:16px 14px calc(22px + env(safe-area-inset-bottom))}
@@ -876,8 +880,11 @@ function pxNow(x){const t=x.t,m=x.m||{},st=mktStatus(t),lq=liveQuote(t),as=/^\d{
 function curOf(t){const m={MI:'€',DE:'€',PA:'€',AS:'€',BR:'€',MC:'€',HE:'€',SW:'CHF',ST:'SEK',CO:'DKK',L:'pence'}[(String(t).match(/\.([A-Z]{1,2})$/)||[])[1]];return m||(/^[A-Z]{1,5}$|-USD$/.test(t)?'$':'')}
 function chgTxt(o){const d=o.p-o.p/(1+o.chg/100);return isFinite(d)?(d>=0?'+':'−')+f2(Math.abs(d))+' ('+sgn(o.chg)+')':sgn(o.chg)}
 function pxCls(o){return o.k==='old'?'num note':'num '+(o.chg>=0?'good':'bad')}
-function pxInner(x){const o=pxNow(x);return`<span class="num" style="font-weight:700">${f2(o.p)}</span> <span class="${pxCls(o)}" style="font-size:13px">${sgn(o.chg)}</span>${o.lab?`<span class="note" style="display:block;font-size:12px;line-height:1.35">${o.k==='live'?'<span class="good">●</span> ':''}${esc(o.lab)}</span>`:''}`}
-function flash(e,up){if(!e)return;e.classList.remove('fl-u','fl-d');void e.offsetWidth;e.classList.add(up?'fl-u':'fl-d')}
+function pxInner(x){const o=pxNow(x);return`<span class="num" style="font-weight:700">${f2(o.p)}</span> <span class="${pxCls(o)}" style="font-size:13px">${sgn(o.chg)}</span>${o.lab?`<span class="note" style="display:block;font-size:12px;line-height:1.35">${o.k==='live'||o.k==='rec'?`<i class="eco${o.k==='live'?' live':''}" aria-hidden="true"></i>`:''}${esc(o.lab)}</span>`:''}`}
+/* ECO RADAR: due onde dal punto a ogni cambio di prezzo vero (verde su, rosso giù). Fermo il prezzo, fermo il punto */
+function eco(e,up){if(!e)return;e.classList.remove('eco-u','eco-d');void e.offsetWidth;e.classList.add(up?'eco-u':'eco-d')}
+function ichEcho(bx,up){const g=bx&&bx.querySelector('svg.ichsvg'),c=g&&g.querySelector('.ichpulse');if(!c)return;g.querySelectorAll('.ecor').forEach(n=>n.remove());
+  for(let k=0;k<2;k++){const r=document.createElementNS('http://www.w3.org/2000/svg','circle');r.setAttribute('class','ecor');r.setAttribute('cx',c.getAttribute('cx'));r.setAttribute('cy',c.getAttribute('cy'));r.setAttribute('r','4');r.setAttribute('stroke',up?'#4ade80':'#f87171');g.appendChild(r)}}
 /* minimo e massimo di oggi e delle 52 settimane, con la posizione del prezzo */
 function rangeBlock(x){const o=pxNow(x),q=state.quotes&&state.quotes.q&&state.quotes.q[x.t],a=RT[x.t],p=o.p,R=[];if(!(p>0))return'';
   const row=(l,lo,hi)=>{lo=Math.min(lo,p);hi=Math.max(hi,p);if(!(lo>0)||!(hi>lo))return;const w=Math.max(0,Math.min(100,(p-lo)/(hi-lo)*100));
@@ -899,11 +906,12 @@ async function loadInfo(t){if(!fhKey()||Live.bad||!Live.us(t))return;const k=INF
       .map(a=>({h:a.headline.trim().slice(0,160),u:String(a.url).slice(0,600),s:String(a.source||'').slice(0,30),d:ichDay(a.datetime*1000)+', '+ichTime(a.datetime*1000)}))}catch(e){}
   if(state.openT===t){const e=$('shNews');if(e)e.innerHTML=newsBlock(t);paintPx()}}
 function paintPx(){const M=new Map(state.items.map(i=>[i.t,i]));
-  document.querySelectorAll('[data-px]').forEach(e=>{const x=M.get(e.dataset.px);if(!x)return;const h=pxInner(x);if(e._h!==h){const p=pxNow(x).p,old=e._p;e._h=h;e._p=p;e.innerHTML=h;if(old>0&&p!==old)flash(e.firstElementChild,p>old)}});
+  document.querySelectorAll('[data-px]').forEach(e=>{const x=M.get(e.dataset.px);if(!x)return;const h=pxInner(x);if(e._h!==h){const p=pxNow(x).p,old=e._p;e._h=h;e._p=p;e.innerHTML=h;if(old>0&&p!==old)eco(e.querySelector('.eco'),p>old)}});
   const sh=$('sheet'),px=$('shPx'),ch=$('shChg'),x=M.get(state.openT);if(!x||!sh||!sh.classList.contains('on')||!px||!ch||px.dataset.t!==x.t)return;
   const o=pxNow(x),free=px.textContent===px.dataset.o&&ch.textContent===ch.dataset.o;   /* se il dito sta leggendo il grafico non si tocca la scritta */
   const was=+px.dataset.v||0;px.dataset.v=o.p;px.dataset.o=f2(o.p);ch.dataset.o=chgTxt(o);ch.dataset.c=pxCls(o);if(free){px.textContent=px.dataset.o;ch.textContent=ch.dataset.o;ch.className=ch.dataset.c}
-  if(was>0&&was!==o.p){if(free)flash(px,o.p>was);const bx=document.querySelector('#ichHost .ich');if(bx&&!ichDrag&&free)ichRender(bx)}
+  const ed=$('shEco');if(ed){ed.hidden=o.k!=='live'&&o.k!=='rec';ed.classList.toggle('live',o.k==='live')}
+  if(was>0&&was!==o.p){eco(ed,o.p>was);const bx=document.querySelector('#ichHost .ich');if(bx&&!ichDrag&&free){ichRender(bx);ichEcho(bx,o.p>was)}}
   const rg=$('shRg');if(rg){const h=rangeBlock(x);if(rg._h!==h){rg._h=h;rg.innerHTML=h}}
   const b=$('shSt');if(b){const h=statusBlock(x);if(b._h!==h){b._h=h;b.innerHTML=h}}}
 function hhmm(iso){try{return new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
@@ -1175,7 +1183,7 @@ function openSheet(t){
   const bar=(l,v,mx)=>v==null?'':`<div style="margin:8px 0"><div class="row between note"><span>${l}</span><span class="num">${f2(v)} / ${mx}</span></div><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div></div>`;
   const inW=state.watch.some(w=>w.t===x.t);
   $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span><span class="badge b-${s.signal}">${esc(sigLbl(s.signal))}</span></div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
-  <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-t="${esc(x.t)}" data-o="${f2(hp)}">${f2(hp)}</span> <span class="note">${esc(curOf(x.t))}</span> <span class="${pxCls(o)}" id="shChg" data-o="${chgTxt(o)}" data-c="${pxCls(o)}">${chgTxt(o)}</span></div>${ring(s.total)}</div>
+  <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-t="${esc(x.t)}" data-o="${f2(hp)}">${f2(hp)}</span> <span class="note">${esc(curOf(x.t))}</span> <i class="eco${o.k==='live'?' live':''}" id="shEco" aria-hidden="true"${o.k==='live'||o.k==='rec'?'':' hidden'}></i><span class="${pxCls(o)}" id="shChg" data-o="${chgTxt(o)}" data-c="${pxCls(o)}">${chgTxt(o)}</span></div>${ring(s.total)}</div>
   <div id="shSt">${statusBlock(x)}</div>${dqBlock(x)}
   ${x.c?'<div id="ichHost"></div>':liteChart(x.spark)}
   <div id="shRg">${rangeBlock(x)}</div>

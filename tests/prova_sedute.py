@@ -63,7 +63,12 @@ with sync_playwright() as p:
     chk('2,13 mila miliardi' in tx or '2,12 mila miliardi' in tx, 'capitalizzazione'); chk('Seconda notizia' in tx and 'Cattiva' not in tx and not ev("window.__pwn") and ev("document.querySelectorAll('#shNews img').length") == 0, 'notizie mostrate, link e testi ostili neutralizzati')
     chk(ev("(()=>{const g=document.querySelector('#ichHost .ich')._g;return g.v[g.n-1]})()") == 150, 'grafico: arriva al prezzo in alto')
     ev("__w.onmessage({data:JSON.stringify({type:'trade',data:[{s:'ANT',p:151.5,t:Date.now()}]})})"); pg.wait_for_timeout(1300)
-    chk(ev("(()=>{const g=document.querySelector('#ichHost .ich')._g;return g.v[g.n-1]})()") == 151.5 and '151,50' in ev("$('shRg').textContent") and ev("$('shPx').classList.contains('fl-u')"), 'nuovo scambio: grafico, massimo e lampo verde si aggiornano')
+    chk(ev("(()=>{const g=document.querySelector('#ichHost .ich')._g;return g.v[g.n-1]})()") == 151.5 and '151,50' in ev("$('shRg').textContent") and ev("$('shEco').classList.contains('eco-u')&&document.querySelectorAll('#ichHost .ecor').length===2"), 'nuovo scambio in salita: grafico e massimo si aggiornano, eco verde accanto al prezzo e sul grafico')
+    pg.wait_for_timeout(150); pg.screenshot(path='/tmp/eco_1.png')
+    ev("__w.onmessage({data:JSON.stringify({type:'trade',data:[{s:'ANT',p:151.2,t:Date.now()}]})})"); pg.wait_for_timeout(1300)
+    chk(ev("$('shEco').classList.contains('eco-d')&&!$('shEco').classList.contains('eco-u')"), 'scambio in discesa: eco rossa')
+    n0 = ev("document.querySelector('#ichHost .ecor')&&(document.querySelector('#ichHost .ecor').__m=1)"); ev("paintPx()"); chk(ev("document.querySelector('#ichHost .ecor').__m") == 1, 'prezzo fermo: nessuna eco nuova')
+    ev("__w.onmessage({data:JSON.stringify({type:'trade',data:[{s:'ANT',p:151.5,t:Date.now()}]})})"); pg.wait_for_timeout(1300)
     pg.screenshot(path='/tmp/inv_1.png'); ev("state.ich.r='1M';ichRender(document.querySelector('#ichHost .ich'))")
     chk(ev("(()=>{const g=document.querySelector('#ichHost .ich')._g;return g.v[g.n-1]})()") == 151.5, 'anche 1M arriva al prezzo di adesso')
     # orari speciali

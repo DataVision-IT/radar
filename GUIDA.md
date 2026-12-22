@@ -694,5 +694,9 @@ Nella scheda del titolo, sopra il prezzo, compare se la borsa e aperta o chiusa 
 
 - **Sedute saltate da Yahoo.** Caso reale del 22/12/2026: SWDA.MI senza la seduta del 18/12, quindi variazione +2,28% invece di +0,3%, e segnali sugli ETF di Milano mai valutati. Ora `series_from_df` non butta le sedute senza volume; `missing_days()` trova quelle assenti (calendario `CHIUSO` per USA e Milano, maggioranza dei titoli per le altre borse) e `repair_days()` le ricostruisce dalle barre orarie. Se non riesce, la scheda lo dichiara in "Attenzione ai dati". Nel log: righe `[sedute]`.
 - **L'app sceglie meglio del caso?** `base_all()` calcola, per ogni giorno di segnali e per 5/20/60 sedute, il rendimento del titolo mediano fra tutte le azioni analizzate (minimo 200), più quello dei titoli sopra e sotto la media a 200 giorni. `vsAll` in `signals.json`: quante volte i segnali lo battono (50% = a caso) e di quanti punti.
-- **Scheda**: variazione anche in valore, valuta, lampo verde o rosso a ogni cambio, grafico che arriva fino al prezzo mostrato, minimo e massimo di oggi e 52 settimane; con la chiave Finnhub anche capitalizzazione e 5 notizie (titoli in inglese, fuori dal punteggio).
+- **Scheda**: variazione anche in valore, valuta, eco radar a ogni cambio (vedi sotto), grafico che arriva fino al prezzo mostrato, minimo e massimo di oggi e 52 settimane; con la chiave Finnhub anche capitalizzazione e 5 notizie (titoli in inglese, fuori dal punteggio).
 - **Festività** (`MKT_DAYS`, `mktSoon()`): Milano chiusa il 24, 25 e 31/12 e l'1/1; Wall Street il 24/12 chiude alle 19 italiane. Le date vanno aggiornate ogni anno in `index.html` e in `CHIUSO` (`scan.py`); per il 2027 di Milano manca la conferma di fine dicembre.
+
+### 7.1 quintricies · Eco radar
+
+- A ogni cambio di prezzo vero partono due onde (verde su, rossa giù): `eco()` sul punto accanto al prezzo (`#shEco`) e nell'elenco, `ichEcho()` sull'ultimo punto del grafico. Sostituisce il lampo di colore. Il punto del grafico non pulsa più da solo: se il prezzo è fermo, è fermo anche il punto. Punto verde = in diretta, grigio = prezzo recente. Con "riduci animazioni" del telefono le onde non partono.
