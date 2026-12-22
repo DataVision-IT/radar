@@ -1156,15 +1156,23 @@ def fresher(yq, bq):
     except (KeyError, TypeError, ValueError): return yq
     return {**yq, "p": bq["p"], "pc": bq["pc"], "at": bq["at"], "src": bq["src"], **{k: bq[k] for k in ("hi", "lo") if bq.get(k)}} if newer else yq
 
+def pick_hot(doc, n=40):
+    """I primi titoli del Radar pubblico: prima quelli con ENTRA, poi per punteggio. Il file non contiene il punteggio: si ricalcola con la stessa funzione."""
+    L = []
+    for i in doc.get("items", []):
+        try:
+            if TK_PAPER.match(str(i["t"])): L.append((i["t"], score(i, i["m"]), i.get("s")))
+        except (KeyError, TypeError, ZeroDivisionError): continue
+    L.sort(key=lambda a: -a[1]["total"])
+    return list(dict.fromkeys([t for t, s, k in L if s["signal"] == "ENTRA" and k != "ETF"][:8] + [t for t, _, _ in L]))[:n]
+
 def hot_list():
     """I titoli più in alto nel Radar pubblico: anche loro hanno un prezzo recente. Letti dal sito, una volta per ciclo."""
-    if HOT["list"] and time.time() - HOT["at"] < 3000: return HOT["list"]
+    if time.time() - HOT["at"] < (3000 if HOT["list"] else 300): return HOT["list"]
     owner, _, repo = os.getenv("GITHUB_REPOSITORY", "DataVision-IT/radar").partition("/")
     try:
         with urllib.request.urlopen(f"https://{owner.lower()}.github.io/{repo}/data/market.json", timeout=30) as r: d = json.load(r)
-        L = sorted((i for i in d.get("items", []) if TK_PAPER.match(str(i.get("t")))), key=lambda i: -i["sc"]["total"])
-        ent = [i["t"] for i in L if i["sc"].get("signal") == "ENTRA" and i.get("s") != "ETF"][:8]
-        HOT["list"] = list(dict.fromkeys(ent + [i["t"] for i in L]))[:40]
+        HOT["list"] = pick_hot(d)
     except Exception as e: print(f"[rapido] titoli in evidenza non letti: {type(e).__name__}", file=sys.stderr)
     HOT["at"] = time.time(); return HOT["list"]
 

@@ -22,6 +22,10 @@ chk(len(scan.milano_targets(["%s.MI" % k for k in gem.MI_ISIN])) == 8, "massimo 
 idx = pd.date_range("2026-12-21 09:30", periods=78, freq="5min", tz="America/New_York")
 i5 = scan.quotes_from_df(pd.DataFrame({"Close": [100 + k for k in range(78)]}, index=idx), ["AAA"])["AAA"]
 chk(len(i5["i"]["t"]) <= 60 and i5["i"]["c"][-1] == 177 and i5["p"] == 177, "barre da 5 minuti: grafico ridotto a %d punti, ultimo incluso" % len(i5["i"]["t"]))
+M = {"price": 100.0, "chg1d": 1, "sma20": 98, "sma50": 95, "sma200": 80, "rsi": 60, "atr": 2, "high20": 99, "high52": 101, "volRatio": 2.0}
+it = lambda t, s="Tech", **m: {"t": t, "n": t, "s": s, "fund": {"rev": 30, "gm": 60, "cash": 1}, "m": {**M, **m}, "x": {}}
+D = {"items": [it("GIU", price=70.0), it("FORTE"), it("BUONO", volRatio=.5), it("SWDA.MI", "ETF"), {"t": "ROTTO"}, it("<b>")] + [it("T" + chr(65 + k // 26) + chr(65 + k % 26), price=70.0) for k in range(60)]}
+hot = scan.pick_hot(D); chk(hot[0] == "FORTE" and "ROTTO" not in hot and "<b>" not in hot and len(hot) == 40 and hot.index("BUONO") < 4, "titoli in evidenza: dal file vero, che non contiene il punteggio (%s)" % hot[:4])
 # giro completo: la watchlist privata non finisce negli avvisi dei titoli in evidenza e la cadenza verso Borsa Italiana è rispettata
 db = {}; calls = {"mi": 0, "dl": []}
 scan.cloud_ready = lambda: True; scan.rooms = lambda: ["R"]; scan.each_room = lambda fn: [fn()]
