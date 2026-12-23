@@ -44,6 +44,11 @@ with sync_playwright() as p:
     v = pg.evaluate("""async()=>{state.news=null;renderToday();const c=[...document.querySelectorAll('#radarList [data-t]')][4],t=c.dataset.t;c.scrollIntoView();scrollBy(0,-150);await new Promise(r=>setTimeout(r,300));const y=()=>Math.round(document.querySelector('#radarList [data-t="'+t+'"]').getBoundingClientRect().top),A=y(),H=document.body.scrollHeight;
       fermaVista(()=>{state.news={updated:'x',t:{'@USA':{n:[1,2,3].map(i=>({h:'Titolo '+i,u:'https://e.it/'+i,s:'P',at:new Date().toISOString()}))},'@ITA':{n:[{h:'Altro titolo',u:'https://e.it/9',s:'P',at:new Date().toISOString()}]}}};renderToday();renderRadar()});await new Promise(r=>setTimeout(r,300));return[A,y(),document.body.scrollHeight-H]}""")
     chk(abs(v[0] - v[1]) <= 2 and v[2] > 20, 'arrivano notizie in alto: quello che leggi resta fermo %s' % v)
+    r = pg.evaluate("""()=>{const D=Date,V=iso=>{const T=D.parse(iso);window.Date=class extends D{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};MKS={}},o=[];const t=state.items.find(i=>/^[A-Z]{2,5}$/.test(i.t)&&i.s!=='ETF').t;
+      state.watch=[{t}];state.quotes={updated:'x',q:{[t]:{p:152.91,pc:137.85,at:'2026-12-23T20:55:00Z',ah:{p:154.05,at:'2026-12-23T21:49:00Z',k:'post'}}}};
+      V('2026-12-23T21:50:00Z');o.push(ahLine(t).replace(/<[^>]*>/g,' ').replace(/ +/g,' '));renderDiary();o.push($('watchList').textContent.includes('Fuori orario 154,05'));openSheet(t);o.push($('shAh').textContent.includes('154,05'));closeSheet();
+      V('2026-12-24T15:00:00Z');o.push(ahLine(t));V('2026-12-24T08:00:00Z');o.push(ahLine(t).includes('del 23/12'));o.push(priceOf(t));window.Date=D;MKS={};return o}""")
+    chk('Dopo la chiusura 154,05 +0,7' in r[0] and '22:49' in r[0] and r[1] and r[2], 'fuori orario: prezzo a parte in scheda e watchlist (%s)' % r[0].strip()); chk(r[3] == '' and r[4] and r[5] == 152.91, 'a borsa aperta sparisce, il giorno dopo dice la data, avvisi sul prezzo di chiusura %s' % r[3:])
     chk(not er, 'nessun errore %s' % er[:2]); b.close()
 try: import pandas as pd
 except ImportError: pd = None

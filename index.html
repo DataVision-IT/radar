@@ -1365,6 +1365,11 @@ function pxNow(x){const t=x.t,m=x.m||{},st=mktStatus(t),lq=liveQuote(t),as=/^\d{
   return{p:m.price,chg:m.chg1d,k:st&&st.open&&as?'old':'close',lab:as?'chiusura del '+dm(as):''}}
 function curOf(t){const m={MI:'€',DE:'€',PA:'€',AS:'€',BR:'€',MC:'€',HE:'€',SW:'CHF',ST:'SEK',CO:'DKK',L:'pence'}[(String(t).match(/\.([A-Z]{1,2})$/)||[])[1]];return m||(/^[A-Z]{1,5}$|-USD$/.test(t)?'$':'')}
 function chgTxt(o){const d=o.p-o.p/(1+o.chg/100);return isFinite(d)?(d>=0?'+':'−')+f2(Math.abs(d))+' ('+sgn(o.chg)+')':sgn(o.chg)}
+/* scambi fuori orario (prima dell'apertura e dopo la chiusura USA): prezzo a parte, non tocca segnali, risultati e avvisi */
+function ahOf(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t],a=q&&q.ah,st=mktStatus(t),ms=a?Date.parse(a.at):0;if(!a||!(+a.p>0)||!(+q.p>0)||!st||st.open||!(ms>Date.parse(q.at))||Date.now()-ms>4*864e5)return null;
+  return{p:+a.p,chg:(a.p/q.p-1)*100,ms,pre:a.k==='pre'}}
+function ahLine(t,corta){const a=ahOf(t);if(!a)return'';const d=mktDay('ENI.MI',a.ms)===mktDay('ENI.MI',Date.now())?'':' del '+dtf('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit'}).format(new Date(a.ms));
+  return`<div class="note num" style="font-size:${corta?12:13}px;margin-top:${corta?4:2}px">☾ ${corta?'Fuori orario':a.pre?'Prima dell\'apertura':'Dopo la chiusura'} <b style="color:var(--tx)">${f2(a.p)}</b> <span class="${a.chg>=0?'good':'bad'}">${sgn(a.chg)}</span>${corta?'':' · '+hhmm(new Date(a.ms).toISOString())+d+'<br>Pochi scambi: conta il prezzo alla riapertura.'}</div>`}
 function pxCls(o){return o.k==='old'?'num note':'num '+(o.chg>=0?'good':'bad')}
 function pxInner(x){const o=pxNow(x);return`<span class="num" style="font-weight:700">${f2(o.p)}</span> <span class="${pxCls(o)}" style="font-size:13px">${sgn(o.chg)}</span>${o.lab?`<span class="note" style="display:block;font-size:12px;line-height:1.35">${o.k==='live'||o.k==='rec'?`<i class="eco${o.k==='live'?' live':''}" aria-hidden="true"></i>`:''}${esc(o.lab)}</span>`:''}`}
 /* ECO RADAR: due onde dal punto a ogni cambio di prezzo vero (verde su, rosso giù). Fermo il prezzo, fermo il punto */
@@ -1459,6 +1464,7 @@ function paintPx(){const M=new Map(state.items.map(i=>[i.t,i]));
   const ed=$('shEco');if(ed){ed.hidden=o.k!=='live'&&o.k!=='rec';ed.classList.toggle('live',o.k==='live')}
   if(was>0&&was!==o.p){eco(ed,o.p>was);const bx=document.querySelector('#ichHost .ich');if(bx&&!ichDrag&&free){ichRender(bx);ichEcho(bx,o.p>was)}}
   const rg=$('shRg');if(rg){const h=rangeBlock(x);if(rg._h!==h){rg._h=h;rg.innerHTML=h}}
+  const n=$('shAh');if(n){const h=ahLine(x.t);if(n._h!==h){n._h=h;n.innerHTML=h}}
   const b=$('shSt');if(b){const h=statusBlock(x);if(b._h!==h){b._h=h;b.innerHTML=h}}}
 function hhmm(iso){try{return dtf('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
 function mktLine(t){const m=mktStatus(t);if(!m)return'';const x=state.items.find(i=>i.t===t);
@@ -1729,7 +1735,7 @@ function openSheet(t){
   const inW=state.watch.some(w=>w.t===x.t);
   $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span>${sigBadge(x)}</div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-t="${esc(x.t)}" data-o="${f2(hp)}">${f2(hp)}</span> <span class="note">${esc(curOf(x.t))}</span> <i class="eco${o.k==='live'?' live':''}" id="shEco" aria-hidden="true"${o.k==='live'||o.k==='rec'?'':' hidden'}></i><span class="${pxCls(o)}" id="shChg" data-o="${chgTxt(o)}" data-c="${pxCls(o)}">${chgTxt(o)}</span></div>${ring(s.total)}</div>
-  <div id="shSt">${statusBlock(x)}</div>${dqBlock(x)}
+  <div id="shAh" style="margin-bottom:8px">${ahLine(x.t)}</div><div id="shSt">${statusBlock(x)}</div>${dqBlock(x)}
   ${x.c?'<div id="ichHost"></div>':liteChart(x.spark)}
   <div id="shRg">${rangeBlock(x)}</div>
   <div id="shNews">${newsBlock(x.t)}</div>
@@ -2157,7 +2163,7 @@ function renderDiary(){syncSetButtons();try{renderToday()}catch(e){}try{renderCa
   $('watchList').innerHTML=W.length?W.map(w=>{const p=priceOf(w.t),dn=w.dir==='down',hit=p!=null&&w.target>0&&(dn?p<=w.target:p>=w.target);
     const it=state.items.find(x=>x.t===w.t),o=it?pxNow(it):null,use=o&&o.p>0&&Math.abs(o.p/(p||o.p)-1)<1e-9?o:null,lab=use?use.lab:p!=null?quoteAge(w.t):'',info=[w.target?(dn?'Avviso se scende a ':'Avviso se sale a ')+f2(w.target):'',w.note||'',w.addedAt?'dal '+new Date(w.addedAt).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'}):''].filter(Boolean).join(' · ');
     return`<div class="card wl"${it?` data-today-t="${esc(w.t)}" style="cursor:pointer"`:''}><div class="row between"><span class="tk">${av(it||{t:w.t})}${esc(w.t)}</span><div class="row" style="gap:10px;text-align:right">${p!=null?`<div class="num"><b>${f2(p)}</b>${use&&use.chg===use.chg&&use.chg!=null?` <span class="${pxCls(use)}" style="font-size:13px">${sgn(use.chg)}</span>`:''}${lab?`<div class="note" style="font-size:12px">${esc(lab)}</div>`:''}</div>`:(state.data&&state.data.source!=='demo'?'<span class="note">in attesa del prossimo scan</span>':'')}<button class="x" data-wdel="${esc(w.t)}" aria-label="Rimuovi ${esc(w.t)}">×</button></div></div>
-    ${hit?'<div style="margin-top:6px"><span class="badge b-ENTRA">'+(dn?'LIVELLO RAGGIUNTO':'TARGET RAGGIUNTO')+'</span></div>':''}${info?`<div class="note num" style="margin-top:4px">${esc(info)}</div>`:''}</div>`}).join(''):'<div class="empty">Watchlist vuota. Aggiungi titoli dal Radar o qui sopra.</div>';
+    ${hit?'<div style="margin-top:6px"><span class="badge b-ENTRA">'+(dn?'LIVELLO RAGGIUNTO':'TARGET RAGGIUNTO')+'</span></div>':''}${ahLine(w.t,1)}${info?`<div class="note num" style="margin-top:4px">${esc(info)}</div>`:''}</div>`}).join(''):'<div class="empty">Watchlist vuota. Aggiungi titoli dal Radar o qui sopra.</div>';
   const J=state.journal.slice().sort((a,b)=>(b.openedAt||'').localeCompare(a.openedAt||'')),closed=J.filter(j=>j.status==='closed');
   if(closed.length){const pl=closed.map(j=>(j.exit-j.entry)*j.shares),tot=pl.reduce((a,b)=>a+b,0),wins=pl.filter(x=>x>0).length;
     $('stats').innerHTML=`<div class="card kv num"><span>Operazioni chiuse</span><span>${closed.length}</span><span>Win rate</span><span>${Math.round(wins/closed.length*100)}%</span><span>Risultato (valuta del titolo)</span><span class="${tot>=0?'good':'bad'}">${tot>=0?'+':'−'}${f2(Math.abs(tot))}</span></div>`}else $('stats').innerHTML='';
