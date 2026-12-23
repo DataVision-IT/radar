@@ -13,8 +13,8 @@ SANO = "[!$('intro'),state.items.length>5,[...document.body.children].every(n=>!
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 705}); pg = c.new_page(); er = []; pg.on('pageerror', lambda e: er.append(str(e)))
     pg.goto(U); pg.wait_for_timeout(700); m = pg.evaluate("[!!document.querySelector('#intro.cv canvas'),state.items.length]"); d1 = durata(pg)
-    chk(m == [True, 0], 'parte la goccia e i titoli aspettano (%s)' % m); chk(5000 < d1 < 11000 and pg.evaluate(SANO) == [True] * 4, 'versione completa, poi app integra (%s ms, %s)' % (d1, pg.evaluate(SANO)))
-    pg.reload(); pg.wait_for_timeout(500); d2 = durata(pg); chk(d2 > 4500 and pg.evaluate(SANO) == [True] * 4, 'riaperta subito: di nuovo completa (%s ms)' % d2)
+    chk(m == [True, 0], 'parte la goccia e i titoli aspettano (%s)' % m); chk(4000 < d1 < 9500 and pg.evaluate(SANO) == [True] * 4, 'versione completa, poi app integra (%s ms, %s)' % (d1, pg.evaluate(SANO)))
+    pg.reload(); pg.wait_for_timeout(500); d2 = durata(pg); chk(d2 > 3700 and pg.evaluate(SANO) == [True] * 4, 'riaperta subito: di nuovo completa (%s ms)' % d2)
     FI = "(h)=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"; AV = "m=>{const n=Date.now()+m*6e4;Date.now=()=>n}"
     pg.evaluate(FI, True); pg.evaluate(AV, 2); pg.evaluate(FI, False); chk(not pg.evaluate("!!$('intro')"), 'fuori per 2 minuti: niente animazione')
     pg.evaluate(FI, True); pg.evaluate(AV, 9); pg.evaluate("openSettings()"); pg.evaluate(FI, False); chk(not pg.evaluate("!!$('intro')"), 'scheda aperta: non copre quello che stai facendo'); pg.evaluate("closeSheet()"); pg.wait_for_timeout(400)
@@ -25,6 +25,12 @@ with sync_playwright() as p:
     chk(p3.evaluate("localStorage.removeItem('ar_introf'),new Set(Array.from({length:13},()=>introVera('caso'))).size") == 13, 'sorpresa: le mostra tutte prima di ripetersi')
     for v in ('liquido', 'caveau', 'eclissi', 'goccia', 'battito', 'assembla', 'radoro', 'flusso', 'citta', 'eco', 'linea', 'polvere', 'gocciaradar', 'classica'):
         p3.evaluate("openSettings()"); p3.select_option('#introV', v); p3.click('[data-intro-try]'); p3.wait_for_selector('#intro', state='attached', timeout=3000); dv = durata(p3); chk(p3.evaluate(SANO) == [True] * 4 and p3.evaluate("localStorage.ar_introv") == v, 'prova dalle impostazioni: %s (%s ms)' % (v, dv))
+    # il modo di entrare nella home si sceglie a parte e resta salvato
+    for x in ('porta', 'onda', 'giro', 'colonne', 'taglio', 'polvere', 'caso', 'candela'):
+        p3.evaluate("openSettings()"); p3.select_option('#introV', 'rapida'); p3.select_option('#introX', x); p3.click('[data-intro-try]'); p3.wait_for_selector('#intro', state='attached', timeout=3000); dv = durata(p3)
+        chk(p3.evaluate(SANO) == [True] * 4 and p3.evaluate("[localStorage.ar_introv,localStorage.ar_introx]") == ['rapida', x] and 400 < dv < 6000, 'ingresso %s (%s ms)' % (x, dv))
+    p3.evaluate("localStorage.setItem('ar_introx','<img>')"); chk(p3.evaluate("introX()") == 'candela', 'ingresso rovinato: torna Dentro la candela')
+    chk(p3.evaluate("localStorage.removeItem('ar_introxf'),localStorage.setItem('ar_introx','caso'),new Set(Array.from({length:7},()=>introXVera())).size") == 7, 'ingresso a sorpresa: li mostra tutti'); p3.evaluate("localStorage.removeItem('ar_introx')")
     # durante l'ingresso l'app vera è dentro la candela e la barra in basso resta al suo posto
     p3.evaluate("()=>{window.R=[];introProva('rapida');const f=()=>{const n=document.querySelector('.tabbar').getBoundingClientRect(),t=document.querySelector('.top').style.transform;if(t)R.push([+t.match(/scale\\(([\\d.]+)/)[1],n.bottom,n.width]);if(document.getElementById('intro'))requestAnimationFrame(f)};f()}"); durata(p3); r = p3.evaluate("R")
     chk(len(r) > 8 and r[0][0] < .4 and r[-1][0] > .97 and abs(r[-1][1] - 705) < 12 and all(a[0] <= z[0] + 1e-6 for a, z in zip(r, r[1:])), 'la home cresce dalla candela allo schermo intero (%s … %s)' % (r[:1], r[-1:]))

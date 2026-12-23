@@ -760,3 +760,9 @@ Il 23/12/2026 Yahoo non dava la chiusura del 22/12 per circa 3.000 titoli USA (v
 ### 7.1 sextricies · Avviso quando i dati non sono affidabili
 
 In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancante per oltre il 2% dei titoli, analisi ferma da 5 ore (giorni feriali), prezzi recenti fermi da 35 minuti a borsa aperta, notizie ferme da 5 ore, due fonti che non concordano. Lo scanner scrive i conteggi in `market.json` (`salute`). In Impostazioni, sotto «Dati di mercato», c'è lo stato. Con l'app aperta, un'analisi nuova si carica da sola. Prove in `tests/prova_salute.py`.
+
+### 7.1 septricies · Animazione iniziale: ingresso a scelta, un secondo in meno, candele del marchio
+
+- **Come si entra nella home** (Impostazioni › Animazione iniziale): Porta d'oro, Dentro la candela (predefinito), Onda radar, Giro di radar, Colonne, Taglio, Esplosione di polvere, oppure Sorpresa. La scelta resta sul telefono (`ar_introx`) e vale per tutte le animazioni tranne la Classica, che sfuma.
+- Tutte le animazioni durano **un secondo in meno**, tolto in proporzione da disegno, pausa e ingresso.
+- Le candele sono sempre quelle del logo: grigia, bianca e oro. In oro restano luci, scintille e scritta.

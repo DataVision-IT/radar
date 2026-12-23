@@ -339,6 +339,7 @@ def wiki_table(url, symcols=("Symbol", "Ticker", "Ticker symbol"), min_rows=50, 
         gc = next((c for c in cols if "Sector" in c), None)
         sym = norm if norm else (lambda v: (str(v).strip().upper() if "." in str(v) else str(v).strip().upper() + suffix)) if suffix else yahoo_sym
         return [(sym(r[sc]), str(r[nc]), GICS.get(str(r[gc]), "Altro") if gc else "Altro") for _, r in t.iterrows() if str(r[sc]).strip() not in ("", "nan")]
+    print(f"[universo] nessuna tabella adatta in {url}: " + " | ".join(f"{len(t)}x{[str(c)[:18] for c in t.columns][:5]}" for t in tables if len(t) > 15)[:600], file=sys.stderr)
     return []
 
 def parse_nasdaq_traded(text):
