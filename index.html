@@ -955,8 +955,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Formattatori numerici: accettano solo numeri veri. Un testo (anche ostile, da dati esterni) diventa '–' e non finisce mai nella pagina.
 const num=n=>{const v=typeof n==='number'?n:(n==null||n===''||typeof n==='boolean'?NaN:Number(n));return Number.isFinite(v)?v:NaN};
-const eur=n=>{n=num(n);return n!==n?'–':n.toLocaleString('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:2,useGrouping:'always'}).replace('-','−')};
-const f2=n=>{n=num(n);return n!==n?'–':n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:(Math.abs(n)<1&&n!==0)?4:2,useGrouping:'always'}).replace('-','−')};
+const NF={},nff=(k,o)=>NF[k]||(NF[k]=new Intl.NumberFormat('it-IT',Object.assign({useGrouping:'always'},o)));
+const eur=n=>{n=num(n);return n!==n?'–':nff('e',{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(n).replace('-','−')};
+const f2=n=>{n=num(n);return n!==n?'–':nff(Math.abs(n)<1&&n!==0?'2-4':'2-2',{minimumFractionDigits:2,maximumFractionDigits:(Math.abs(n)<1&&n!==0)?4:2}).format(n).replace('-','−')};
 const sgn=n=>{n=num(n);return n!==n?'–':(n>=0?'+':'−')+Math.abs(n).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'};
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -1013,7 +1014,13 @@ async function flush(){if(!Cloud.on()||flushing)return;flushing=true;
       else r=await fetch(Cloud.u('?col=eq.'+enc(o.col)+'&id=eq.'+enc(o.id)),{method:'DELETE',headers:Cloud.h()});
       if(!r.ok)throw new Error('HTTP '+r.status);outbox.shift();lsSet('ar_outbox',outbox)}
     sync.state='ok';sync.at=new Date()}catch(e){sync.state='err'}finally{flushing=false;paintSync()}}
-var pullFull=0,PREC=null;
+/* se stai leggendo più in basso, quello che guardi resta fermo anche se sopra compare qualcosa di nuovo */
+function fermaVista(fn){const tab=document.querySelector('.tab.on'),H=document.documentElement;if(!tab||scrollY<20||document.getElementById('intro'))return fn();
+  let e=null,top=0;for(const n of tab.querySelectorAll('[id],[data-t],[data-live],h2')){const b=n.getBoundingClientRect();if(b.height>0&&b.bottom>70&&b.top<innerHeight){if(b.top>=0){e=n;top=b.top;break}if(!e||b.top>top){e=n;top=b.top}}}
+  if(!e)return fn();const box=e.closest('[id]'),q=e.dataset.t?'[data-t="'+CSS.escape(e.dataset.t)+'"]':e.dataset.live?'[data-live="'+CSS.escape(e.dataset.live)+'"]':'';H.style.overflowAnchor='none';
+  const r=fn(),n=e.isConnected?e:q&&box&&box.isConnected?box.querySelector(q):box;if(n&&n.isConnected){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>1&&(e.isConnected||q))scrollBy({top:d,behavior:'instant'})}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{H.style.overflowAnchor=''}));return r}
+var pullFull=0,PREC=null,PULLED=false;
 /* i documenti del cloud si chiedono già durante l'animazione iniziale: a home aperta notizie e prezzi sono pronti */
 function preCloud(){if(state.pendingCfg||!Cloud.on()||outbox.length)return;PREC={at:Date.now(),p:fetch(Cloud.u('?select=col,id,data'),{headers:Cloud.h()}).catch(()=>null)}}
 async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pulling=true;
@@ -1022,15 +1029,15 @@ async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pu
   try{const pc=PREC;PREC=null;let r=full&&pc&&Date.now()-pc.at<3e4?await pc.p:null;if(!r||!r.ok)r=await fetch(Cloud.u('?select=col,id,data'+(full?'':'&col=in.(journal,watch,settings,quotes)')),{headers:Cloud.h()});if(!r.ok)throw new Error('HTTP '+r.status);
     const rows=await r.json();if(outbox.length)return;if(full)pullFull=Date.now();
     const qr=rows.find(x=>x.col==='quotes'&&x.id==='latest');if(qr&&qr.data){const nq=!state.quotes||state.quotes.updated!==qr.data.updated;state.quotes=qr.data;if(nq)Live.dirty=true}
-    const er=rows.find(x=>x.col==='extras'&&x.id==='latest');if(er&&er.data&&(!state.extras||state.extras.updated!==er.data.updated)){state.extras=er.data;if(mergeExtras())renderRadar();try{renderDiary()}catch(e){}}
-    const nr=rows.find(x=>x.col==='extras'&&x.id==='news');if(nr&&nr.data&&(!state.news||state.news.updated!==nr.data.updated)){state.news=nr.data;paintNews();renderSalute();try{renderToday()}catch(e){}}
+    const er=rows.find(x=>x.col==='extras'&&x.id==='latest');if(er&&er.data&&(!state.extras||state.extras.updated!==er.data.updated)){state.extras=er.data;fermaVista(()=>{if(mergeExtras())renderRadar();try{renderDiary()}catch(e){}})}
+    const nr=rows.find(x=>x.col==='extras'&&x.id==='news');if(nr&&nr.data&&(!state.news||state.news.updated!==nr.data.updated)){state.news=nr.data;fermaVista(()=>{paintNews();renderSalute();try{renderToday()}catch(e){}})}
     const bf=rows.find(x=>x.col==='backtest'&&x.id==='bilanci');if(bf&&bf.data&&(!state.btF||state.btF.updated!==bf.data.updated)){state.btF=bf.data;const lp=$('legPast');if(lp)lp.innerHTML=legPastHTML(state.bt)}
-    const br=rows.find(x=>x.col==='backtest'&&x.id==='latest');if(br&&br.data&&(!state.bt||state.bt.updated!==br.data.updated)){state.bt=br.data;renderBt();renderSim();const lp=$('legPast');if(lp)lp.innerHTML=legPastHTML(state.bt);const ox=state.openT&&state.items.find(i=>i.t===state.openT);if(ox&&etfGr(ox)&&$('shVer'))$('shVer').innerHTML=etfVerdict(ox)}
+    const br=rows.find(x=>x.col==='backtest'&&x.id==='latest');if(br&&br.data&&(!state.bt||state.bt.updated!==br.data.updated)){state.bt=br.data;fermaVista(()=>{renderBt();renderSim()});const lp=$('legPast');if(lp)lp.innerHTML=legPastHTML(state.bt);const ox=state.openT&&state.items.find(i=>i.t===state.openT);if(ox&&etfGr(ox)&&$('shVer'))$('shVer').innerHTML=etfVerdict(ox)}
     const by=c=>rows.filter(x=>x.col===c).map(x=>x.data),pl=rows.find(x=>x.col==='settings'&&x.id==='plan');
     const j=by('journal'),w=by('watch'),plan=pl?Object.assign({},state.plan,pl.data):state.plan,sig=JSON.stringify([j,w,plan,qr&&qr.data&&qr.data.updated]);
     if(sig!==lastSig){lastSig=sig;state.journal=j;state.watch=w;state.plan=plan;persist();syncPlanInputs();
-      for(const f of [renderPlan,renderSim,renderDiary,renderBtpDiary,renderPaper]){await new Promise(r=>setTimeout(r,0));f()}}   /* un disegno alla volta: niente blocco unico da mezzo secondo */
-    const w0=sync.state;sync.state='ok';sync.at=new Date();if(w0!=='ok')renderToday()}catch(e){const w0=sync.state;sync.state='err';if(w0!=='err')try{renderToday()}catch(x){}}finally{pulling=false;paintSync()}}
+      for(const f of [renderPlan,renderSim,renderDiary,renderBtpDiary,renderPaper]){await new Promise(r=>setTimeout(r,0));fermaVista(f)}}   /* un disegno alla volta: niente blocco unico da mezzo secondo */
+    const w0=PULLED&&sync.state==='ok';PULLED=true;sync.state='ok';sync.at=new Date();if(!w0)fermaVista(renderToday)}catch(e){const w0=sync.state;sync.state='err';if(w0!=='err')try{fermaVista(renderToday)}catch(x){}}finally{pulling=false;paintSync()}}
 function cloudTick(){if(document.hidden||!Cloud.on())return;flush().then(pull)}
 function cloudMigrate(){state.journal.forEach(j=>outbox.push({op:'set',col:'journal',id:j.id,data:j}));state.watch.forEach(w=>outbox.push({op:'set',col:'watch',id:safeId(w.t),data:w}));
   outbox.push({op:'set',col:'settings',id:'plan',data:state.plan});lsSet('ar_outbox',outbox)}
@@ -1082,7 +1089,7 @@ async function loadData(first){
 async function lateData(){const n=LATE;if(!n)return false;let R=null;try{R=await n}catch(e){}
   if(R&&DOK(R[0])&&R[0].source!=='demo'&&Date.parse(R[0].updated)>Date.parse(state.data.updated)){
     for(let i=0;i<300;i++){const a=document.activeElement;if(!document.getElementById('intro')&&!$('sheet').classList.contains('on')&&!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))break;await new Promise(r=>setTimeout(r,1000))}
-    LATE=null;applyData(R);return true}
+    LATE=null;fermaVista(()=>applyData(R));return true}
   LATE=null;chipTxt();renderSalute();return false}
 function chipTxt(){const live=state.data&&state.data.source!=='demo',up=live?new Date(state.data.updated):null,stale=live&&(Date.now()-up)/36e5>72,oggi=live&&up.toDateString()===new Date().toDateString();
   $('srcChip').className='chip '+(live&&!stale?'live':'demo');
@@ -1287,7 +1294,7 @@ function vfBlock(x){const v=x&&x.vf;if(!v||typeof v!=='object')return'';
   if(a<=2)return`<div class="card" style="font-size:14px;margin-bottom:8px"><b>Piccolo scarto tra due fonti:</b> ${f2(a)}% sulla chiusura del ${d} (Yahoo contro Twelve Data). Può dipendere da un dividendo staccato dopo quella seduta, perché Yahoo ricalcola i prezzi passati.</div>`;
   return`<div class="card warn" style="font-size:14px;margin-bottom:8px"><b>Attenzione: i prezzi non coincidono.</b> Per la chiusura del ${d} Yahoo e Twelve Data differiscono del ${f2(a)}%. Controlla il prezzo sul tuo broker prima di decidere.</div>`}
 /* data dell'ultimo prezzo: avviso se manca l'ultima seduta (festivi non considerati) */
-function romeNow(){try{const f=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()),g={};f.forEach(o=>g[o.type]=o.value);return{d:g.year+'-'+g.month+'-'+g.day,h:(+g.hour%24)*60+ +g.minute}}catch(e){return null}}
+function romeNow(){try{const f=dtf('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()),g={};f.forEach(o=>g[o.type]=o.value);return{d:g.year+'-'+g.month+'-'+g.day,h:(+g.hour%24)*60+ +g.minute}}catch(e){return null}}
 function lastSession(now){if(!now)return'';let t=new Date(now.d+'T12:00:00Z'),wd=t.getUTCDay(),back=0;
   if(wd===6)back=1;else if(wd===0)back=2;else if(now.h<1110){back=wd===1?3:1}
   t.setUTCDate(t.getUTCDate()-back);return t.toISOString().slice(0,10)}
@@ -1301,26 +1308,33 @@ function eurLine(x){const f=state.data&&state.data.fx;if(!f||!x||!x.m)return'';c
   return`In euro circa <b class="num">${nfmt(px/r,2)} €</b> <span class="note">(cambio ${nfmt(r,4)} del ${esc(f.d.slice(8,10)+'/'+f.d.slice(5,7))})</span>`}
 /* MERCATO APERTO/CHIUSO: orari ordinari per borsa, festivi non considerati */
 var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.(PA|AS)$/,'Europe/Paris',540,1050,'Parigi'],[/\.L$/,'Europe/London',480,990,'Londra'],[/\.BR$/,'Europe/Brussels',540,1050,'Bruxelles'],[/\.ST$/,'Europe/Stockholm',540,1050,'Stoccolma'],[/\.HE$/,'Europe/Helsinki',600,1110,'Helsinki'],[/\.SW$/,'Europe/Zurich',540,1050,'Zurigo'],[/\.MC$/,'Europe/Madrid',540,1050,'Madrid'],[/\.CO$/,'Europe/Copenhagen',540,1020,'Copenaghen']];
+/* creare un formattatore costa molto sul telefono: se ne fa uno per tipo e si riusa */
+var DTF={};function dtf(l,o){const k=l+JSON.stringify(o||0);return DTF[k]||(DTF[k]=new Intl.DateTimeFormat(l,o))}
 function mktRule(t){t=String(t||'');for(const r of MKT_RULES)if(r[0].test(t))return r;return null}
-function mktParts(tz,d){try{const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d),g={};f.forEach(o=>g[o.type]=o.value);return{w:g.weekday,m:(+g.hour%24)*60+ +g.minute}}catch(e){return null}}
+function mktParts(tz,d){try{const f=dtf('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d),g={};f.forEach(o=>g[o.type]=o.value);return{w:g.weekday,m:(+g.hour%24)*60+ +g.minute}}catch(e){return null}}
 /* giorni speciali: 0 = chiusa, altrimenti minuto di chiusura anticipata (ora della borsa). Fonti: calendari NYSE e Borsa Italiana, controllati il 22/12/2026. Per le altre borse solo Natale e Capodanno */
 var MKT_DAYS={USA:{'2026-12-24':780,'2026-12-25':0,'2027-01-01':0,'2027-01-18':0,'2027-02-15':0,'2027-03-26':0,'2027-05-31':0,'2027-06-18':0,'2027-07-05':0,'2027-09-06':0,'2027-11-25':0,'2027-11-26':780,'2027-12-24':0},
   Milano:{'2026-12-24':0,'2026-12-25':0,'2026-12-31':0,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0}};
-function mktIso(tz,d){try{return new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){return''}}
+function mktIso(tz,d){try{return dtf('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){return''}}
 function mktSpecial(r,d){const k=mktIso(r[1],d),m=MKT_DAYS[r[4]];return m?(k in m?m[k]:null):/-(12-25|01-01)$/.test(k)?0:null}
 function mktIsOpen(r,d){const q=mktParts(r[1],d);if(!q||/^(Sat|Sun)$/.test(q.w))return false;const sp=mktSpecial(r,d);return q.m>=r[2]&&q.m<(sp==null?r[3]:sp)}
 /* prossime chiusure o sedute corte (oggi e nei 3 giorni dopo) */
 function mktSoon(t,now){const r=mktRule(t);if(!r)return'';now=now||new Date();const L=[];for(let k=0;k<4;k++){const d=new Date(now.getTime()+k*864e5),q=mktParts(r[1],d),sp=mktSpecial(r,d);if(sp==null||!q||/^(Sat|Sun)$/.test(q.w))continue;
     const i=mktIso(r[1],d),lab=(k===0?'oggi':GG[new Date(i+'T12:00:00Z').getUTCDay()]+' '+i.slice(8,10)+'/'+i.slice(5,7)),it=sp-(r[4]==='USA'?-360:0);L.push(lab+(sp?' chiude prima, alle '+String(Math.floor(it/60)).padStart(2,'0')+':'+String(it%60).padStart(2,'0'):' chiusa per festività'))}
   return L.length?`<br>📅 ${esc(r[4])}: ${esc(L.join('; '))}`:''}
-function mktNextOpen(r,now){const base=Math.ceil(now.getTime()/900000)*900000;for(let k=0;k<=7*24*4;k++){const d=new Date(base+k*900000);if(mktIsOpen(r,d)&&!mktIsOpen(r,new Date(d.getTime()-15*60000)))return d}return null}
-function mktStatus(t,now){now=now||new Date();const r=mktRule(t);if(!r)return null;const open=mktIsOpen(r,now);if(open)return{open:true,name:r[4]};
-  const n=mktNextOpen(r,now);let txt='';if(n){const f=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false}).format(n);txt=f}
-  return{open:false,name:r[4],next:txt}}
+/* prossima apertura: un controllo al giorno, non uno ogni quarto d'ora */
+function mktNextOpen(r,now){const m0=Math.floor(now.getTime()/6e4)*6e4;for(let k=0;k<=10;k++){const d=new Date(m0+k*864e5),q=mktParts(r[1],d);if(!q)return null;let c=new Date(d.getTime()+(r[2]-q.m)*6e4);
+    const v=mktParts(r[1],c);if(v&&v.m!==r[2])c=new Date(c.getTime()+(r[2]-v.m)*6e4);   /* cambio dell'ora legale */
+    if(c>now&&mktIsOpen(r,c))return c}return null}
+/* aperta o chiusa: vale per la borsa, non per il singolo titolo, quindi si calcola una volta al minuto; la prossima apertura solo quando serve */
+var MKS={};
+function mktStatus(t,now){now=now||new Date();const r=mktRule(t);if(!r)return null;const i=MKT_RULES.indexOf(r),m=Math.floor(now.getTime()/6e4),c=MKS[i];if(c&&c.m===m)return c.o;
+  const o=mktIsOpen(r,now)?{open:true,name:r[4]}:{open:false,name:r[4],get next(){if(this._n===undefined){const n=mktNextOpen(r,now);Object.defineProperty(this,'_n',{value:n?dtf('it-IT',{timeZone:'Europe/Rome',weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false}).format(n):''})}return this._n}};
+  MKS[i]={m,o};return o}
 /* SALUTE DEI DATI: se tutto va bene non compare nulla. Se manca qualcosa lo dice in cima al Radar, con la conseguenza pratica */
 function dataHealth(now){now=now||new Date();const d=state.data||{},h=d.salute&&typeof d.salute==='object'?d.salute:{},N=v=>typeof v==='number'&&isFinite(v)&&v>=0,L=[],ms=now.getTime(),up=Date.parse(d.updated||'');
   if(!up||!(state.items||[]).length)return L;
-  const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Rome',weekday:'short',hour:'2-digit',hour12:false}).formatToParts(now),wd=f.find(p=>p.type==='weekday').value,hr=+f.find(p=>p.type==='hour').value,lav=!/Sat|Sun/.test(wd),ore=t=>Math.floor((ms-t)/36e5);
+  const f=dtf('en-GB',{timeZone:'Europe/Rome',weekday:'short',hour:'2-digit',hour12:false}).formatToParts(now),wd=f.find(p=>p.type==='weekday').value,hr=+f.find(p=>p.type==='hour').value,lav=!/Sat|Sun/.test(wd),ore=t=>Math.floor((ms-t)/36e5);
   if(lav&&hr>=10&&hr<22?ms-up>5*36e5:ms-up>80*36e5)L.push('<b>Analisi ferma da '+ore(up)+' ore.</b> Punteggi e segnali non sono aggiornati.');
   if(N(h.miss)&&N(h.tot)&&h.tot>50&&h.miss/h.tot>.02)L.push('<b>Manca una chiusura recente per '+nfmt(h.miss,0)+' titoli su '+nfmt(h.tot,0)+'.</b> Variazioni, punteggi e segnali di oggi possono essere sbagliati: meglio non basarci una scelta.');
   if(N(h.vn)&&N(h.vd)&&h.vd>=2&&h.vd/Math.max(1,h.vn)>=.05)L.push('<b>Due fonti non concordano su '+h.vd+' prezzi.</b> Controlla il prezzo dal tuo broker.');
@@ -1337,7 +1351,7 @@ async function refreshData(force){const d=state.data;if(!d||d.source==='demo'||R
   REF.at=n;REF.on=true;try{const j=await getJ('data/market.json');if(!j||!Array.isArray(j.items)||!j.items.length||j.source==='demo'||!(Date.parse(j.updated)>Date.parse(d.updated)))return false;PRE['data/market.json']=Promise.resolve(JSON.stringify(j));await loadData();renderSalute();return true}catch(e){return false}finally{REF.on=false}}
 /* PREZZO MOSTRATO: 1) diretta dal telefono (Finnhub, solo USA, facoltativa) 2) aggiornamento rapido 3) ultima scansione. Vince sempre lo scambio più recente e l'etichetta dice quale */
 var RT={};
-function mktDay(t,ms){const r=mktRule(t);try{return new Intl.DateTimeFormat('en-CA',{timeZone:r?r[1]:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms))}catch(e){return''}}
+function mktDay(t,ms){const r=mktRule(t);try{return dtf('en-CA',{timeZone:r?r[1]:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms))}catch(e){return''}}
 function liveQuote(t){const m=mktStatus(t);if(!m||!m.open)return null;const q=state.quotes&&state.quotes.q&&state.quotes.q[t],a=RT[t],C=[];
   if(q&&q.p>0&&q.pc>0&&q.at)C.push({p:+q.p,pc:+q.pc,ms:Date.parse(q.at),rt:false});
   if(a&&a.p>0&&a.pc>0&&a.at>0)C.push({p:a.p,pc:a.pc,ms:a.at,rt:true});
@@ -1446,7 +1460,7 @@ function paintPx(){const M=new Map(state.items.map(i=>[i.t,i]));
   if(was>0&&was!==o.p){eco(ed,o.p>was);const bx=document.querySelector('#ichHost .ich');if(bx&&!ichDrag&&free){ichRender(bx);ichEcho(bx,o.p>was)}}
   const rg=$('shRg');if(rg){const h=rangeBlock(x);if(rg._h!==h){rg._h=h;rg.innerHTML=h}}
   const b=$('shSt');if(b){const h=statusBlock(x);if(b._h!==h){b._h=h;b.innerHTML=h}}}
-function hhmm(iso){try{return new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
+function hhmm(iso){try{return dtf('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
 function mktLine(t){const m=mktStatus(t);if(!m)return'';const x=state.items.find(i=>i.t===t);
   if(m.open){const lq=liveQuote(t);
     if(lq&&lq.rt&&lq.sec<90)return`🟢 <b>Mercato ${esc(m.name)} aperto</b>: prezzo <b class="good">in diretta</b>, ultimo scambio alle ${esc(hhmmss(lq.at))}${mktSoon(t)}`;
@@ -1454,7 +1468,7 @@ function mktLine(t){const m=mktStatus(t);if(!m)return'';const x=state.items.find
     return`🟢 <b>Mercato ${esc(m.name)} aperto</b>: il prezzo qui sopra <b>non è in tempo reale</b>${x&&pxNow(x).k==='old'?' e la variazione è di quella seduta, non di oggi':''}. ${(state.plan.recent||[]).includes(t)?'Tra uno o due minuti dovrebbe comparire quello recente':'Quello di adesso lo trovi nel grafico dal vivo o nel tuo broker'}${mktSoon(t)}`}
   const o=x?pxNow(x):null;
   return`🌙 <b>Mercato ${esc(m.name)} chiuso</b>${m.next?`, riapre ${esc(m.next)} (ora italiana)`:''}${mktSoon(t)}${o&&o.k==='last'?`<br>Prezzo qui sopra: ${esc(o.lab)}`:''}`}
-function hhmmss(iso){try{return new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
+function hhmmss(iso){try{return dtf('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
 /* un solo riquadro di stato: mercato, data del prezzo, equivalente in euro */
 function gemLine(x){const q=state.quotes&&state.quotes.q&&state.quotes.q[x.t+'@GEM'];if(!q||!(q.p>0)||!q.at)return'';
   const ms=Date.now()-new Date(q.at).getTime();if(!(ms>=-6e4)||ms>180*6e4)return'';
@@ -1531,8 +1545,8 @@ function ichClean(o){const r=o&&ICH_R.some(a=>a[0]===o.r)?o.r:'3M';return{r,sma:
 function ichIntra(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t],i=q&&q.i;if(!i||!Array.isArray(i.t)||!Array.isArray(i.c)||i.t.length!==i.c.length||i.t.length<3||i.t.length>80)return null;
   if(!i.t.every(v=>Number.isFinite(+v)&&+v>0)||!i.c.every(v=>Number.isFinite(+v)&&+v>0))return null;const a=q.ah,pc=+q.pc>0?+q.pc:0;
   return{t:i.t.map(v=>+v*1000),c:i.c.map(Number),pc,ah:a&&+a.p>0&&Number.isFinite(Date.parse(a.at))?{p:+a.p,at:Date.parse(a.at),k:a.k==='pre'?'pre':'post'}:null}}
-function ichTime(ms){try{return new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ms))}catch(e){return''}}
-function ichDay(ms){try{const f=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',weekday:'short',day:'numeric',month:'short'}).format(new Date(ms));return f.replace('.','')}catch(e){return''}}
+function ichTime(ms){try{return dtf('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ms))}catch(e){return''}}
+function ichDay(ms){try{const f=dtf('it-IT',{timeZone:'Europe/Rome',weekday:'short',day:'numeric',month:'short'}).format(new Date(ms));return f.replace('.','')}catch(e){return''}}
 function ichFmtDate(ms,long){const d=new Date(ms),y=String(d.getUTCFullYear());return long?`${GG[d.getUTCDay()]} ${d.getUTCDate()} ${MESI[d.getUTCMonth()]} ${y}`:`${d.getUTCDate()} ${MESI[d.getUTCMonth()]} ${y.slice(2)}`}
 function ichHTML(x,full){const L=x.c.length,st=state.ich;
   const chips=ICH_R.filter(a=>a[0]==='1G'?!!ichIntra(x.t):a[1]>=1e9?L>126:L>a[1]).map(a=>`<button type="button" data-ich-r="${a[0]}" class="${a[0]===(st.r==='1G'&&!ichIntra(x.t)?'3M':st.r)?'on':''}">${a[0]}</button>`).join('');
@@ -1896,7 +1910,7 @@ function btpMath(pr,cp,md,N,fee,settle){
   const pv=y=>flows.reduce((a,f,i)=>a+f/Math.pow(1+y,yrs[i]),0);let lo=-.5,hi=1;for(let k=0;k<80;k++){const m=(lo+hi)/2;if(pv(m)>dirty)lo=m;else hi=m}
   const ytm=(lo+hi)/2*100,cost=N*dirty/100+fee,cpns=cp/2*cf.length,gross=N*(cpns+100-dirty)/100-fee,taxable=Math.max(0,N*(cpns-acc+(100-pr))/100),tax=taxable*.125,net=gross-tax,ny=yrs[yrs.length-1];
   return{acc,ytm,cost,cpns,tax,net,netPct:net/cost*100,ny,ann:(Math.pow(1+net/cost,1/ny)-1)*100,N}}
-const nfmt=(n,d=2)=>{n=num(n);return n!==n?'–':n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'}).replace('-','−')},npc=n=>(n>0?'+':'')+nfmt(n)+'%';
+const nfmt=(n,d=2)=>{n=num(n);return n!==n?'–':nff(d+'-'+d,{minimumFractionDigits:d,maximumFractionDigits:d}).format(n).replace('-','−')},npc=n=>(n>0?'+':'')+nfmt(n)+'%';
 function renderBtp(){
   if(!$('bFee').dataset.manual){const n=+$('bNom').value,p=+$('bPrice').value;if(n>0&&p>0)$('bFee').value=(Math.max(3.5,n*p/100*.0024)+3.5).toFixed(2)}
   const out=$('btpOut'),pr=+$('bPrice').value,cp=+$('bCpn').value,N=+$('bNom').value,fee=+$('bFee').value||0,md=$('bMat').value;
@@ -2103,7 +2117,7 @@ function renderToday(){const el=$('todayCard');if(!el)return;
     else if(near)wl.push([1,row('vicino','b-WATCH',esc(w.t),esc(f2(p)+' · livello '+f2(tg)+' ('+P(d)+')'),w.t)])});
   const wRows=wl.sort((a,b)=>a[0]-b[0]).slice(0,6).map(x=>x[1]);
   const body=sec('Eventi vicini',evRows)+sec('Le tue posizioni',jRows)+sec('Notizie e movimenti sui tuoi titoli',nwRows)+sec('Watchlist',wRows)+sec('Dal mercato',mkRows);
-  const wait=!Cloud.on()||state.news?'':sync.state==='err'?'Notizie e prezzi recenti non raggiungibili: riprovo da solo.':sync.state==='ok'?'':'Controllo notizie e prezzi dei tuoi titoli…';
+  const wait=!Cloud.on()||state.news?'':sync.state==='err'?'Notizie e prezzi recenti non raggiungibili: riprovo da solo.':PULLED?'':'Controllo notizie e prezzi dei tuoi titoli…';
   const dt=new Date().toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
   el.innerHTML=`<div class="card" id="todayBox"><div class="row between"><b>Per te oggi <span class="note">${esc(dt)}</span></b></div>
   ${body?body+(wait?'<p class="note" style="margin:10px 0 0">'+wait+'</p>':''):'<p class="note" style="margin:10px 0 0">'+(wait||'Niente di urgente: nessun evento vicino, nessuna posizione da guardare, nessun livello scattato.')+'</p>'}
@@ -2184,7 +2198,7 @@ function openSettings(){
   <div class="card"><label for="introV">Quale vuoi vedere</label><select id="introV">${INTRO_V.map(a=>`<option value="${a[0]}" ${introScelta()===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select>
     <label for="introX" style="margin-top:10px">Come si entra nella home</label><select id="introX">${INTRO_X.map(a=>`<option value="${a[0]}" ${introX()===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select>
     <button class="btn ghost" style="margin-top:10px;width:100%" data-intro-try>Guarda</button>
-    <p class="note" style="margin:8px 0 0">Parte a ogni apertura, anche se torni dopo più di 5 minuti. Un tocco la salta. L'ingresso vale per tutte tranne la Classica, che sfuma.</p></div>
+    <p class="note" style="margin:8px 0 0">Parte a ogni apertura, anche se torni dopo più di 5 minuti. Un tocco la salta. L'ingresso vale per tutte tranne la Classica, che sfuma.</p>${BT.c?`<p class="note num" style="margin:6px 0 0">Ultima apertura: disegno ${nfmt(BT.a/1000,1)} s · titoli pronti in ${nfmt((BT.b-BT.a)/1000,1)} s · ingresso ${nfmt((BT.c-BT.b)/1000,1)} s</p>`:''}</div>
   <h3>Informazioni legali</h3>
   ${fhBlock()}
   <h3>Loghi ufficiali (facoltativo)</h3>
@@ -2587,7 +2601,7 @@ syncPlanInputs();renderPlan();renderSim();renderCalc();renderCosti();profFill();
 /* prima si scaricano i file (leggero), poi parte il disegno, e i titoli si preparano a disegno finito: sul telefono quel lavoro dura più di un secondo e bloccava il raggio */
 ['market','events','btp','signals'].forEach(k=>preJ('data/'+k+'.json'));preCloud();
 if($('intro'))requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(introGo,40)));
-window.introStill.then(()=>loadData(true)).then(()=>{renderDiary();requestAnimationFrame(()=>requestAnimationFrame(introEnd));window.introDone.then(()=>{initDb();lateData();if(state.pendingCfg)openSettings()})});
+var BT={};window.introStill.then(()=>{BT.a=performance.now();return loadData(true)}).then(()=>{renderDiary();BT.b=performance.now();requestAnimationFrame(()=>requestAnimationFrame(introEnd));window.introDone.then(()=>{BT.c=performance.now();initDb();lateData();if(state.pendingCfg)openSettings()})});
 </script>
 </body>
 </html>

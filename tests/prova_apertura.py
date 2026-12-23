@@ -37,6 +37,13 @@ with sync_playwright() as p:
     chk('Avviso se scende a 5,00 · nota · dal 16/12' in w, 'watchlist compatta (%s)' % w[:120])
     pg.evaluate("document.querySelector('#srcTxt').textContent='Dati vecchi · 23/12, 20:53'"); g = pg.evaluate("[$('cfgBtn').getBoundingClientRect().right,innerWidth]"); chk(g[0] <= g[1] - 10, 'ingranaggio dentro lo schermo %s' % g)
     chk(pg.evaluate("[nfmt(1234.5),eur(-5000).replace(/\\s/g,' '),nfmt(-1.5)]") == ['1.234,50', '−5.000,00 €', '−1,50'], 'numeri: punto delle migliaia e segno meno')
+    # borse chiuse prima delle feste: la prossima apertura si calcolava per ogni titolo e bloccava il telefono per 7-9 secondi
+    ms = pg.evaluate("""()=>{const T=Date.parse('2026-12-23T21:10:00Z'),D=Date;window.Date=class extends D{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};MKS={};state.watch=state.items.slice(0,15).map(x=>({t:x.t,target:1,dir:'down'}));
+      const a=performance.now();renderToday();renderRadar();renderDiary();const r=performance.now()-a,n=[mktStatus('AAPL').next,mktStatus('ENI.MI').next];window.Date=D;MKS={};return[Math.round(r),n]}""")
+    chk(ms[0] < 250, 'borse chiuse: titoli e diario pronti subito (%s ms)' % ms[0]); chk('gioved' in ms[1][0] and '15:30' in ms[1][0] and 'luned' in ms[1][1] and '09:00' in ms[1][1], 'prossima apertura giusta %s' % ms[1])
+    v = pg.evaluate("""async()=>{state.news=null;renderToday();const c=[...document.querySelectorAll('#radarList [data-t]')][4],t=c.dataset.t;c.scrollIntoView();scrollBy(0,-150);await new Promise(r=>setTimeout(r,300));const y=()=>Math.round(document.querySelector('#radarList [data-t="'+t+'"]').getBoundingClientRect().top),A=y(),H=document.body.scrollHeight;
+      fermaVista(()=>{state.news={updated:'x',t:{'@USA':{n:[1,2,3].map(i=>({h:'Titolo '+i,u:'https://e.it/'+i,s:'P',at:new Date().toISOString()}))},'@ITA':{n:[{h:'Altro titolo',u:'https://e.it/9',s:'P',at:new Date().toISOString()}]}}};renderToday();renderRadar()});await new Promise(r=>setTimeout(r,300));return[A,y(),document.body.scrollHeight-H]}""")
+    chk(abs(v[0] - v[1]) <= 2 and v[2] > 20, 'arrivano notizie in alto: quello che leggi resta fermo %s' % v)
     chk(not er, 'nessun errore %s' % er[:2]); b.close()
 try: import pandas as pd
 except ImportError: pd = None
