@@ -29,7 +29,7 @@ with sync_playwright() as p:
     ev("openSheet('XEON.MI')"); chk('TREND' not in ev("$('sheetBody').querySelector('.badge').textContent"), 'monetario: resta come prima')
     ev("state.bt=null;openSheet('SWDA.MI')"); t = ev("$('etfBox').textContent"); chk('prossima sincronizzazione' in t and 'NaN' not in t and 'undefined' not in t, 'senza test storico: nessun numero inventato')
     ev("openSheet('NVDA')"); pg.wait_for_timeout(1200); t = ev("$('sheetBody').textContent"); ev("$('valBox').scrollIntoView()"); pg.wait_for_timeout(150); pg.screenshot(path='/tmp/ev2.png')
-    chk('Termometro del prezzo' in t and 'Meno caro del suo solito' in t and '30,2' in t and 'crescono del 65%' in t, 'termometro: confronto con la sua storia'); chk('37 dicono compra, 8 tieni, 1 vendi' in t and '−3 compra' in t, 'analisti e variazione nel mese')
+    chk('Termometro del prezzo' in t and 'Meno caro del suo solito' in t and '30,2' in t and 'crescono del 65%' in t, 'termometro: confronto con la sua storia'); chk('37 compra, 8 tieni, 1 vendi' in t and '−3 compra' in t, 'analisti e variazione nel mese')
     chk('prezzo da prima della notizia −4,40%' in t and 'Giudizio sul credito' in t, "effetto dalla vigilia della notizia (%s)" % t[t.find('prezzo da prima'):][:45])
     ev("closeSheet();renderToday()"); t = ev("$('todayCard').textContent"); chk('Dal mercato' in t and 'Piazza Affari chiude' in t, 'Per te oggi: notizie dal mercato')
     f = lambda m: ev("m=>{const v=valOf(m);return v&&[v.k,v.now,v.n]}", m); chk(f({"metric": {"peTTM": -5, "psTTM": 8}}) == ['ps', 8, 0] and f({}) is None and f(None) is None and f({"metric": {"peTTM": "x"}, "series": 3}) is None, 'in perdita usa i ricavi; dati assenti o rovinati: niente')

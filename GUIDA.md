@@ -775,3 +775,7 @@ In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancan
 - Se stai leggendo più in basso e arrivano notizie o un'analisi nuova, la pagina non salta (`fermaVista`).
 - **Prezzi USA fermi alle 15:55.** Scaricando insieme Milano e New York, Yahoo dà un indice con un solo fuso e l'orario di seduta veniva letto in quello sbagliato. Prezzi recenti e avvisi Telegram sui titoli USA seguiti si basavano quindi su un prezzo vecchio. Ora ogni titolo è letto nel suo fuso e il registro riporta l'età del prezzo USA più vecchio. Prova: `tests/prova_apertura.py`.
 - A pari punteggio nel Radar vengono prima gli ENTRA, poi i titoli con i bilanci, poi la forza relativa. Il punteggio non cambia.
+
+### 7.1 novetricies · Scheda «Per decidere»
+
+Nella scheda del titolo, sotto livelli e uscita: **obiettivo degli analisti** (minimo, medio, massimo) confrontato con il prezzo di adesso, **giudizi**, **prossimi conti** e **quanto può costare** su 1.000 € (giornata normale e calo peggiore dell'ultimo anno). Avvisa se gli analisti dicono compra ma il prezzo ha già superato il loro obiettivo, e se tra loro c'è poco accordo. Fonte: Yahoo (`scanner/analisti.py`, 3 titoli per giro, una lettura al giorno) per titoli seguiti o aperti di recente; Finnhub dal telefono per gli USA. Dati privati, non entrano nel punteggio. Prova: `tests/prova_analisti.py`.

@@ -23,6 +23,7 @@ import secfund as secmod
 import isinwd
 import gem as gemmod
 import notizie
+import analisti
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
@@ -1262,6 +1263,12 @@ def quick_main():
                 nw, nd = notizie.update(cloud_get("extras", "news"), list(notizie.MERCATO) + want, now, cap=29)
                 if nd: cloud_put("extras", "news", nw); news_n += nd
             except Exception as e: print(f"[notizie] non aggiornate: {type(e).__name__}", file=sys.stderr)
+            try:
+                paper_t = [str(p.get("t", "")).upper() for p in (plan.get("paper") or []) if isinstance(p, dict)]
+                want_a = [t for t in rec[:5] + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t + rec if t and TICKER_RE.fullmatch(t) and t not in ETF_META and t not in ETF_T and not CAL_SKIP.search(t)]
+                aw, ad = analisti.update(cloud_get("extras", "analisti"), want_a, now)
+                if ad: cloud_put("extras", "analisti", aw); print(f"[analisti] {ad} titoli letti, {len(aw['t'])} pronti", file=sys.stderr)
+            except Exception as e: print(f"[analisti] non aggiornati: {type(e).__name__}", file=sys.stderr)
             state = cloud_get("alerts", "state") or {}
             msgs_all += quick_alerts({t: v for t, v in merged.items() if t in mine}, watch, journal, state, now.date().isoformat())
             cloud_put("alerts", "state", state)

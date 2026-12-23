@@ -59,6 +59,7 @@ jobs:
       - run: python tests/prova_bilanci_storico.py
       - run: python tests/prova_intro.py
       - run: python tests/prova_apertura.py
+      - run: python tests/prova_analisti.py
       - run: python tests/prova_salute.py
       - run: python tests/prova_passato.py
       - run: python tests/prova_notizie.py
