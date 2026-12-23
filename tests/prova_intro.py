@@ -1,4 +1,4 @@
-"""Animazione iniziale: completa la prima volta nel giorno, rapida dopo, un tocco la salta, la classica resta come riserva."""
+"""Animazione iniziale: completa a ogni apertura, un tocco la salta, tutte provabili, la classica resta come riserva."""
 import sys, os, threading, http.server, functools
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(__file__), '..'); ok = True
@@ -13,13 +13,17 @@ SANO = "[!$('intro'),state.items.length>5,[...document.body.children].every(n=>!
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 705}); pg = c.new_page(); er = []; pg.on('pageerror', lambda e: er.append(str(e)))
     pg.goto(U); pg.wait_for_timeout(700); m = pg.evaluate("[!!document.querySelector('#intro.cv canvas'),state.items.length]"); d1 = durata(pg)
-    chk(m == [True, 0], 'parte la città e i titoli aspettano (%s)' % m); chk(5000 < d1 < 11000 and pg.evaluate(SANO) == [True] * 4, 'versione completa, poi app integra (%s ms, %s)' % (d1, pg.evaluate(SANO)))
-    p2 = c.new_page(); p2.on('pageerror', lambda e: er.append(str(e))); p2.goto(U); d2 = durata(p2); chk(1200 < d2 < 4200 and d2 < d1 - 2500 and p2.evaluate(SANO) == [True] * 4, 'stessa giornata: ingresso rapido (%s ms)' % d2)
-    p2.reload(); p2.wait_for_timeout(300); chk(p2.evaluate("!$('intro')"), 'stessa sessione: nessuna intro')
-    p3 = c.new_page(); p3.goto(U); p3.evaluate("localStorage.removeItem('ar_introg');sessionStorage.clear()"); p3.reload(); p3.wait_for_timeout(900); p3.mouse.click(180, 300); p3.wait_for_timeout(1100); chk(p3.evaluate(SANO) == [True] * 4, 'un tocco la salta')
-    p3.evaluate("localStorage.setItem('ar_introv','classica');sessionStorage.clear()"); p3.reload(); p3.wait_for_timeout(600); chk(p3.evaluate("!!document.querySelector('#intro.go:not(.cv) .st')"), 'la classica resta disponibile'); durata(p3)
-    p3.evaluate("localStorage.setItem('ar_introv','<img>')"); chk(p3.evaluate("introScelta()") == 'citta', 'scelta rovinata: torna la città')
-    for v in ('eco', 'linea', 'polvere', 'citta', 'classica'):
+    chk(m == [True, 0], 'parte la goccia e i titoli aspettano (%s)' % m); chk(5000 < d1 < 11000 and pg.evaluate(SANO) == [True] * 4, 'versione completa, poi app integra (%s ms, %s)' % (d1, pg.evaluate(SANO)))
+    pg.reload(); pg.wait_for_timeout(500); d2 = durata(pg); chk(d2 > 4500 and pg.evaluate(SANO) == [True] * 4, 'riaperta subito: di nuovo completa (%s ms)' % d2)
+    FI = "(h)=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"; AV = "m=>{const n=Date.now()+m*6e4;Date.now=()=>n}"
+    pg.evaluate(FI, True); pg.evaluate(AV, 2); pg.evaluate(FI, False); chk(not pg.evaluate("!!$('intro')"), 'fuori per 2 minuti: niente animazione')
+    pg.evaluate(FI, True); pg.evaluate(AV, 9); pg.evaluate("openSettings()"); pg.evaluate(FI, False); chk(not pg.evaluate("!!$('intro')"), 'scheda aperta: non copre quello che stai facendo'); pg.evaluate("closeSheet()"); pg.wait_for_timeout(400)
+    pg.evaluate(FI, True); pg.evaluate(AV, 9); pg.evaluate(FI, False); chk(pg.evaluate("!!document.querySelector('#intro.cv canvas')"), 'fuori per 9 minuti: riparte'); pg.mouse.click(180, 300); pg.wait_for_timeout(500); chk(pg.evaluate(SANO) == [True] * 4, 'e si salta con un tocco')
+    p3 = c.new_page(); p3.goto(U); p3.evaluate("0"); p3.reload(); p3.wait_for_timeout(900); p3.mouse.click(180, 300); p3.wait_for_timeout(1100); chk(p3.evaluate(SANO) == [True] * 4, 'un tocco la salta')
+    p3.evaluate("localStorage.setItem('ar_introv','classica');0"); p3.reload(); p3.wait_for_timeout(600); chk(p3.evaluate("!!document.querySelector('#intro.go:not(.cv) .st')"), 'la classica resta disponibile'); durata(p3)
+    p3.evaluate("localStorage.setItem('ar_introv','<img>')"); chk(p3.evaluate("introScelta()") == 'gocciaradar', 'scelta rovinata: torna quella principale')
+    chk(p3.evaluate("localStorage.removeItem('ar_introf'),new Set(Array.from({length:13},()=>introVera('caso'))).size") == 13, 'sorpresa: le mostra tutte prima di ripetersi')
+    for v in ('liquido', 'caveau', 'eclissi', 'goccia', 'battito', 'assembla', 'radoro', 'flusso', 'citta', 'eco', 'linea', 'polvere', 'gocciaradar', 'classica'):
         p3.evaluate("openSettings()"); p3.select_option('#introV', v); p3.click('[data-intro-try]'); p3.wait_for_selector('#intro', state='attached', timeout=3000); dv = durata(p3); chk(p3.evaluate(SANO) == [True] * 4 and p3.evaluate("localStorage.ar_introv") == v, 'prova dalle impostazioni: %s (%s ms)' % (v, dv))
     # durante l'ingresso l'app vera è dentro la candela e la barra in basso resta al suo posto
     p3.evaluate("()=>{window.R=[];introProva('rapida');const f=()=>{const n=document.querySelector('.tabbar').getBoundingClientRect(),t=document.querySelector('.top').style.transform;if(t)R.push([+t.match(/scale\\(([\\d.]+)/)[1],n.bottom,n.width]);if(document.getElementById('intro'))requestAnimationFrame(f)};f()}"); durata(p3); r = p3.evaluate("R")

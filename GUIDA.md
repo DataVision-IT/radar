@@ -748,3 +748,7 @@ Parte dal logo che Android mostra già all'avvio (stessa misura e posizione), se
 ### 7.1 tertricies · Animazione iniziale «La città» e ingresso «Dentro la candela»
 
 Le tre candele del logo diventano grattacieli, l'onda del radar fa sorgere il mercato, poi si entra nella candela d'oro e dentro c'è l'app vera. **Completa** alla prima apertura del giorno, poi solo l'**ingresso rapido**. Un tocco la salta. In Impostazioni > Animazione iniziale si può scegliere anche Eco, La linea, Polvere d'oro, **Classica** (quella di prima, tenuta come riserva) o Nessuna: la scelta vale per il dispositivo. Se il telefono è lento il disegno abbassa da solo la risoluzione; in caso di errore si entra subito nell'app. Prove in `tests/prova_intro.py`.
+
+### 7.1 quatertricies · Serie oro, ogni apertura
+
+Nove animazioni nuove in oro (Goccia radar, Oro liquido, Caveau, Eclissi, Goccia d'oro, Battito, Assemblaggio, Radar d'oro, Flusso di dati), oltre alle quattro precedenti. Principale: **Goccia radar**. L'animazione è completa **a ogni apertura**, anche tornando nell'app dopo più di 5 minuti (mai sopra una scheda aperta o mentre si scrive). «Sorpresa» le percorre tutte prima di ripetersi. Oro liquido è calcolato dalla scheda grafica (WebGL); se manca, parte Goccia d'oro. Resta l'ingresso «Dentro la candela».
