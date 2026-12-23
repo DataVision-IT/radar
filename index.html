@@ -566,6 +566,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
 <!-- ============ RADAR ============ -->
 <section class="tab on" id="t-radar">
   <div class="banner" id="updBar" hidden role="status"><b>Aggiornamento disponibile.</b> Ricarica per vedere la versione nuova. <button class="btn sm" style="margin-left:8px" data-reload>Ricarica</button></div>
+  <div class="banner" id="saluteBar" hidden role="status"></div>
   <div class="banner" id="legalBar" hidden><b>Prima di usarla.</b> Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare. <button class="btn sm" data-ack style="margin-top:8px">Ho capito</button></div>
   <div class="banner" id="demoBanner" style="display:none"><b>Modalità demo.</b> Prezzi e fondamentali sono <b>simulati</b> per mostrarti come funziona il radar: non sono quotazioni reali e non indicano cosa comprare. I dati veri arrivano dallo scanner Python (vedi README).</div>
   <div id="hlCard"></div>
@@ -1009,7 +1010,7 @@ async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pu
     const rows=await r.json();if(outbox.length)return;if(full)pullFull=Date.now();
     const qr=rows.find(x=>x.col==='quotes'&&x.id==='latest');if(qr&&qr.data){const nq=!state.quotes||state.quotes.updated!==qr.data.updated;state.quotes=qr.data;if(nq)Live.dirty=true}
     const er=rows.find(x=>x.col==='extras'&&x.id==='latest');if(er&&er.data&&(!state.extras||state.extras.updated!==er.data.updated)){state.extras=er.data;if(mergeExtras())renderRadar();try{renderDiary()}catch(e){}}
-    const nr=rows.find(x=>x.col==='extras'&&x.id==='news');if(nr&&nr.data&&(!state.news||state.news.updated!==nr.data.updated)){state.news=nr.data;paintNews();try{renderToday()}catch(e){}}
+    const nr=rows.find(x=>x.col==='extras'&&x.id==='news');if(nr&&nr.data&&(!state.news||state.news.updated!==nr.data.updated)){state.news=nr.data;paintNews();renderSalute();try{renderToday()}catch(e){}}
     const bf=rows.find(x=>x.col==='backtest'&&x.id==='bilanci');if(bf&&bf.data&&(!state.btF||state.btF.updated!==bf.data.updated)){state.btF=bf.data;const lp=$('legPast');if(lp)lp.innerHTML=legPastHTML(state.bt)}
     const br=rows.find(x=>x.col==='backtest'&&x.id==='latest');if(br&&br.data&&(!state.bt||state.bt.updated!==br.data.updated)){state.bt=br.data;renderBt();renderSim();const lp=$('legPast');if(lp)lp.innerHTML=legPastHTML(state.bt);const ox=state.openT&&state.items.find(i=>i.t===state.openT);if(ox&&etfGr(ox)&&$('shVer'))$('shVer').innerHTML=etfVerdict(ox)}
     const by=c=>rows.filter(x=>x.col===c).map(x=>x.data),pl=rows.find(x=>x.col==='settings'&&x.id==='plan');
@@ -1071,7 +1072,7 @@ async function loadData(){
   $('srcChip').className='chip '+(live&&!stale?'live':'demo');
   $('srcTxt').textContent=live?((stale?'Dati vecchi · ':'Live · ')+new Date(state.data.updated).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'Dati demo';
   $('demoBanner').style.display=live?'none':'block';
-  mergeExtras();renderMarket();renderRadar();renderLive();renderEvents();renderToday();try{renderCompare()}catch(e){}try{renderPaper()}catch(e){}renderBtpDiary();applyLiveBtp();renderStress();syncSetButtons();
+  mergeExtras();renderMarket();renderRadar();renderLive();renderEvents();renderToday();try{renderCompare()}catch(e){}try{renderPaper()}catch(e){}renderBtpDiary();applyLiveBtp();renderStress();syncSetButtons();renderSalute();
 }
 const kfmt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' mln':Math.round(v/1e3)+'k';
 // giorni di calendario fino a una data: negativo se è passata (dayDiff), mai sotto zero (daysTo)
@@ -1287,6 +1288,24 @@ function mktNextOpen(r,now){const base=Math.ceil(now.getTime()/900000)*900000;fo
 function mktStatus(t,now){now=now||new Date();const r=mktRule(t);if(!r)return null;const open=mktIsOpen(r,now);if(open)return{open:true,name:r[4]};
   const n=mktNextOpen(r,now);let txt='';if(n){const f=new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',weekday:'long',hour:'2-digit',minute:'2-digit',hour12:false}).format(n);txt=f}
   return{open:false,name:r[4],next:txt}}
+/* SALUTE DEI DATI: se tutto va bene non compare nulla. Se manca qualcosa lo dice in cima al Radar, con la conseguenza pratica */
+function dataHealth(now){now=now||new Date();const d=state.data||{},h=d.salute&&typeof d.salute==='object'?d.salute:{},N=v=>typeof v==='number'&&isFinite(v)&&v>=0,L=[],ms=now.getTime(),up=Date.parse(d.updated||'');
+  if(!up||!(state.items||[]).length)return L;
+  const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Rome',weekday:'short',hour:'2-digit',hour12:false}).formatToParts(now),wd=f.find(p=>p.type==='weekday').value,hr=+f.find(p=>p.type==='hour').value,lav=!/Sat|Sun/.test(wd),ore=t=>Math.floor((ms-t)/36e5);
+  if(lav&&hr>=10&&hr<22?ms-up>5*36e5:ms-up>80*36e5)L.push('<b>Analisi ferma da '+ore(up)+' ore.</b> Punteggi e segnali non sono aggiornati.');
+  if(N(h.miss)&&N(h.tot)&&h.tot>50&&h.miss/h.tot>.02)L.push('<b>Manca una chiusura recente per '+nfmt(h.miss,0)+' titoli su '+nfmt(h.tot,0)+'.</b> Variazioni, punteggi e segnali di oggi possono essere sbagliati: meglio non basarci una scelta.');
+  if(N(h.vn)&&N(h.vd)&&h.vd>=2&&h.vd/Math.max(1,h.vn)>=.05)L.push('<b>Due fonti non concordano su '+h.vd+' prezzi.</b> Controlla il prezzo dal tuo broker.');
+  if(Cloud.on()){const q=Date.parse((state.quotes&&state.quotes.updated)||''),open=['ENI.MI','AAPL'].filter(t=>{const a=mktStatus(t,now),b=mktStatus(t,new Date(ms-35*6e4));return a&&a.open&&b&&b.open});
+    if(q&&open.length&&ms-q>35*6e4)L.push('<b>Prezzi recenti fermi da '+(ms-q<72e5?Math.round((ms-q)/6e4)+' minuti':ore(q)+' ore')+'.</b> Guarda quelli del broker.');
+    const R=state.news&&state.news.t?Object.values(state.news.t).map(a=>Date.parse(a&&a.r||'')).filter(a=>a>0):[],r=R.length?Math.max(...R):0;if(r&&lav&&hr>=11&&hr<22&&ms-r>5*36e5)L.push('<b>Notizie ferme da '+ore(r)+' ore.</b> Potrebbero mancare novità importanti sui tuoi titoli.')}
+  return L}
+function renderSalute(){const n=$('saluteBar');if(!n)return;let L=[];try{L=!state.data||state.data.source==='demo'?[]:dataHealth()}catch(e){}const s=L.join('<br>');n.hidden=!L.length;if(n.dataset.s!==s){n.dataset.s=s;n.innerHTML=s}}
+/* app lasciata aperta: quando esce un'analisi nuova la carica da sola. Se la rete non risponde resta quella che c'è (mai la demo) */
+var REF={at:0,on:false};
+async function refreshData(force){const d=state.data;if(!d||d.source==='demo'||REF.on)return false;const n=Date.now(),a=document.activeElement;
+  if(!force&&(n-Date.parse(d.updated)<75*6e4||n-REF.at<6e5))return false;
+  if(document.getElementById('intro')||$('sheet').classList.contains('on')||(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))return false;
+  REF.at=n;REF.on=true;try{const j=await getJ('data/market.json');if(!j||!Array.isArray(j.items)||!j.items.length||j.source==='demo'||!(Date.parse(j.updated)>Date.parse(d.updated)))return false;PRE['data/market.json']=Promise.resolve(JSON.stringify(j));await loadData();renderSalute();return true}catch(e){return false}finally{REF.on=false}}
 /* PREZZO MOSTRATO: 1) diretta dal telefono (Finnhub, solo USA, facoltativa) 2) aggiornamento rapido 3) ultima scansione. Vince sempre lo scambio più recente e l'etichetta dice quale */
 var RT={};
 function mktDay(t,ms){const r=mktRule(t);try{return new Intl.DateTimeFormat('en-CA',{timeZone:r?r[1]:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms))}catch(e){return''}}
@@ -1722,7 +1741,7 @@ var Live={ws:null,subs:new Set(),wait:2000,next:0,pause:0,bad:false,busy:false,r
     try{const q=await Live.quote(t);if(q&&Number(q.pc)>0){Live.put(t,Number(q.c),Number(q.t)*1000,Number(q.pc));const a=RT[t],h=Number(q.h),l=Number(q.l);if(a&&h>0&&l>0&&h>=l){a.hi=Math.max(h,a.p||h);a.lo=Math.min(l,a.p||l)}}}
     catch(e){if(e.status===401||e.status===403){Live.bad=true;Live.stop()}else Live.pause=Date.now()+(e.status===429?6e4:15e3)}finally{Live.busy=false}}};
 setInterval(()=>{Live.tick();Live.pump();if(Live.dirty){Live.dirty=false;paintPx()}},1200);
-setInterval(()=>{if(document.hidden)return;paintPx();paintNews();const d=$('t-diary'),a=document.activeElement;if(d&&d.classList.contains('on')&&!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))){try{renderPaper()}catch(e){}}},15000);
+setInterval(()=>{if(document.hidden)return;paintPx();paintNews();renderSalute();refreshData();const d=$('t-diary'),a=document.activeElement;if(d&&d.classList.contains('on')&&!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))){try{renderPaper()}catch(e){}}},15000);
 document.addEventListener('visibilitychange',()=>{Live.next=0;Live.tick();if(!document.hidden)paintPx()});
 function fhBlock(){const on=!!fhKey();return`<h3>Prezzi USA in diretta (facoltativo)</h3>
   <div class="card"><p class="note" style="margin:0 0 8px">Crea un account gratuito su finnhub.io (nessuna carta), copia la tua <b>API key</b> e incollala qui. Con la borsa USA aperta i prezzi si muovono da soli, scambio per scambio. La chiave resta <b>solo su questo telefono</b>: non mandarla in chat o in uno screenshot. Uso personale.</p>
@@ -2145,7 +2164,7 @@ function openSettings(){
   <h3>Avvertenze e fonti</h3>
   <div class="card note">Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare.<br><br>Fonti e licenze: i prezzi vengono da Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca: non condividere l\'indirizzo del tuo sito e non rivendere i dati. I bilanci dei titoli americani e gli acquisti degli insider vengono dai documenti pubblici depositati alla SEC (EDGAR). Per i titoli americani, un secondo prezzo di controllo viene da Twelve Data (piano gratuito, uso personale). Le liste degli indici vengono da un dataset pubblico su GitHub e da Wikipedia (CC BY-SA). Non sono un consulente abilitato: se passi i segnali ad altre persone o li offri a pagamento, la consulenza in materia di investimenti è un\'attività regolata.</div>
   <h3>Dati di mercato</h3>
-  <div class="card note">${live?'Fonti: Yahoo Finance (prezzi e bilanci) e SEC EDGAR (acquisti degli insider) tramite lo scanner'+(state.data.stats?', '+esc(state.data.stats.scanned)+' titoli analizzati su '+esc(state.data.stats.universe):'')+'. Ultimo aggiornamento: '+new Date(state.data.updated).toLocaleString('it-IT')+'. I ticker che aggiungi alla watchlist entrano nel radar al prossimo scan.':'Stai vedendo dati demo simulati. Per quelli veri pubblica il repository e avvia lo scanner (README).'}</div>`;
+  <div class="card note">${live?'Fonti: Yahoo Finance (prezzi e bilanci) e SEC EDGAR (acquisti degli insider) tramite lo scanner'+(state.data.stats?', '+esc(state.data.stats.scanned)+' titoli analizzati su '+esc(state.data.stats.universe):'')+'. Ultimo aggiornamento: '+new Date(state.data.updated).toLocaleString('it-IT')+'. I ticker che aggiungi alla watchlist entrano nel radar al prossimo scan. '+(dataHealth().length?'<b class="warn">Controlli sui dati: c\'è un problema, lo trovi in cima al Radar.</b>':'Controlli sui dati: tutto regolare.'):'Stai vedendo dati demo simulati. Per quelli veri pubblica il repository e avvia lo scanner (README).'}</div>`;
   $('sheet').classList.add('on')}
 /* ============ INFORMAZIONI LEGALI ============ */
 const LEGAL_VER='18 dicembre 2026';

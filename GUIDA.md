@@ -756,3 +756,7 @@ Nove animazioni nuove in oro (Goccia radar, Oro liquido, Caveau, Eclissi, Goccia
 ### 7.1 quinquiestricies · Seduta mancante a tutta la borsa, pausa sulle notizie
 
 Il 23/12/2026 Yahoo non dava la chiusura del 22/12 per circa 3.000 titoli USA (volume presente, prezzo assente). La riparazione dalle barre orarie si fermava a 400 titoli: ora per i buchi degli ultimi 5 giorni li ripara tutti (gruppi da 300, circa 2 minuti). Notizie: dopo un rifiuto della fonte si aspettano 20 minuti invece di riprovare a ogni giro.
+
+### 7.1 sextricies · Avviso quando i dati non sono affidabili
+
+In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancante per oltre il 2% dei titoli, analisi ferma da 5 ore (giorni feriali), prezzi recenti fermi da 35 minuti a borsa aperta, notizie ferme da 5 ore, due fonti che non concordano. Lo scanner scrive i conteggi in `market.json` (`salute`). In Impostazioni, sotto «Dati di mercato», c'è lo stato. Con l'app aperta, un'analisi nuova si carica da sola. Prove in `tests/prova_salute.py`.

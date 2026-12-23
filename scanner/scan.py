@@ -476,10 +476,12 @@ def daily_from_hours(df, t, days):
         out[d] = (float(g["Open"].iloc[0]), float(g["High"].max()), float(g["Low"].min()), float(g["Close"].iloc[-1]), int(g["Volume"].fillna(0).sum()))
     return out
 
+SALUTE = {}           # esito dei controlli sui dati: l'app avvisa solo se qualcosa non va
+
 def repair_days(series, first=(), now=None, loader=None, limit=400, limit5=6000):
     """Rimette le sedute che Yahoo ha saltato. Quelle che non si trovano vengono dichiarate nell'app."""
     from collections import Counter
-    miss = missing_days(series, now)
+    miss = missing_days(series, now); SALUTE.update(tot=len(series), miss=0)
     if not miss: print("[sedute] nessuna seduta mancante", file=sys.stderr); return series
     print("[sedute] titoli con sedute mancanti: " + ", ".join(f"{k} {v}" for k, v in Counter(market_of(t) for t in miss).most_common(8)) +
           " | giorni: " + ", ".join(f"{k} {v}" for k, v in Counter(d for x in miss.values() for d in x).most_common(6)), file=sys.stderr)
@@ -510,6 +512,7 @@ def repair_days(series, first=(), now=None, loader=None, limit=400, limit5=6000)
     left = {t: m for t, m in miss.items() if m}
     for t, m in left.items():
         series[t].setdefault("dq", []).insert(0, "nella fonte manca la seduta del " + ", ".join(f"{d[8:10]}/{d[5:7]}" for d in m[-3:]) + ": la variazione del giorno può essere sbagliata")
+    SALUTE["miss"] = len(left)
     print(f"[sedute] ricostruiti {ok} titoli, ancora incompleti {len(left)}", file=sys.stderr)
     return series
 
@@ -1307,7 +1310,7 @@ def cross_check(rows, watch_t, prev_items):
         prec = {i["t"]: i["vf"] for i in prev_items if isinstance(i.get("vf"), dict)}
         ordine = sorted(watch_t) + [t for t in sorted(pubsel, key=lambda t: -rows[t]["sc"]["total"] if t in rows else 0) if t not in watch_t]
         vf = verificamod.verifica(rows, ordine, key, oggi, prec)
-        c = {k: sum(1 for v in vf.values() if v["e"] == k) for k in ("ok", "lieve", "diverso")}
+        c = {k: sum(1 for v in vf.values() if v["e"] == k) for k in ("ok", "lieve", "diverso")}; SALUTE.update(vn=len(vf), vd=c["diverso"])
         print(f"[verifica] {len(vf)} titoli controllati: {c['ok']} ok, {c['lieve']} scarto lieve, {c['diverso']} diversi", file=sys.stderr)
         return vf, pubsel
     except Exception as ex:
@@ -1421,7 +1424,7 @@ def main():
     if fx: print(f"[cambio] 1 euro = {fx['usd']} dollari ({fx['d']})", file=sys.stderr)
     else: fx = (prev_doc.get("fx") if isinstance(prev_doc, dict) else None) or None
     OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
-                               "stats": {"universe": len(uni), "scanned": len(rows)}, "isinMiss": miss, "fx": fx, "items": items}, separators=(",", ":")))
+                               "stats": {"universe": len(uni), "scanned": len(rows)}, "salute": SALUTE, "isinMiss": miss, "fx": fx, "items": items}, separators=(",", ":")))
     msg = digest(items_all, prev_doc.get("items", []) + old_priv, watch, market, prev_doc.get("market"))
     if msg and prev_doc: telegram("TradingRadar\n\n" + msg)
     print(f"OK: {len(items)} titoli in output, {len(rows)} analizzati su {len(uni)}; insider: {len(insiders)}")
