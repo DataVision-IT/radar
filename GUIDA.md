@@ -752,3 +752,7 @@ Le tre candele del logo diventano grattacieli, l'onda del radar fa sorgere il me
 ### 7.1 quatertricies · Serie oro, ogni apertura
 
 Nove animazioni nuove in oro (Goccia radar, Oro liquido, Caveau, Eclissi, Goccia d'oro, Battito, Assemblaggio, Radar d'oro, Flusso di dati), oltre alle quattro precedenti. Principale: **Goccia radar**. L'animazione è completa **a ogni apertura**, anche tornando nell'app dopo più di 5 minuti (mai sopra una scheda aperta o mentre si scrive). «Sorpresa» le percorre tutte prima di ripetersi. Oro liquido è calcolato dalla scheda grafica (WebGL); se manca, parte Goccia d'oro. Resta l'ingresso «Dentro la candela».
+
+### 7.1 quinquiestricies · Seduta mancante a tutta la borsa, pausa sulle notizie
+
+Il 23/12/2026 Yahoo non dava la chiusura del 22/12 per circa 3.000 titoli USA (volume presente, prezzo assente). La riparazione dalle barre orarie si fermava a 400 titoli: ora per i buchi degli ultimi 5 giorni li ripara tutti (gruppi da 300, circa 2 minuti). Notizie: dopo un rifiuto della fonte si aspettano 20 minuti invece di riprovare a ogni giro.

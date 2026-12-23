@@ -24,6 +24,12 @@ o1, n1 = N.update({}, [("NVDA", "Nvidia"), ("AAPL", "Apple")], now, ft, pause=0)
 chk(n1 == 2 and n2 == 1 and seen == ["Nvidia", "Apple", "Eni"] and set(o2["t"]) == {"NVDA", "ENI.MI"}, "mezz'ora tra una lettura e l'altra, i titoli nuovi subito, quelli non seguiti spariscono")
 def boom(n): raise RuntimeError("rete")
 o3, n3 = N.update(o1, [("NVDA", "Nvidia"), ("AAPL", "Apple")], now + dt.timedelta(hours=2), boom, pause=0); chk(n3 == 0 and o3["t"] == o1["t"], "fonte ferma: resta l'ultima lettura")
+import urllib.error as _ue
+_c = []
+def _no(n): _c.append(n); raise _ue.HTTPError("u", 503, "no", {}, None)
+_t = now + dt.timedelta(hours=5); _W = [("NVDA", "Nvidia"), ("AAPL", "Apple"), ("ENI.MI", "Eni")]
+for _k in range(15): N.update(o1, _W, _t + dt.timedelta(minutes=_k), _no, pause=0)
+chk(len(_c) == 1, "la fonte rifiuta: una sola richiesta in 15 minuti, non una al minuto (%d)" % len(_c)); N.update(o1, _W, _t + dt.timedelta(minutes=21), _no, pause=0); chk(len(_c) == 2, "dopo 20 minuti si riprova"); N.FERMO["fino"] = 0.0
 scan.HOT["names"] = {"NVDA": "Nvidia", "ZZZ": "ZZZ"}; chk(scan.news_wanted(["NVDA", "ENI.MI", "SWDA.MI", "BTC-USD", "ZZZ"]) == [("NVDA", "Nvidia"), ("ENI.MI", "Eni")], "niente ETF, cripto o nomi sconosciuti (%s)" % scan.news_wanted(["NVDA", "ENI.MI", "SWDA.MI", "BTC-USD", "ZZZ"]))
 # --- app
 from playwright.sync_api import sync_playwright

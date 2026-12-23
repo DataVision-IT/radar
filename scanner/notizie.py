@@ -55,20 +55,24 @@ def parse(raw, name, now=None, keep=6, ticker=""):
 
 MERCATO = (("@USA", "Wall Street"), ("@ITA", "Piazza Affari"), ("@FED", "Fed"), ("@BCE", "BCE"))      # notizie di mercato: servono soprattutto agli ETF
 
-def update(old, wanted, now=None, fetcher=None, every=1800, cap=25, pause=.6):
+FERMO = {"fino": 0.0}      # dopo un rifiuto della fonte si aspetta: insistere ogni minuto allunga il blocco
+
+def update(old, wanted, now=None, fetcher=None, every=1800, cap=25, pause=.6, riposo=1200):
     """wanted = [(ticker, nome)]. Rilegge ogni mezz'ora; un titolo nuovo viene letto subito. Se la fonte non risponde resta l'ultima lettura."""
     now = now or datetime.now(timezone.utc); T = dict((old or {}).get("t") or {}); wanted = list(dict(wanted).items())[:cap]; keep = {t for t, _ in wanted}; done = bad = 0
+    if now.timestamp() < FERMO["fino"]: return {"updated": now.isoformat(), "t": {t: v for t, v in T.items() if t in keep}}, 0
     for t, n in wanted:
         cur = T.get(t) or {}
         try: age = (now - datetime.fromisoformat(cur["r"])).total_seconds()
         except (KeyError, TypeError, ValueError): age = 1e9
         nm = clean_name(n)
         if age < every or len(nm) < 2: continue
-        if bad >= 3: break                                  # la fonte non risponde: si riprova al giro dopo
         try:
             p = parse((fetcher or fetch)(nm), nm, now, ticker=t)
             if p is not None: T[t] = {**p, "r": now.isoformat()}; done += 1
         except Exception as e:
-            bad += 1; print(f"[notizie] lettura non riuscita: {type(e).__name__}", file=sys.stderr)
+            bad += 1; print(f"[notizie] lettura non riuscita: {type(e).__name__} {getattr(e, 'code', '')}", file=sys.stderr)
+            if bad >= 3 or getattr(e, "code", 0) in (403, 429, 503):
+                FERMO["fino"] = now.timestamp() + riposo; print(f"[notizie] pausa di {riposo // 60} minuti", file=sys.stderr); break
         time.sleep(pause)
     return {"updated": now.isoformat(), "t": {t: v for t, v in T.items() if t in keep}}, done
