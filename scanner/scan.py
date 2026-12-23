@@ -1266,7 +1266,7 @@ def quick_main():
             try:
                 paper_t = [str(p.get("t", "")).upper() for p in (plan.get("paper") or []) if isinstance(p, dict)]
                 want_a = [t for t in rec[:5] + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t + rec if t and TICKER_RE.fullmatch(t) and t not in ETF_META and t not in ETF_T and not CAL_SKIP.search(t)]
-                aw, ad = analisti.update(cloud_get("extras", "analisti"), want_a, now)
+                aw, ad = analisti.update(cloud_get("extras", "analisti"), want_a, now, cap=15)
                 if ad: cloud_put("extras", "analisti", aw); print(f"[analisti] {ad} titoli letti, {len(aw['t'])} pronti", file=sys.stderr)
             except Exception as e: print(f"[analisti] non aggiornati: {type(e).__name__}", file=sys.stderr)
             state = cloud_get("alerts", "state") or {}
