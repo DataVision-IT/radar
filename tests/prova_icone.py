@@ -6,6 +6,17 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8895), h); threading.Thread(
 ok = True; errs = []
 def chk(c, m):
     global ok; print(('ok   ' if c else 'FAIL ') + m); ok = ok and c
+# all'avvio Android disegna l'icona sopra lo sfondo del manifest: se i due neri sono diversi si vede il riquadro
+import json, struct, zlib
+def angolo(f):
+    b = open(os.path.join(ROOT, f), 'rb').read(); i, d, ct = 8, b'', b[25]
+    while i < len(b):
+        n = struct.unpack('>I', b[i:i+4])[0]
+        if b[i+4:i+8] == b'IDAT': d += b[i+8:i+8+n]
+        i += 12 + n
+    r = zlib.decompress(d)[1:4]; return '#' + r.hex() if ct in (2, 6) else 'tipo %d' % ct
+mf = json.load(open(os.path.join(ROOT, 'manifest.webmanifest'))); bg = mf['background_color']; fi = [i['src'] for i in mf['icons'] if i['src'].endswith('.png')] + ['icon-180.png']
+chk(all(angolo(f) == bg for f in fi) and 'fill="%s"' % bg in open(os.path.join(ROOT, 'icon.svg')).read(), 'icone e sfondo di avvio dello stesso nero %s' % [angolo(f) for f in fi])
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 800}); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('http://127.0.0.1:8895/index.html?nointro'); pg.wait_for_timeout(600)
