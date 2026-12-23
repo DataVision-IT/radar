@@ -987,7 +987,9 @@ def quotes_from_df(df, tickers):
         try:
             sub = (df[t] if multi else df).dropna(subset=["Close"])
             if sub.empty: continue
-            rule = session_rule(t)
+            rule = session_rule(t); tz = rule_tz(t)
+            # scaricando insieme Milano e New York l'indice ha un fuso solo: l'orario di seduta va letto nel fuso del titolo
+            if tz and getattr(sub.index, "tz", None) is not None: sub = sub.copy(); sub.index = sub.index.tz_convert(tz)
             if rule is not None and getattr(sub.index, "tz", None) is not None:
                 mins = [d.hour * 60 + d.minute for d in sub.index]
                 reg = sub[[rule[0] <= m < rule[1] for m in mins]]
@@ -1189,6 +1191,14 @@ def hot_list():
     except Exception as e: print(f"[rapido] titoli in evidenza non letti: {type(e).__name__}", file=sys.stderr)
     HOT["at"] = time.time(); return HOT["list"]
 
+def eta_usa(quotes, now):
+    """Età in minuti del prezzo USA più vecchio, solo a borsa aperta: nel registro pubblico va il numero, mai il titolo."""
+    from zoneinfo import ZoneInfo
+    ny = now.astimezone(ZoneInfo("America/New_York")); m = ny.hour * 60 + ny.minute
+    if ny.weekday() > 4 or not 600 <= m < 960: return ""
+    A = [(now - datetime.fromisoformat(q["at"].replace("Z", "+00:00"))).total_seconds() / 60 for t, q in quotes.items() if re.match(r"^[A-Z]{1,5}$", t) and q.get("at")]
+    return f" (USA: il più vecchio ha {max(A):.0f} minuti)" if A else ""
+
 def news_wanted(tickers):
     """(ticker, nome della società) dei titoli seguiti o aperti di recente. Niente ETF, cripto e titoli di cui non si conosce il nome."""
     N = HOT.get("names") or {}; out = []
@@ -1258,7 +1268,7 @@ def quick_main():
     finally:
         os.environ["ROOM_CODE"] = orig
     if msgs_all: telegram("TradingRadar\n\n" + "\n\n".join(msgs_all))
-    print(f"OK rapido: {len(quotes)}/{len(tickers)} prezzi, {len(HOT['q'])} in evidenza, Milano {sum(1 for t, _, _ in mi if t in BI)}/{len(mi)}, GEM {len(gems)}/{len(gem_isin)}, notizie {news_n}, {len(msgs_all)} avvisi, {len(rooms())} stanze")
+    print(f"OK rapido: {len(quotes)}/{len(tickers)} prezzi{eta_usa(quotes, now)}, {len(HOT['q'])} in evidenza, Milano {sum(1 for t, _, _ in mi if t in BI)}/{len(mi)}, GEM {len(gems)}/{len(gem_isin)}, notizie {news_n}, {len(msgs_all)} avvisi, {len(rooms())} stanze")
 
 def quick_loop(max_min=55, every=60, now_fn=None, sleep_fn=None, clock=None):
     """Controllo rapido ripetuto: GitHub avvia i lavori 'ogni 15 minuti' solo circa ogni ora, quindi un solo lavoro

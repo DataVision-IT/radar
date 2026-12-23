@@ -41,7 +41,7 @@ def parse(raw, name, now=None, keep=6, ticker=""):
     if b"<!DOCTYPE" in raw[:2000] or b"<!ENTITY" in raw: return None
     root = ET.fromstring(raw); items = root.findall(".//item"); L, seen = [], []
     for it in items:
-        src = (it.findtext("source") or "").strip()[:40]; h = html.unescape(it.findtext("title") or "").strip(); u = (it.findtext("link") or "").strip()
+        src = (it.findtext("source") or "").strip()[:40]; h = html.unescape(it.findtext("title") or "").strip().lstrip("* "); u = (it.findtext("link") or "").strip()
         if src and h.endswith(" - " + src): h = h[:-len(src) - 3].strip()
         try: at = parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(timezone.utc)
         except (TypeError, ValueError): continue

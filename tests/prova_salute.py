@@ -21,7 +21,7 @@ with sync_playwright() as p:
     # mercoledi 23/12/2026 17:00 italiane, borse aperte
     ev("""()=>{window.NW=new Date('2026-12-23T16:00:00Z');window.set=(o)=>{const i=m=>new Date(NW-m*6e4).toISOString();Cloud.on=()=>true;state.data=Object.assign({},state.data,{source:'live',updated:i(o.up??60),salute:o.h===undefined?{miss:6,tot:3500,vn:47,vd:0}:o.h});state.quotes={updated:i(o.q??2),q:{}};state.news={updated:i(1),t:{ENI:{r:i(o.n??40),n:[]}}};return dataHealth(NW)}}""")
     chk(ev("set({})") == [], 'tutto regolare: nessun avviso')
-    r = ev("set({h:{miss:2707,tot:3570,vn:46,vd:0}})"); chk(len(r) == 1 and '2707' in r[0] and 'possono essere sbagliati' in r[0], 'manca la chiusura a mezzo listino: lo dice (%s)' % r)
+    r = ev("set({h:{miss:2707,tot:3570,vn:46,vd:0}})"); chk(len(r) == 1 and '2.707' in r[0] and 'possono essere sbagliati' in r[0], 'manca la chiusura a mezzo listino: lo dice (%s)' % r)
     chk('fermi da 50 minuti' in ''.join(ev("set({q:50})")) and ev("set({q:20})") == [], 'prezzi recenti fermi: avvisa dopo 35 minuti')
     chk('Notizie ferme da 7 ore' in ''.join(ev("set({n:430})")), 'notizie ferme'); chk('ferma da 6 ore' in ''.join(ev("set({up:380})")), 'analisi ferma')
     chk('2 prezzi' not in ''.join(ev("set({h:{miss:0,tot:3500,vn:47,vd:1}})")) and '5 prezzi' in ''.join(ev("set({h:{miss:0,tot:3500,vn:47,vd:5}})")), 'due fonti in disaccordo')

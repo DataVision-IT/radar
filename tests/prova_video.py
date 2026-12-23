@@ -7,7 +7,7 @@ ok = True
 def chk(c, m):
     global ok; print(('ok   ' if c else 'FAIL ') + m); ok = ok and c
 src = open(os.path.join(ROOT, 'index.html')).read()
-chk('window.introDone.then(()=>{initDb()' in src and 'window.introStill.then(loadData)' in src, 'i titoli si caricano a disegno finito, il cloud a intro finita')
+chk('window.introDone.then(()=>{initDb()' in src and 'window.introStill.then(()=>loadData(true))' in src, 'i titoli si caricano a disegno finito, il cloud a intro finita')
 kf = re.findall(r"@keyframes i[A-Z]\w*\{((?:[^{}]*\{[^{}]*\})*)\}", src); pr = {q.split(':')[0].strip() for k in kf for z in re.findall(r"\{([^{}]*)\}", k) for q in z.split(';') if q.strip()}
 chk(pr == {'transform', 'opacity'} and len(kf) >= 9, 'intro: si animano solo transform e opacity (%s)' % pr)
 chk('overscroll-behavior:contain' in src, 'la scheda non fa partire il ricaricamento della pagina')

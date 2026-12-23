@@ -766,3 +766,9 @@ In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancan
 - **Come si entra nella home** (Impostazioni › Animazione iniziale): Porta d'oro, Dentro la candela (predefinito), Onda radar, Giro di radar, Colonne, Taglio, Esplosione di polvere, oppure Sorpresa. La scelta resta sul telefono (`ar_introx`) e vale per tutte le animazioni tranne la Classica, che sfuma.
 - Tutte le animazioni durano **un secondo in meno**, tolto in proporzione da disegno, pausa e ingresso.
 - Le candele sono sempre quelle del logo: grigia, bianca e oro. In oro restano luci, scintille e scritta.
+
+### 7.1 octotricies · Apertura con rete lenta, prezzi USA della watchlist
+
+- **Apertura.** Prima il logo aspettava la rete (6,7 secondi misurati sul telefono). Ora la rete ha un quarto di secondo: poi si entra con l'ultima analisi salvata sul telefono, il cartellino in alto dice «Aggiorno», e quella nuova prende il suo posto appena arriva. Notizie e prezzi dal cloud si chiedono già durante il disegno. Se la pagina stessa tarda oltre 1,5 secondi si apre la copia salvata.
+- **Prezzi USA fermi alle 15:55.** Scaricando insieme Milano e New York, Yahoo dà un indice con un solo fuso e l'orario di seduta veniva letto in quello sbagliato. Prezzi recenti e avvisi Telegram sui titoli USA seguiti si basavano quindi su un prezzo vecchio. Ora ogni titolo è letto nel suo fuso e il registro riporta l'età del prezzo USA più vecchio. Prova: `tests/prova_apertura.py`.
+- A pari punteggio nel Radar vengono prima gli ENTRA, poi i titoli con i bilanci, poi la forza relativa. Il punteggio non cambia.
