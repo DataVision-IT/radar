@@ -79,4 +79,14 @@ with sync_playwright() as p:
     chk('sceglie meglio del caso?' in ev("$('liveCard').textContent") and '41%' in ev("$('liveCard').textContent") and 'ancora presto' in ev("$('liveCard').textContent"), 'prova dal vivo: confronto con tutti i titoli')
     ev("state.sig.vsAll={'5':{n:'<b>',diff:null,beat:{}}};renderLive()"); chk('sceglie meglio' not in ev("$('liveCard').textContent"), 'confronto rovinato: nascosto')
     chk(ev("document.documentElement.scrollWidth") <= 390, 'nessuno scorrimento laterale'); chk(not errs, 'nessun errore JS %s' % errs[:2]); b.close()
+# tutta la borsa senza la chiusura di ieri: si ricostruiscono tutti i titoli, non solo i primi 400
+import datetime as _dt, pandas as _pd, string as _s
+_now = _dt.datetime(2026, 12, 23, 14, 0, tzinfo=_dt.timezone.utc); _D = [x.strftime('%Y-%m-%d') for x in _pd.bdate_range('2026-11-27', '2026-12-21')]
+_N = [a + b + c for a in 'BCDFG' for b in _s.ascii_uppercase for c in 'QRSTUV'][:700]; _S = {t: {'o': [50.0] * len(_D), 'h': [51.0] * len(_D), 'l': [49.0] * len(_D), 'c': [50.0] * len(_D), 'v': [1000] * len(_D), 'd': list(_D)} for t in _N}; _P = []
+def _ld(p, per='1mo'):
+    _P.append((len(p), per)); ix = _pd.date_range('2026-12-22 09:30', periods=7, freq='60min', tz='America/New_York'); one = _pd.DataFrame({'Open': 50.0, 'High': 52.0, 'Low': 50.0, 'Close': 51.5, 'Volume': 100.0}, index=ix)
+    return _pd.concat({t: one for t in p}, axis=1)
+_R = scan.repair_days(_S, now=_now, loader=_ld); _ok = all(s['d'][-1] == '2026-12-22' and s['c'][-1] == 51.5 and not s.get('dq') for s in _R.values()) and all(k == '5d' for _, k in _P)
+print(('ok   ' if _ok else 'FAIL ') + 'ieri manca a tutta la borsa: ricostruiti %d titoli su %d in %d letture' % (sum(s['d'][-1] == '2026-12-22' for s in _R.values()), len(_N), len(_P)))
+if not _ok: sys.exit(1)
 print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)

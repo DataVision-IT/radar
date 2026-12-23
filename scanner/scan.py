@@ -476,20 +476,24 @@ def daily_from_hours(df, t, days):
         out[d] = (float(g["Open"].iloc[0]), float(g["High"].max()), float(g["Low"].min()), float(g["Close"].iloc[-1]), int(g["Volume"].fillna(0).sum()))
     return out
 
-def repair_days(series, first=(), now=None, loader=None, limit=400):
+def repair_days(series, first=(), now=None, loader=None, limit=400, limit5=6000):
     """Rimette le sedute che Yahoo ha saltato. Quelle che non si trovano vengono dichiarate nell'app."""
     from collections import Counter
     miss = missing_days(series, now)
     if not miss: print("[sedute] nessuna seduta mancante", file=sys.stderr); return series
     print("[sedute] titoli con sedute mancanti: " + ", ".join(f"{k} {v}" for k, v in Counter(market_of(t) for t in miss).most_common(8)) +
           " | giorni: " + ", ".join(f"{k} {v}" for k, v in Counter(d for x in miss.values() for d in x).most_common(6)), file=sys.stderr)
-    first = set(first); T = sorted(miss, key=lambda t: (t not in first, t not in ETF_T, t))[:limit]; ok = 0
+    first = set(first); T = sorted(miss, key=lambda t: (t not in first, t not in ETF_T, t)); ok = 0
+    # buchi degli ultimi giorni (capita che la fonte salti la chiusura di ieri per tutta la borsa): bastano 5 giorni di barre orarie, veloci anche per migliaia di titoli. Buchi più vecchi: un mese di barre, solo per i primi.
+    rec = ((now or datetime.now(timezone.utc)).date() - timedelta(days=5)).isoformat()
+    new = [t for t in T if min(miss[t]) >= rec][:limit5]; old = [t for t in T if min(miss[t]) < rec][:limit]
     if loader is None:
         import yfinance as yf
-        loader = lambda p: yf.download(p, period="1mo", interval="60m", auto_adjust=True, group_by="ticker", threads=True, progress=False)
-    for i in range(0, len(T), 100):
-        part = T[i:i + 100]
-        try: df = loader(part)
+        loader = lambda p, per="1mo": yf.download(p, period=per, interval="60m", auto_adjust=True, group_by="ticker", threads=True, progress=False)
+    import inspect
+    two = len(inspect.signature(loader).parameters) > 1
+    for part, per in [(L[i:i + n], per) for L, n, per in ((old, 100, "1mo"), (new, 300, "5d")) for i in range(0, len(L), n)]:
+        try: df = loader(part, per) if two else loader(part)
         except Exception as e: print(f"[sedute] barre orarie non scaricate: {type(e).__name__}", file=sys.stderr); continue
         for t in part:
             try:
