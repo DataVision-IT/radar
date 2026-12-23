@@ -122,7 +122,7 @@ body.locked>*:not(#lock){visibility:hidden}
 #intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
 #intro{position:fixed;inset:0;overflow:hidden;touch-action:none;z-index:9999;background:#0b0b0d;will-change:transform,opacity}
 #intro.cv>div{display:none}
-#intro.out{animation:iOut .45s ease-in forwards}
+#intro.out{animation:iOut .2s ease-in forwards}
 #intro div,#intro i{position:absolute;display:block}
 #intro .bg{inset:0;background:radial-gradient(circle at 50% 42%,#1d1d22 0%,#0b0b0d 64%);animation:iFade .9s ease 0s both;will-change:opacity}
 #intro .st{left:50%;top:50%;width:270px;height:270px;margin:-135px 0 0 -135px;animation:iUp .9s cubic-bezier(.3,.7,.2,1) 0s both;will-change:transform}
@@ -517,7 +517,7 @@ function play(el,v,xn,onStill,onDone){
   const cv=document.createElement('canvas'),c=cv.getContext('2d',{willReadFrequently:false}),W=innerWidth,H=innerHeight;let q=Math.min(2,devicePixelRatio||1);
   const fit=()=>{cv.width=Math.round(W*q);cv.height=Math.round(H*q);c.setTransform(cv.width/W,0,0,cv.height/H,0,0)};
   cv.style.cssText='position:absolute;inset:0;width:100%;height:100%';el.classList.add('cv');el.appendChild(cv);fit();
-  const S=stage(c,W,H),a=(FN[v]||gocciaradar)(S),E=X[Math.max(0,XK.indexOf(xn))],dentro=XK.indexOf(xn)===1,r=v==='rapida',k0=r?1:LENTA,x0=r?.85:LENTA,p0=r?.12:.65,tot=a.T/k0+p0+E[1]/x0,f=(tot-1)/tot,k=k0/f*(r?1:1.12),kx=x0/f*(r?1:1.35),pausa=r?60:150; /* un secondo in meno su tutto, in proporzione */let t=0,x=-1,last=0,fr=0,sum=0,on=0,still=0,want=0,over=0,at=0,kids=[];
+  const S=stage(c,W,H),a=(FN[v]||gocciaradar)(S),E=X[Math.max(0,XK.indexOf(xn))],dentro=XK.indexOf(xn)===1,r=v==='rapida',k0=r?1:LENTA,x0=r?.85:LENTA,p0=r?.12:.65,tot=a.T/k0+p0+E[1]/x0,f=(tot-1)/tot,k=k0/f*(r?1:1.12),dur=Math.max(.3,E[1]*f/(x0*(r?1:1.35))-.65),kx=E[1]/dur,pausa=50; /* dal logo finito alla home: circa 0,4 secondi */ /* un secondo in meno su tutto, in proporzione */let t=0,x=-1,last=0,fr=0,sum=0,on=0,still=0,want=0,over=0,at=0,kids=[];
   S.home=(s,X,Y)=>kids.forEach(n=>{n.style.transform=`translate(${X}px,${Y}px) scale(${s})`});S.foto=()=>c.drawImage(S.k1,0,0,W,H);
   const free=()=>{kids.forEach(n=>{n.style.transform=n.style.transformOrigin=n.style.willChange=''});kids=[]};
   const stop=()=>{if(over)return;over=1;free();if(a.free)a.free();document.removeEventListener('visibilitychange',hid);if(!still){still=1;onStill()}el.remove();onDone()};
@@ -530,7 +530,7 @@ function play(el,v,xn,onStill,onDone){
       if(t>=a.T){S.k1=document.createElement('canvas');S.k1.width=cv.width;S.k1.height=cv.height;S.k1.getContext('2d',{willReadFrequently:xn==='polvere'}).drawImage(cv,0,0);still=1;at=Date.now();onStill();if(want)fine();return}}
     else{x+=dt*kx;if(x>=E[1]){stop();return}E[2](S,x)}
     requestAnimationFrame(loop)}catch(e){stop()}};
-  const fine=()=>{want=1;if(still&&!over&&x<0){x=-2;setTimeout(()=>{if(!over){try{enter()}catch(e){stop()}}},Math.max(40,pausa-(Date.now()-at)))}};
+  const fine=()=>{want=1;if(still&&!over&&x<0){x=-2;setTimeout(()=>{if(!over){try{enter()}catch(e){stop()}}},Math.max(30,pausa-(Date.now()-at)))}};
   el.addEventListener('click',()=>{if(over||want===2)return;want=2;if(!still){still=1;onStill()}el.style.transition='opacity .25s';el.style.opacity='0';setTimeout(stop,260)});
   a.d(0);return{go(){if(!on){on=1;requestAnimationFrame(loop)}},end(){if(want!==2)fine()},stop}}
 return{play,nomi:Object.keys(FN),ingressi:XK.map((n,i)=>[n,X[i][0]])}})();
@@ -550,12 +550,12 @@ if(v!=='classica')try{
   var I=IntroTR.play(e,introVera(v),introXVera(),ist,idn);introGo=I.go;introEnd=I.end;setTimeout(introGo,2500);setTimeout(I.stop,20000);return
 }catch(x){e.className='';e.querySelectorAll('canvas').forEach(function(n){n.remove()})}
 introGo=function(){if(t0)return;t0=Date.now();e.classList.add('go');introSvelta(e);setTimeout(ist,1900)};
-introEnd=function(){if(end)return;end=1;setTimeout(function(){e.classList.add('out');setTimeout(k,470)},Math.max(120,2400-(Date.now()-t0)))};
+introEnd=function(){if(end)return;end=1;setTimeout(function(){e.classList.add('out');setTimeout(k,220)},Math.max(60,1950-(Date.now()-t0)))};
 e.addEventListener('click',function(){end=1;ist();e.style.transition='opacity .25s';e.style.opacity='0';setTimeout(k,260)});setTimeout(introGo,2500);setTimeout(k,12000)})();
 /* prova dalle impostazioni */
 function introProva(v){if(document.getElementById('intro')||v==='no')return;var e=document.createElement('div');e.id='intro';e.setAttribute('aria-hidden','true');document.body.appendChild(e);
   if(v!=='classica'){var I=IntroTR.play(e,introVera(v),introXVera(),function(){setTimeout(function(){I.end()},0)},function(){});I.go();setTimeout(I.stop,15000);return}
-  e.innerHTML=INTRO_DOM;var f=function(){e.remove()};e.addEventListener('click',f);requestAnimationFrame(function(){requestAnimationFrame(function(){e.classList.add('go');introSvelta(e)})});setTimeout(function(){e.classList.add('out');setTimeout(f,470)},2500)}
+  e.innerHTML=INTRO_DOM;var f=function(){e.remove()};e.addEventListener('click',f);requestAnimationFrame(function(){requestAnimationFrame(function(){e.classList.add('go');introSvelta(e)})});setTimeout(function(){e.classList.add('out');setTimeout(f,220)},2050)}
 /* anche quando l'app era rimasta aperta dietro: dopo 5 minuti fuori, tornare è una nuova apertura. Mai sopra una scheda aperta o mentre si scrive */
 (function(){var via=0;document.addEventListener('visibilitychange',function(){if(document.hidden){via=Date.now();return}var q=via&&Date.now()-via;via=0;if(q<3e5||/nointro/.test(location.search))return;try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(x){}
   var a=document.activeElement,s=document.getElementById('sheet'),f=document.getElementById('ichFull');if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)||s&&s.classList.contains('on')||f&&!f.hidden)return;introProva(introScelta())})})()</script>

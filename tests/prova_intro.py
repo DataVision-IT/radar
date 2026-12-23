@@ -13,8 +13,8 @@ SANO = "[!$('intro'),state.items.length>5,[...document.body.children].every(n=>!
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 705}); pg = c.new_page(); er = []; pg.on('pageerror', lambda e: er.append(str(e)))
     pg.goto(U); pg.wait_for_timeout(700); m = pg.evaluate("[!!document.querySelector('#intro.cv canvas'),state.items.length]"); d1 = durata(pg)
-    chk(m == [True, 0], 'parte la goccia e i titoli aspettano (%s)' % m); chk(4000 < d1 < 9500 and pg.evaluate(SANO) == [True] * 4, 'versione completa, poi app integra (%s ms, %s)' % (d1, pg.evaluate(SANO)))
-    pg.reload(); pg.wait_for_timeout(500); d2 = durata(pg); chk(d2 > 3700 and pg.evaluate(SANO) == [True] * 4, 'riaperta subito: di nuovo completa (%s ms)' % d2)
+    chk(m == [True, 0], 'parte la goccia e i titoli aspettano (%s)' % m); chk(2800 < d1 < 9500 and pg.evaluate(SANO) == [True] * 4, 'versione completa, poi app integra (%s ms, %s)' % (d1, pg.evaluate(SANO)))
+    pg.reload(); pg.wait_for_timeout(500); d2 = durata(pg); chk(d2 > 2800 and pg.evaluate(SANO) == [True] * 4, 'riaperta subito: di nuovo completa (%s ms)' % d2)
     FI = "(h)=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"; AV = "m=>{const n=Date.now()+m*6e4;Date.now=()=>n}"
     pg.evaluate(FI, True); pg.evaluate(AV, 2); pg.evaluate(FI, False); chk(not pg.evaluate("!!$('intro')"), 'fuori per 2 minuti: niente animazione')
     pg.evaluate(FI, True); pg.evaluate(AV, 9); pg.evaluate("openSettings()"); pg.evaluate(FI, False); chk(not pg.evaluate("!!$('intro')"), 'scheda aperta: non copre quello che stai facendo'); pg.evaluate("closeSheet()"); pg.wait_for_timeout(400)
