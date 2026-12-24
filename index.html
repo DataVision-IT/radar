@@ -1726,13 +1726,13 @@ function quickAlertBlock(x){const o=x.m?pxNow(x):{},p=o.p;if(!(p>0))return'';
   <p class="note" id="qaMsg" style="margin:8px 0 0">${qaCurrent(x.t)}</p>
   <div id="mvBox" style="margin-top:12px;border-top:1px solid var(--bd);padding-top:12px">${mvHtml(x.t)}</div></div>`}
 /* Avviso di movimento: il titolo sale o scende di tot in un giorno, rispetto alla chiusura di ieri. Sta nel piano, lo legge il controllo rapido */
-const MV_P=[2,3,5,10],MV_D={both:'sale o scende',up:'sale',down:'scende'},MV_T=/^[\^A-Z0-9.\-]{1,12}$/;
+const MV_P=[2,3,5,10],MV_E=[1,2,3,5],MV_D={both:'sale o scende',up:'sale',down:'scende'},MV_T=/^[\^A-Z0-9.\-]{1,12}$/;
 function mvOf(t){const m=state.plan.mv,o=m&&typeof m==='object'&&Object.prototype.hasOwnProperty.call(m,t)?m[t]:null;return o&&+o.p>=1&&+o.p<=50?{p:+o.p,d:MV_D[o.d]?o.d:'both'}:null}
 function mvAll(){return Object.keys(state.plan.mv&&typeof state.plan.mv==='object'?state.plan.mv:{}).filter(t=>MV_T.test(t)&&mvOf(t))}
 function mvSet(t,o){if(!MV_T.test(t))return;const m={};mvAll().forEach(k=>{m[k]=mvOf(k)});if(o){if(!m[t]&&Object.keys(m).length>=30)return false;m[t]=o}else delete m[t];state.plan.mv=m;savePlan();return true}
 function mvHtml(t){const o=mvOf(t),d=o?o.d:(state.mvD||'both');
   return`<b>Se in un giorno si muove di…</b><div class="chips" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${Object.keys(MV_D).map(k=>`<button type="button" data-mvd="${k}|${esc(t)}" class="${k===d?'on':''}">${MV_D[k][0].toUpperCase()+MV_D[k].slice(1)}</button>`).join('')}</div>
-  <div class="chips" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${MV_P.map(p=>`<button type="button" data-mvp="${p}|${esc(t)}" class="${o&&o.p===p?'on':''}">${p}%</button>`).join('')}</div>
+  <div class="chips" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${((state.items.find(i=>i.t===t)||{}).s==='ETF'?MV_E:MV_P).map(p=>`<button type="button" data-mvp="${p}|${esc(t)}" class="${o&&o.p===p?'on':''}">${p}%</button>`).join('')}</div>
   <p class="note" style="margin:8px 0 0">${o?`Attivo: ti avviso quando <b>${MV_D[o.d]} del ${nfmt(o.p,0)}%</b> rispetto alla chiusura di ieri, e a ogni gradino in più. <button class="btn ghost sm" type="button" data-mvx="${esc(t)}">Togli</button>`:'Scegli una percentuale per attivarlo. Vale solo per questo titolo, a borsa aperta.'}</p>`}
 function setQuickAlert(t,dir,pc,lev){const x=state.items.find(i=>i.t===t);if(!x||!(x.m&&x.m.price>0)||!(dir==='down'||dir==='up')||!(pc>0&&pc<=50))return null;
   const old=state.watch.find(w=>w.t===t),w={t,note:old?old.note||'':'',target:lev>0?lev:qaLevel(x.m.price,dir,pc),dir,addedAt:new Date().toISOString()};
