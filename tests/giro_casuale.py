@@ -5,7 +5,9 @@ import os, random, re, sys, time
 from playwright.sync_api import sync_playwright
 SITO = os.getenv('SITO', 'https://datavision-it.github.io/radar/'); SEME = os.getenv('SEME') or time.strftime('%Y%m%d%H'); R = random.Random(SEME); N = int(os.getenv('TITOLI', '30')); G = int(os.getenv('GRAFICI', '8'))
 guai = {}; fatti = 0
-def guaio(dove, cosa): guai.setdefault(cosa, []).append(dove); print('GUAIO', dove, '-', cosa, flush=True)
+def guaio(dove, cosa):
+    guai.setdefault(cosa, []).append(dove)
+    if len(guai[cosa]) <= 2: print('GUAIO', dove, '-', cosa, flush=True)
 ROTTO = re.compile(r'\b(NaN|undefined|Infinity)\b|\[object |\$\{|null%')
 MALE = re.compile(r'simbolo non valido|simbolo non esiste|invalid symbol|symbol doesn.t exist|only available on tradingview|disponibile solo su tradingview', re.I)
 GUARDA = """()=>{const T=document.body.innerText,W=innerWidth,o=[];const box=document.querySelector('#sheet.on>div')||document.querySelector('.tab.on')||document.body;
