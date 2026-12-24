@@ -25,7 +25,7 @@ with sync_playwright() as p:
         if g['larga']: guaio(dove, 'la pagina si allarga oltre lo schermo')
         for f in g['fuori']: guaio(dove, 'esce dallo schermo: ' + f)
         if g['vuota']: guaio(dove, 'schermata vuota')
-    pg.goto(SITO + ('&' if '?' in SITO else '?') + 'nointro'); pg.wait_for_function("state.items&&state.items.length>20", timeout=60000); pg.wait_for_timeout(2500)
+    pg.goto(SITO + ('&' if '?' in SITO else '?') + 'nointro'); [None for _ in range(120) if not pg.evaluate("typeof state!=='undefined'&&!!state.items&&state.items.length>20") and not pg.wait_for_timeout(500)]; pg.wait_for_timeout(2500)   # niente wait_for_function: la CSP dell'app vieta eval
     if pg.evaluate("state.data&&state.data.source==='demo'") and 'github.io' in SITO: guaio('apertura', 'dati demo al posto di quelli veri')
     I = pg.evaluate("state.items.map(i=>({t:i.t,s:i.s,isin:i.isin||''}))"); print('seme', SEME, '-', len(I), 'titoli in elenco')
     # gruppi diversi, così capitano anche le borse e i tipi rari
