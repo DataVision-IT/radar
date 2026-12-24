@@ -1129,7 +1129,7 @@ def exit_review(row, j, today):
         if gain >= GAIN_GOAL and tgt <= entry:   # con un target impostato ci pensa l'avviso di target
             out.append(("gain", "media", f"è salito del {gain:.1f}% dal tuo ingresso: obiettivo di guadagno raggiunto, valuta di incassare tutto o una parte"))
         if gain >= 5 and p - m["sma50"] > 4 * m["atr"] and m["rsi"] >= 68:
-            out.append(("stretch", "media", f"salita molto tirata (+{gain:.1f}%, RSI {m['rsi']:.0f}, prezzo lontano dalla media a 50 giorni): un rallentamento è più probabile, valuta di incassare una parte"))
+            out.append(("stretch", "media", f"salita molto tirata (+{gain:.1f}%, RSI {m['rsi']:.0f}, prezzo lontano dalla media a 50 giorni): da solo non è un motivo per vendere, ma puoi alzare lo stop per proteggere il guadagno"))
     if p < m["sma200"]: out.append(("sma200", "alta", "il prezzo è sotto la media a 200 giorni: il trend di fondo è finito"))
     elif p < m["sma50"]: out.append(("sma50", "media", "il prezzo è sotto la media a 50 giorni: il trend si sta indebolendo"))
     er = (row.get("x") or {}).get("er")

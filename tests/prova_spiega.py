@@ -12,7 +12,7 @@ with sync_playwright() as p:
     ev = lambda js: pg.evaluate(js)
     t = ev("explainBlock({t:'ANT',s:'Tech',m:{price:155,sma50:130,sma200:100,rsi:78,atr:6,high52:155,volRatio:2},sc:{signal:'WATCH'},dq:['Quotata da poco: poche sedute']})")
     chk('sopra la media a 50 giorni' in t and 'sopra quella a 200' in t and 'trend al rialzo' in t, 'trend sopra le medie spiegato')
-    chk('rallenta' in t and 'molto più del solito' in t and 'quotato in dollari' in t and 'In sintesi' not in t and 'Quotata da poco' not in t, 'RSI alto, volumi alti, dollari; niente ripetizioni (sintesi e avvisi dato stanno altrove)')
+    chk('non è un motivo per vendere' in t and 'molto più del solito' in t and 'quotato in dollari' in t and 'In sintesi' not in t and 'Quotata da poco' not in t, 'RSI alto, volumi alti, dollari; niente ripetizioni (sintesi e avvisi dato stanno altrove)')
     d = ev("dqBlock({dq:['Quotata da poco','<b>x</b>']})")
     chk('Quotata da poco' in d and '<b>x</b>' not in d and ev("dqBlock({})")=='', 'avvisi dato: una volta, con escape')
     s1 = ev("(state.data.fx={usd:1.0672,d:'2026-12-18'},statusBlock({t:'ANT',asof:'2026-12-17',m:{price:155.07}}))")
