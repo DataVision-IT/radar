@@ -24,6 +24,7 @@ import isinwd
 import gem as gemmod
 import notizie
 import analisti
+import anni
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
@@ -1269,6 +1270,11 @@ def quick_main():
                 aw, ad = analisti.update(cloud_get("extras", "analisti"), want_a, now, cap=15)
                 if ad: cloud_put("extras", "analisti", aw); print(f"[analisti] {ad} titoli letti, {len(aw['t'])} pronti", file=sys.stderr)
             except Exception as e: print(f"[analisti] non aggiornati: {type(e).__name__}", file=sys.stderr)
+            try:
+                want_y = [t for t in rec[:5] + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t + rec if t and TICKER_RE.fullmatch(t)]
+                yw, yd = anni.update(cloud_get("extras", "anni"), want_y, now)
+                if yd: cloud_put("extras", "anni", yw); print(f"[anni] {yd} titoli letti, {len(yw['t'])} pronti; VNGA60.MI: {(yw['t'].get('VNGA60.MI') or {}).get('y')}", file=sys.stderr)
+            except Exception as e: print(f"[anni] non aggiornati: {type(e).__name__}", file=sys.stderr)
             state = cloud_get("alerts", "state") or {}
             msgs_all += quick_alerts({t: v for t, v in merged.items() if t in mine}, watch, journal, state, now.date().isoformat())
             cloud_put("alerts", "state", state)

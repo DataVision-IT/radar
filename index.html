@@ -121,6 +121,7 @@ body.locked>*:not(#lock){visibility:hidden}
 /* intro di avvio: parte dal logo della schermata di avvio Android (stessa misura e posizione) e anima solo transform e opacity su livelli propri, e resta ferma sul logo finché la pagina non è pronta (classe go). I titoli si caricano quando il disegno è finito (introStill); poi sfuma (classe out) */
 #intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
 .rgi{display:flex;gap:12px;align-items:flex-start;padding:10px;margin-top:8px;border:1px solid var(--bd);border-radius:var(--r)}.rgi svg{flex:none;margin-top:2px}.rgi.on{border-color:var(--ac)}
+.yr{display:grid;grid-template-columns:44px 1fr 62px 62px;gap:8px;align-items:center;margin-top:7px;font-size:13px}.yr>:nth-child(n+3){text-align:right}.yb{position:relative;height:12px}.yb i{position:absolute;top:0;height:12px;border-radius:2px;opacity:.85}.yb u{position:absolute;left:50%;top:-3px;width:1px;height:18px;background:var(--bd)}
 .rgn{display:flex;gap:10px;align-items:baseline;margin-top:6px;font-size:13px;color:var(--mu);line-height:1.45}.rgn b.num{flex:none;width:52px;color:var(--tx)}
 #intro{position:fixed;inset:0;overflow:hidden;touch-action:none;z-index:9999;background:#0b0b0d;will-change:transform,opacity}
 #intro.cv>div{display:none}
@@ -519,7 +520,7 @@ function play(el,v,xn,onStill,onDone){
   const cv=document.createElement('canvas'),c=cv.getContext('2d',{willReadFrequently:false}),W=innerWidth,H=innerHeight;let q=Math.min(2,devicePixelRatio||1);
   const fit=()=>{cv.width=Math.round(W*q);cv.height=Math.round(H*q);c.setTransform(cv.width/W,0,0,cv.height/H,0,0)};
   cv.style.cssText='position:absolute;inset:0;width:100%;height:100%';el.classList.add('cv');el.appendChild(cv);fit();
-  const S=stage(c,W,H),a=(FN[v]||gocciaradar)(S),E=X[Math.max(0,XK.indexOf(xn))],dentro=XK.indexOf(xn)===1,r=v==='rapida',k=a.T/(r?.52:2.97),dur=r?.55:.95,kx=E[1]/dur,pausa=50; /* logo 3 secondi, ingresso 1 secondo, uguali per tutte; Rapida mezzo e mezzo */let t=0,x=-1,last=0,fr=0,sum=0,on=0,still=0,want=0,over=0,at=0,kids=[];
+  const S=stage(c,W,H),a=(FN[v]||gocciaradar)(S),E=X[Math.max(0,XK.indexOf(xn))],dentro=XK.indexOf(xn)===1,r=v==='rapida',k=a.T/(r?.52:2.77),dur=r?.55:.95,kx=E[1]/dur,pausa=50; /* logo 2,8 secondi, ingresso 1 secondo, uguali per tutte; Rapida mezzo e mezzo */let t=0,x=-1,last=0,fr=0,sum=0,on=0,still=0,want=0,over=0,at=0,kids=[];
   S.home=(s,X,Y)=>kids.forEach(n=>{n.style.transform=`translate(${X}px,${Y}px) scale(${s})`});S.foto=()=>c.drawImage(S.k1,0,0,W,H);
   const free=()=>{kids.forEach(n=>{n.style.transform=n.style.transformOrigin=n.style.willChange=''});kids=[]};
   const stop=()=>{if(over)return;over=1;free();if(a.free)a.free();document.removeEventListener('visibilitychange',hid);if(!still){still=1;onStill()}el.remove();onDone()};
@@ -544,20 +545,20 @@ function introCaso(L,key){var f=[];try{f=JSON.parse(localStorage.getItem(key)||'
 function introVera(v){return v==='caso'?introCaso(INTRO_V.slice(0,13).map(function(a){return a[0]}),'ar_introf'):v}
 function introX(){var v='';try{v=localStorage.getItem('ar_introx')||''}catch(x){}return INTRO_X.some(function(a){return a[0]===v})?v:'candela'}
 function introXVera(){var v=introX();return v==='caso'?introCaso(INTRO_X.slice(0,7).map(function(a){return a[0]}),'ar_introxf'):v}
-function introSvelta(e){try{e.getAnimations({subtree:true}).forEach(function(a){a.playbackRate=.91})}catch(x){}}
+function introSvelta(e){try{e.getAnimations({subtree:true}).forEach(function(a){a.playbackRate=.98})}catch(x){}}
 function introScelta(){var v='';try{v=localStorage.getItem('ar_introv')||''}catch(x){}return INTRO_V.some(function(a){return a[0]===v})?v:'gocciaradar'}
 (function(){var e=document.getElementById('intro'),t0=0,end=0;var k=function(){if(e&&e.parentNode)e.parentNode.removeChild(e);ist();idn()};if(!e){k();return}INTRO_DOM=e.innerHTML;var v=introScelta();
 try{if(v==='no'||/nointro/.test(location.search)||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){k();return}}catch(x){}
 if(v!=='classica')try{
   var I=IntroTR.play(e,introVera(v),introXVera(),ist,idn);introGo=I.go;introEnd=I.end;setTimeout(introGo,2500);setTimeout(I.stop,20000);return
 }catch(x){e.className='';e.querySelectorAll('canvas').forEach(function(n){n.remove()})}
-introGo=function(){if(t0)return;t0=Date.now();e.classList.add('go');introSvelta(e);setTimeout(ist,2950)};
-introEnd=function(){if(end)return;end=1;setTimeout(function(){e.classList.add('out');setTimeout(k,1000)},Math.max(60,3000-(Date.now()-t0)))};
+introGo=function(){if(t0)return;t0=Date.now();e.classList.add('go');introSvelta(e);setTimeout(ist,2750)};
+introEnd=function(){if(end)return;end=1;setTimeout(function(){e.classList.add('out');setTimeout(k,1000)},Math.max(60,2800-(Date.now()-t0)))};
 e.addEventListener('click',function(){end=1;ist();e.style.transition='opacity .25s';e.style.opacity='0';setTimeout(k,260)});setTimeout(introGo,2500);setTimeout(k,12000)})();
 /* prova dalle impostazioni */
 function introProva(v){if(document.getElementById('intro')||v==='no')return;var e=document.createElement('div');e.id='intro';e.setAttribute('aria-hidden','true');document.body.appendChild(e);
   if(v!=='classica'){var I=IntroTR.play(e,introVera(v),introXVera(),function(){setTimeout(function(){I.end()},0)},function(){});I.go();setTimeout(I.stop,15000);return}
-  e.innerHTML=INTRO_DOM;var f=function(){e.remove()};e.addEventListener('click',f);requestAnimationFrame(function(){requestAnimationFrame(function(){e.classList.add('go');introSvelta(e)})});setTimeout(function(){e.classList.add('out');setTimeout(f,1000)},3050)}
+  e.innerHTML=INTRO_DOM;var f=function(){e.remove()};e.addEventListener('click',f);requestAnimationFrame(function(){requestAnimationFrame(function(){e.classList.add('go');introSvelta(e)})});setTimeout(function(){e.classList.add('out');setTimeout(f,1000)},2850)}
 /* anche quando l'app era rimasta aperta dietro: dopo 5 minuti fuori, tornare è una nuova apertura. Mai sopra una scheda aperta o mentre si scrive */
 (function(){var via=0;document.addEventListener('visibilitychange',function(){if(document.hidden){via=Date.now();return}var q=via&&Date.now()-via;via=0;if(q<3e5||/nointro/.test(location.search))return;try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(x){}
   var a=document.activeElement,s=document.getElementById('sheet'),f=document.getElementById('ichFull');if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)||s&&s.classList.contains('on')||f&&!f.hidden)return;introProva(introScelta())})})()</script>
@@ -1034,6 +1035,7 @@ async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pu
     const er=rows.find(x=>x.col==='extras'&&x.id==='latest');if(er&&er.data&&(!state.extras||state.extras.updated!==er.data.updated)){state.extras=er.data;fermaVista(()=>{if(mergeExtras())renderRadar();try{renderDiary()}catch(e){}})}
     const nr=rows.find(x=>x.col==='extras'&&x.id==='news');if(nr&&nr.data&&(!state.news||state.news.updated!==nr.data.updated)){state.news=nr.data;fermaVista(()=>{paintNews();renderSalute();try{renderToday()}catch(e){}})}
     const an=rows.find(x=>x.col==='extras'&&x.id==='analisti');if(an&&an.data&&(!state.an||state.an.updated!==an.data.updated)){state.an=an.data;paintNews()}
+    const yy=rows.find(x=>x.col==='extras'&&x.id==='anni');if(yy&&yy.data&&(!state.yr||state.yr.updated!==yy.data.updated)){state.yr=yy.data;paintNews()}
     const bf=rows.find(x=>x.col==='backtest'&&x.id==='bilanci');if(bf&&bf.data&&(!state.btF||state.btF.updated!==bf.data.updated)){state.btF=bf.data;const lp=$('legPast');if(lp)lp.innerHTML=legPastHTML(state.bt)}
     const br=rows.find(x=>x.col==='backtest'&&x.id==='latest');if(br&&br.data&&(!state.bt||state.bt.updated!==br.data.updated)){state.bt=br.data;fermaVista(()=>{renderBt();renderSim()});const lp=$('legPast');if(lp)lp.innerHTML=legPastHTML(state.bt);const ox=state.openT&&state.items.find(i=>i.t===state.openT);if(ox&&etfGr(ox)&&$('shVer'))$('shVer').innerHTML=etfVerdict(ox)}
     const by=c=>rows.filter(x=>x.col===c).map(x=>x.data),pl=rows.find(x=>x.col==='settings'&&x.id==='plan');
@@ -1474,8 +1476,22 @@ function decBlock(x){if(!x||!x.m)return'';const etf=x.s==='ETF',o=pxNow(x),p=+o.
   const atr=+x.m.atr/+x.m.price,dd=caloMax(x.c);if(atr>0||dd!=null)L.push(`<b>Su 1.000 € investiti:</b> ${atr>0?`una giornata normale vale circa ${nfmt(1000*atr,0)} € in più o in meno`:''}${dd!=null&&dd<-1?`${atr>0?'; ':''}nel calo peggiore dell'ultimo anno (${nfmt(dd,0)}%) saresti sceso di circa ${nfmt(-dd*10,0)} €`:''}. Chiediti se riusciresti a tenerlo.`);
   if(!bar&&!L.length)return'';const wait=!etf&&!a.m&&a.b==null&&Cloud.on()&&!(state.an&&state.an.t&&state.an.t[x.t])?'<p class="note" style="margin:8px 0 0">Dati degli analisti in arrivo: a borse aperte bastano pochi minuti, di notte arrivano al giro successivo.</p>':'';
   return`<div class="card" id="decBox" style="margin-top:12px"><b>Per decidere</b>${bar}${L.length?`<ul style="margin:10px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5">${L.map(l=>`<li style="margin-top:4px">${l}</li>`).join('')}</ul>`:''}${wait}<p class="note" style="margin:8px 0 0;font-size:12px">${a.m||a.b!=null?'Analisti: Yahoo Finance e Finnhub, spesso in ritardo sul prezzo. ':''}Non entra nel punteggio e non prevede il futuro.</p></div>`}
+/* ANNO PER ANNO: quanto ha reso ogni anno (dividendi inclusi), la media e il prezzo medio. L'anno in corso segue il prezzo di adesso */
+function yrOf(x){const a=state.yr&&state.yr.t&&state.yr.t[x.t],n=v=>{v=Number(v);return isFinite(v)?v:NaN};if(!a||typeof a!=='object')return null;
+  const p=+pxNow(x).p,p0=n(a.p),k=p>0&&p0>0&&Math.abs(p/p0-1)<.6?p/p0:1,cy=new Date().getFullYear();
+  const Y=(Array.isArray(a.y)?a.y:[]).filter(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>1950&&r[0]<=cy&&n(r[1])>-100&&n(r[1])<5000).map(r=>({y:r[0],r:r[0]===cy?((1+r[1]/100)*k-1)*100:+r[1],m:n(r[2])>0?+r[2]:null,now:r[0]===cy}));
+  const F=Y.filter(r=>!r.now),con=F.every((r,i)=>!i||r.y===F[i-1].y+1),o={Y,F,m12:n(a.m12)>0?+a.m12:null,p};
+  if(F.length>=3&&con){o.avg=(Math.pow(F.reduce((g,r)=>g*(1+r.r/100),1),1/F.length)-1)*100;o.up=F.filter(r=>r.r>0).length;o.lo=F.reduce((g,r)=>r.r<g.r?r:g);o.hi=F.reduce((g,r)=>r.r>g.r?r:g)}
+  return Y.length||o.m12?o:null}
+function yrBlock(x){if(!x||!x.m)return'';const h='<b>Anno per anno</b>',o=yrOf(x),box=t=>`<div class="card" id="yrBox" style="margin-top:12px">${h}${t}</div>`;
+  if(!o)return Cloud.on()&&!(state.yr&&state.yr.t&&state.yr.t[x.t])?box('<p class="note" style="margin:6px 0 0">Rendimenti degli ultimi anni in arrivo: a borse aperte bastano pochi minuti, di notte arrivano al giro successivo.</p>'):'';
+  const pc=v=>(v>=0?'+':'−')+nfmt(Math.abs(v),1)+'%',mx=Math.max(...o.Y.map(r=>Math.abs(r.r)),1),neg=o.Y.some(r=>r.r<0),z=neg?50:0,w=neg?50:100,cur=curOf(x.t);
+  const top=o.avg!=null?`<div class="row between" style="gap:8px;margin-top:8px;align-items:baseline"><span>In media, ogni anno</span><b class="num ${o.avg>=0?'good':'bad'}" style="font-size:20px">${pc(o.avg)}</b></div><p class="note" style="margin:2px 0 0">Dal ${o.F[0].y} al ${o.F[o.F.length-1].y}: ${o.up===o.F.length?'tutti gli anni':o.up===0?'nessun anno':o.up===1?'1 anno':o.up+' anni'} in guadagno${o.up===o.F.length||o.up===0?'':' su '+o.F.length}. Peggiore ${o.lo.y} (${pc(o.lo.r)}), migliore ${o.hi.y} (${pc(o.hi.r)}).</p>`:o.Y.length?'<p class="note" style="margin:6px 0 0">Troppo pochi anni interi per una media che dica qualcosa.</p>':'';
+  const rows=o.Y.length?`<div class="yr note" style="font-size:12px;margin-top:10px"><span>Anno</span><span></span><span>Rendim.</span><span>Prezzo medio</span></div>`+o.Y.slice().reverse().map(r=>{const L=Math.max(1.5,Math.abs(r.r)/mx*w);return`<div class="yr num"><span>${r.y}${r.now?'*':''}</span><span class="yb" aria-hidden="true">${neg?'<u></u>':''}<i style="left:${r.r>=0?z:z-L}%;width:${L}%;background:${r.r>=0?'var(--up)':'var(--dn)'}"></i></span><b class="${r.r>=0?'good':'bad'}">${pc(r.r)}</b><span>${r.m?f2(r.m):'–'}</span></div>`}).join(''):'';
+  const m=o.m12&&o.p>0?`<p style="margin:10px 0 0;font-size:13.5px;line-height:1.5"><b>Prezzo medio degli ultimi 12 mesi: ${f2(o.m12)} ${esc(cur)}.</b> Adesso è ${nfmt(Math.abs(o.p/o.m12-1)*100,1)}% ${o.p>=o.m12?'sopra':'sotto'}.</p>`:'';
+  return box(`${top}${rows}${m}<p class="note" style="margin:8px 0 0;font-size:12px">${o.Y.some(r=>r.now)?'* finora, fino al prezzo di adesso, e non entra nella media. ':''}Dividendi inclusi, prima di tasse e costi${cur&&cur!=='€'?', senza contare il cambio con l\'euro':''}. La media nasconde gli alti e bassi, e il passato non garantisce il futuro.</p>`)}
 function buyWarn(x){const r=moveRisk(x);if(!r.lv)return'';return`<p style="margin:12px 0 0;font-size:13.5px;line-height:1.45;color:${r.lv===2?'var(--dn)':'var(--wn)'}"><b>Prima di comprare:</b> ${r.lv===2?'questo titolo può muoversi molto nei prossimi giorni':r.R.length===1?'c\'è una cosa in ballo':'ci sono '+r.R.length+' cose in ballo'}. Rileggi «Cosa può muoverlo adesso», qui sopra.</p>`}
-function paintNews(){const t=state.openT,x=t&&state.items.find(i=>i.t===t);if(!x)return;[['shNews',newsBlock(t)],['shDec',decBlock(x)],['shBuy',buyWarn(x)],['shVal',valBlock(t)]].forEach(([id,h])=>{const e=$(id);if(e&&e._h!==h){const d=e.querySelector&&e.querySelector('details'),op=d&&d.open;e._h=h;e.innerHTML=h;const n=e.querySelector('details');if(n&&op)n.open=true}})}
+function paintNews(){const t=state.openT,x=t&&state.items.find(i=>i.t===t);if(!x)return;[['shNews',newsBlock(t)],['shDec',decBlock(x)],['shYr',yrBlock(x)],['shBuy',buyWarn(x)],['shVal',valBlock(t)]].forEach(([id,h])=>{const e=$(id);if(e&&e._h!==h){const d=e.querySelector&&e.querySelector('details'),op=d&&d.open;e._h=h;e.innerHTML=h;const n=e.querySelector('details');if(n&&op)n.open=true}})}
 /* TERMOMETRO DEL PREZZO: quanto costa la società rispetto agli utili (o ai ricavi, se è in perdita), confrontato con la sua stessa storia. Fatti, non previsioni: un titolo caro può salire ancora */
 function valOf(M){const m=M&&M.metric||{},A=M&&M.series&&M.series.annual||{},n=v=>{v=Number(v);return isFinite(v)?v:NaN};
   const mk=(k,now,hist)=>{const h=(Array.isArray(hist)?hist:[]).map(a=>a&&n(a.v)).filter(v=>v>0&&v<1000).slice(0,10);if(!(now>0&&now<1000))return null;const s=h.slice().sort((a,b)=>a-b);return{k,now,n:h.length,lo:s[0],hi:s[s.length-1],med:s.length?(s[Math.floor((s.length-1)/2)]+s[Math.floor(s.length/2)])/2:null}};
@@ -1782,6 +1798,7 @@ function openSheet(t){
   <div id="shNews">${newsBlock(x.t)}</div>
   <div id="shVer">${etfGr(x)?etfVerdict(x):verdictBlock(x,stop,risk,t2,t3)}</div>
   <div id="shDec">${decBlock(x)}</div>
+  <div id="shYr">${yrBlock(x)}</div>
   <div id="shBuy">${buyWarn(x)}</div>
   <div class="grid2" style="margin:12px 0"><button class="btn" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn ghost" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>
   <button class="btn ghost" style="width:100%;margin:-4px 0 12px" data-live="${esc(x.t)}">Grafico dal vivo (TradingView)</button>
