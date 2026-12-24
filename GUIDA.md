@@ -764,7 +764,7 @@ In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancan
 ### 7.1 septricies · Animazione iniziale: ingresso a scelta, un secondo in meno, candele del marchio
 
 - **Come si entra nella home** (Impostazioni › Animazione iniziale): Porta d'oro, Dentro la candela (predefinito), Onda radar, Giro di radar, Colonne, Taglio, Esplosione di polvere, oppure Sorpresa. La scelta resta sul telefono (`ar_introx`) e vale per tutte le animazioni tranne la Classica, che sfuma.
-- Dal logo finito alla home passano circa **0,4 secondi** (0,75 in meno di prima), qualunque sia l'ingresso.
+- Dal logo finito alla home passano circa **0,65 secondi**, qualunque sia l'ingresso. Il disegno del logo è 0,3 secondi più svelto (tranne nella Rapida, già da un secondo).
 - Tutte le animazioni durano **un secondo in meno**, tolto in proporzione da disegno, pausa e ingresso.
 - Le candele sono sempre quelle del logo: grigia, bianca e oro. In oro restano luci, scintille e scritta.
 
