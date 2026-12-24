@@ -120,9 +120,11 @@ body.locked>*:not(#lock){visibility:hidden}
 
 /* intro di avvio: parte dal logo della schermata di avvio Android (stessa misura e posizione) e anima solo transform e opacity su livelli propri, e resta ferma sul logo finché la pagina non è pronta (classe go). I titoli si caricano quando il disegno è finito (introStill); poi sfuma (classe out) */
 #intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
+.rgi{display:flex;gap:12px;align-items:flex-start;padding:10px;margin-top:8px;border:1px solid var(--bd);border-radius:var(--r)}.rgi svg{flex:none;margin-top:2px}.rgi.on{border-color:var(--ac)}
+.rgn{display:flex;gap:10px;align-items:baseline;margin-top:6px;font-size:13px;color:var(--mu);line-height:1.45}.rgn b.num{flex:none;width:52px;color:var(--tx)}
 #intro{position:fixed;inset:0;overflow:hidden;touch-action:none;z-index:9999;background:#0b0b0d;will-change:transform,opacity}
 #intro.cv>div{display:none}
-#intro.out{animation:iOut .7s ease-in forwards}
+#intro.out{animation:iOut .98s ease-in forwards}
 #intro div,#intro i{position:absolute;display:block}
 #intro .bg{inset:0;background:radial-gradient(circle at 50% 42%,#1d1d22 0%,#0b0b0d 64%);animation:iFade .9s ease 0s both;will-change:opacity}
 #intro .st{left:50%;top:50%;width:270px;height:270px;margin:-135px 0 0 -135px;animation:iUp .9s cubic-bezier(.3,.7,.2,1) 0s both;will-change:transform}
@@ -512,12 +514,12 @@ const X=[
 ['Esplosione di polvere',.95,(S,t)=>{const{c,W,H,u}=S,p=P(t,0,.95),b=ioC(P(t,.12,.6)),f=1-P(t,0,.13);if(!S.gr){const r=rnd(9),K=S.k1.width/W,x=S.k1.getContext('2d'),im=x.getImageData(0,0,S.k1.width,S.k1.height).data,G=[];let z=0;while(G.length<1500&&z++<90000){const X=S.cx+(r()-.5)*270*u,Y=S.cy-100*u+r()*300*u,i=((Y*K|0)*S.k1.width+(X*K|0))*4,m=Math.max(im[i],im[i+1]);if(m>105)G.push([X,Y,`rgb(${im[i]},${im[i+1]},${im[i+2]})`,.4+r()*1.7,(1.3+r()*1.2)*u])}S.gr=G}
   c.clearRect(0,0,W,H);if(b<1)S.bg(1-b);if(f>0){c.globalAlpha=f;S.foto();c.globalAlpha=1}const e=iC(p),y0=S.cy+40*u;c.save();S.gr.forEach(q=>{const z=1+e*q[3]*9+p*q[3]*.5,X=S.cx+(q[0]-S.cx)*z,Y=y0+(q[1]-y0)*z;if(X<-20||X>W+20||Y<-20||Y>H+20)return;c.globalAlpha=cl(P(t,0,.08)*(1-p)*1.6);c.fillStyle=q[2];const s=q[4]*(1+e*q[3]*3.4);c.fillRect(X-s/2,Y-s/2,s,s)});c.restore()},.5]];
 const XK=['porta','candela','onda','giro','colonne','taglio','polvere'];
-const FN={gocciaradar,liquido,caveau,eclissi,goccia,battito,assembla,radoro,flusso,citta,eco,linea,polvere,rapida},LENTA=.66;
+const FN={gocciaradar,liquido,caveau,eclissi,goccia,battito,assembla,radoro,flusso,citta,eco,linea,polvere,rapida};
 function play(el,v,xn,onStill,onDone){
   const cv=document.createElement('canvas'),c=cv.getContext('2d',{willReadFrequently:false}),W=innerWidth,H=innerHeight;let q=Math.min(2,devicePixelRatio||1);
   const fit=()=>{cv.width=Math.round(W*q);cv.height=Math.round(H*q);c.setTransform(cv.width/W,0,0,cv.height/H,0,0)};
   cv.style.cssText='position:absolute;inset:0;width:100%;height:100%';el.classList.add('cv');el.appendChild(cv);fit();
-  const S=stage(c,W,H),a=(FN[v]||gocciaradar)(S),E=X[Math.max(0,XK.indexOf(xn))],dentro=XK.indexOf(xn)===1,r=v==='rapida',k0=r?1:LENTA,x0=r?.85:LENTA,p0=r?.12:.65,tot=a.T/k0+p0+E[1]/x0,f=(tot-1)/tot,k1=k0/f*(r?1:1.12),k=r?k1:a.T/(a.T/k1-.6),dur=Math.max(.3,E[1]*f/(x0*(r?1:1.35))-.65)+(r?.25:.5),kx=E[1]/dur,pausa=50; /* disegno del logo 0,6 s più svelto; dal logo finito alla home circa 0,9 s (Rapida 0,6) */let t=0,x=-1,last=0,fr=0,sum=0,on=0,still=0,want=0,over=0,at=0,kids=[];
+  const S=stage(c,W,H),a=(FN[v]||gocciaradar)(S),E=X[Math.max(0,XK.indexOf(xn))],dentro=XK.indexOf(xn)===1,r=v==='rapida',k=a.T/(r?.52:2.97),dur=r?.55:.95,kx=E[1]/dur,pausa=50; /* logo 3 secondi, ingresso 1 secondo, uguali per tutte; Rapida mezzo e mezzo */let t=0,x=-1,last=0,fr=0,sum=0,on=0,still=0,want=0,over=0,at=0,kids=[];
   S.home=(s,X,Y)=>kids.forEach(n=>{n.style.transform=`translate(${X}px,${Y}px) scale(${s})`});S.foto=()=>c.drawImage(S.k1,0,0,W,H);
   const free=()=>{kids.forEach(n=>{n.style.transform=n.style.transformOrigin=n.style.willChange=''});kids=[]};
   const stop=()=>{if(over)return;over=1;free();if(a.free)a.free();document.removeEventListener('visibilitychange',hid);if(!still){still=1;onStill()}el.remove();onDone()};
@@ -542,20 +544,20 @@ function introCaso(L,key){var f=[];try{f=JSON.parse(localStorage.getItem(key)||'
 function introVera(v){return v==='caso'?introCaso(INTRO_V.slice(0,13).map(function(a){return a[0]}),'ar_introf'):v}
 function introX(){var v='';try{v=localStorage.getItem('ar_introx')||''}catch(x){}return INTRO_X.some(function(a){return a[0]===v})?v:'candela'}
 function introXVera(){var v=introX();return v==='caso'?introCaso(INTRO_X.slice(0,7).map(function(a){return a[0]}),'ar_introxf'):v}
-function introSvelta(e){try{e.getAnimations({subtree:true}).forEach(function(a){a.playbackRate=2})}catch(x){}}
+function introSvelta(e){try{e.getAnimations({subtree:true}).forEach(function(a){a.playbackRate=.91})}catch(x){}}
 function introScelta(){var v='';try{v=localStorage.getItem('ar_introv')||''}catch(x){}return INTRO_V.some(function(a){return a[0]===v})?v:'gocciaradar'}
 (function(){var e=document.getElementById('intro'),t0=0,end=0;var k=function(){if(e&&e.parentNode)e.parentNode.removeChild(e);ist();idn()};if(!e){k();return}INTRO_DOM=e.innerHTML;var v=introScelta();
 try{if(v==='no'||/nointro/.test(location.search)||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){k();return}}catch(x){}
 if(v!=='classica')try{
   var I=IntroTR.play(e,introVera(v),introXVera(),ist,idn);introGo=I.go;introEnd=I.end;setTimeout(introGo,2500);setTimeout(I.stop,20000);return
 }catch(x){e.className='';e.querySelectorAll('canvas').forEach(function(n){n.remove()})}
-introGo=function(){if(t0)return;t0=Date.now();e.classList.add('go');introSvelta(e);setTimeout(ist,1300)};
-introEnd=function(){if(end)return;end=1;setTimeout(function(){e.classList.add('out');setTimeout(k,720)},Math.max(60,1350-(Date.now()-t0)))};
+introGo=function(){if(t0)return;t0=Date.now();e.classList.add('go');introSvelta(e);setTimeout(ist,2950)};
+introEnd=function(){if(end)return;end=1;setTimeout(function(){e.classList.add('out');setTimeout(k,1000)},Math.max(60,3000-(Date.now()-t0)))};
 e.addEventListener('click',function(){end=1;ist();e.style.transition='opacity .25s';e.style.opacity='0';setTimeout(k,260)});setTimeout(introGo,2500);setTimeout(k,12000)})();
 /* prova dalle impostazioni */
 function introProva(v){if(document.getElementById('intro')||v==='no')return;var e=document.createElement('div');e.id='intro';e.setAttribute('aria-hidden','true');document.body.appendChild(e);
   if(v!=='classica'){var I=IntroTR.play(e,introVera(v),introXVera(),function(){setTimeout(function(){I.end()},0)},function(){});I.go();setTimeout(I.stop,15000);return}
-  e.innerHTML=INTRO_DOM;var f=function(){e.remove()};e.addEventListener('click',f);requestAnimationFrame(function(){requestAnimationFrame(function(){e.classList.add('go');introSvelta(e)})});setTimeout(function(){e.classList.add('out');setTimeout(f,720)},1450)}
+  e.innerHTML=INTRO_DOM;var f=function(){e.remove()};e.addEventListener('click',f);requestAnimationFrame(function(){requestAnimationFrame(function(){e.classList.add('go');introSvelta(e)})});setTimeout(function(){e.classList.add('out');setTimeout(f,1000)},3050)}
 /* anche quando l'app era rimasta aperta dietro: dopo 5 minuti fuori, tornare è una nuova apertura. Mai sopra una scheda aperta o mentre si scrive */
 (function(){var via=0;document.addEventListener('visibilitychange',function(){if(document.hidden){via=Date.now();return}var q=via&&Date.now()-via;via=0;if(q<3e5||/nointro/.test(location.search))return;try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(x){}
   var a=document.activeElement,s=document.getElementById('sheet'),f=document.getElementById('ichFull');if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)||s&&s.classList.contains('on')||f&&!f.hidden)return;introProva(introScelta())})})()</script>
@@ -1167,12 +1169,31 @@ function renderLive(){const g=state.sig,el=$('liveCard');if(!el)return;if(!g||!g
   ${cls?`<p style="margin:10px 0 4px;font-weight:600;font-size:14px">Per classe di attivo</p><div style="overflow:auto"><table class="bt"><tr><th>Classe</th><th>Sedute</th><th>Casi</th><th>In guadagno</th><th>Vs S&amp;P</th></tr>${cls}</table></div>`:''}
   ${recent?`<p style="margin:10px 0 4px;font-weight:600;font-size:14px">Ultimi segnali registrati</p><div style="overflow:auto"><table class="bt"><tr><th>Titolo</th><th>Data</th><th>Punt.</th><th>Esito</th></tr>${recent}</table></div>`:''}
   <p class="note" style="margin-top:8px">"Vs S&amp;P" = rendimento mediano meno quello dell'S&amp;P 500 nello stesso periodo. Sono prezzi di chiusura Yahoo, senza costi e tasse. Un segnale già registrato non viene ripetuto per 14 giorni. Conta il risultato ripetuto in più periodi e fasi di mercato, non un caso singolo.</p></details>`}
-function renderMarket(){const k=state.market,el=$('mktCard');if(!k){el.innerHTML='';return}
+/* Cosa vuol dire rialzista, cauto, ribassista: per chi parte da zero, con i numeri di oggi. Stesse regole di market_regime() nello scanner */
+const REG_INFO=[
+  ['rialzista','Rialzista','var(--up)','La borsa sta salendo','Il prezzo è sopra la sua media recente, e la media recente è sopra quella lunga. Di solito è la fase più tranquilla per comprare, ma non è una garanzia: anche così molti titoli scendono.','4,30 14,25 22,27 32,19 42,21 52,12 62,14 74,5','4,33 28,29 52,22 74,16'],
+  ['cauto','Cauto','var(--wn)','La borsa è incerta','Sul lungo periodo tiene ancora, ma negli ultimi mesi ha perso spinta: può ripartire o girarsi in giù. Di solito si compra meno, con importi più piccoli, e solo quando si è convinti.','4,24 14,12 24,16 34,7 44,17 54,11 64,19 74,16','4,27 28,24 52,22 74,21'],
+  ['ribassista','Ribassista','var(--dn)','La borsa sta scendendo','Il prezzo è sotto la media lunga, quella degli ultimi 200 giorni di borsa. Per i singoli titoli la regola dell\'app è stare fermi o ridurre molto, anche davanti a un ENTRA.','4,6 14,12 24,9 34,19 44,16 54,26 64,23 74,33','4,10 28,13 52,17 74,21']];
+function regWhy(k){const s=k.spy,p=s&&+s.price,a=s&&+s.sma50,b=s&&+s.sma200;if(!(p>0&&a>0&&b>0))return'';const d=(x,y)=>nfmt(Math.abs(x/y-1)*100)+'% '+(x>=y?'sopra':'sotto');
+  return`L'S&amp;P 500, cioè le 500 maggiori aziende americane, oggi è <b>${d(p,a)}</b> la media degli ultimi 50 giorni e <b>${d(p,b)}</b> quella degli ultimi 200.${k.regime==='cauto'?(p<a?' Tiene la media lunga ma non quella recente: per questo è «cauto».':' È sopra tutte e due, ma la media recente è ancora più bassa di quella lunga: per questo resta «cauto».'):''}`}
+function regWhat(k){const v=k.vix==null?null:+k.vix,w=regWhy(k),li=(n,t)=>`<div class="rgn"><b class="num">${n}</b><span>${t}</span></div>`;
+  return`<details class="pdet" id="regWhat" style="margin-top:6px"><summary>Cosa vuol dire, in parole semplici</summary>
+  ${w?`<p class="why" style="margin:8px 0 0">${w}</p>`:''}
+  ${REG_INFO.map(x=>`<div class="rgi${x[0]===k.regime?' on':''}"><svg viewBox="0 0 78 38" width="78" height="38" aria-hidden="true"><polyline points="${x[6]}" fill="none" stroke="var(--mu)" stroke-width="1.5" stroke-dasharray="3 3"/><polyline points="${x[5]}" fill="none" stroke="${x[2]}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><div><b style="color:${x[2]}">${x[1]}</b>${x[0]===k.regime?' <span class="badge b-NEUTRO">oggi</span>':''}<div style="font-weight:600;font-size:14px">${x[3]}</div><p class="note" style="margin:3px 0 0">${x[4]}</p></div></div>`).join('')}
+  <p class="note" style="margin:6px 0 0">Nei disegni la linea colorata è il prezzo, quella tratteggiata è la sua media lunga.</p>
+  <p style="margin:12px 0 2px;font-weight:600;font-size:14px">I numeri qui sopra</p>
+  ${li(esc(k.breadth200)+'%','delle azioni seguite è sopra la propria media lunga (SMA200). Sopra 60 la salita è diffusa, sotto 40 sono poche a reggere.')}
+  ${li(esc(k.breadth50)+'%','lo stesso conto sulla media recente (SMA50): si muove prima, quindi mostra come sta cambiando.')}
+  ${li(esc(k.highs),`azioni${k.n>0?' su '+esc(nfmt(k.n,0)):''} sono vicine al loro prezzo più alto dell'ultimo anno.`)}
+  ${v!=null&&v===v?li(f2(v),`è il VIX, il «termometro della paura». Sotto 15 c'è calma, tra 15 e 20 è normale, sopra 30 c'è paura. Oggi: <b>${v<15?'calma':v<20?'normale':v<30?'nervosismo':'paura'}</b>.`):''}
+  <p style="margin:12px 0 2px;font-weight:600;font-size:14px">E per te?</p>
+  <p class="note" style="margin:0"><b style="color:var(--tx)">Singoli titoli:</b> più il mercato è debole, più conviene essere prudenti con gli importi.<br><b style="color:var(--tx)">ETF per molti anni e piano di accumulo:</b> questo semaforo non serve per decidere quando comprare o vendere. Il piano compra sempre, anche quando i prezzi sono bassi.<br>Descrive com'è il mercato adesso: non prevede cosa farà.</p></details>`}
+function renderMarket(){const k=state.market,el=$('mktCard'),ap=!!($('regWhat')&&$('regWhat').open);if(!k){el.innerHTML='';return}
   const col={rialzista:'var(--up)',cauto:'var(--wn)',ribassista:'var(--dn)'}[k.regime]||'var(--mu)';
   const txt={rialzista:'Mercato in trend rialzista: il contesto aiuta gli ingressi.',cauto:'Mercato incerto: meno rischio per trade e più selettività.',ribassista:'Mercato sotto la media a 200 giorni: la regola è stare fermi o ridurre molto.'}[k.regime]||'';
   el.innerHTML=`<div class="card"><div class="row between"><div><div class="note">Regime di mercato${k.demo?' (demo)':''}</div><div style="font-weight:700;font-size:18px;color:${col}">${esc(k.regime.charAt(0).toUpperCase()+k.regime.slice(1))}</div></div>
   <div class="num note" style="text-align:right;line-height:1.5">Sopra SMA200: <b style="color:var(--tx)">${esc(k.breadth200)}%</b><br>Sopra SMA50: <b style="color:var(--tx)">${esc(k.breadth50)}%</b><br>Vicino ai massimi: <b style="color:var(--tx)">${esc(k.highs)}</b>${k.vix!=null?`<br>VIX: <b style="color:var(--tx)">${f2(k.vix)}</b>`:''}</div></div>
-  <div class="note" style="margin-top:8px">${txt}</div>${k.sectors&&k.sectors.length?`<div style="margin-top:10px"><div class="note">Settori per forza relativa (mediana)</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${k.sectors.slice(0,6).map((d,i)=>`<span class="badge ${i<3?'b-ENTRA':'b-NEUTRO'}">${esc(d.s)} ${esc(d.rs)}</span>`).join('')}</div></div>`:''}${panorama(k)}</div>`}
+  <div class="note" style="margin-top:8px">${txt}</div>${regWhat(k)}${k.sectors&&k.sectors.length?`<div style="margin-top:10px"><div class="note">Settori per forza relativa (mediana)</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${k.sectors.slice(0,6).map((d,i)=>`<span class="badge ${i<3?'b-ENTRA':'b-NEUTRO'}">${esc(d.s)} ${esc(d.rs)}</span>`).join('')}</div></div>`:''}${panorama(k)}</div>`;if(ap)$('regWhat').open=true}
 const ST_TXT={forte:'in forza',neutra:'neutra',debole:'debole'},ST_CLS={forte:'b-ENTRA',neutra:'b-NEUTRO',debole:'b-EVITA'};
 function panorama(k){const C=Array.isArray(k.classes)?k.classes.filter(d=>d&&CLS_ORDER.includes(d.c)):[];if(!C.length)return'';
   return`<details class="pdet" style="margin-top:6px"><summary>Panorama: cosa è forte adesso, per classe di attivo</summary>
