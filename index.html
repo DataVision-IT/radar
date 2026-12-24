@@ -975,7 +975,7 @@ const Lock={cfg:lsGet('ar_lock',null),hiddenAt:0,
     const h=await this.derive(pin,this.unb64(this.cfg.s),this.cfg.it),b=this.cfg.h;let d=h.length^b.length;for(let i=0;i<Math.max(h.length,b.length);i++)d|=(h.charCodeAt(i)||0)^(b.charCodeAt(i)||0);
     if(d===0){lsSet('ar_lockfail',{n:0,until:0});return{ok:true}}
     const n=f.n+1,delay=n>=3?Math.min(15*Math.pow(2,n-3),900):0;lsSet('ar_lockfail',{n,until:delay?now+delay*1000:0});return{ok:false,wait:delay}}};
-function wipeLocal(){try{Object.keys(localStorage).filter(k=>k.startsWith('ar_')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+function wipeLocal(){try{Push.via()}catch(e){}try{Object.keys(localStorage).filter(k=>k.startsWith('ar_')).forEach(k=>localStorage.removeItem(k))}catch(e){}
   try{caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)))}catch(e){}setTimeout(()=>location.replace(location.pathname),300)}
 if(Lock.on())document.body.classList.add('locked');
 const CHECKS=['Broker in regime amministrato scelto (es. Directa, Fineco) — le tasse sulle plusvalenze le gestisce lui','Commissioni verificate: profilo variabile (es. 0,19% con minimo) o PAC a zero commissioni sugli ETF','Regola personale: nessun ingresso per emotività o notizia social; ogni ingresso passa dal Calcolatore e ha stop-loss e tesi scritti nel Diario'];
@@ -997,7 +997,7 @@ const safeId=s=>String(s).replace(/[^A-Za-z0-9]/g,'_');
 const enc=encodeURIComponent;
 // Solo progetti Supabase (come la CSP del sito) oppure localhost per le prove: un link d'invito non può puntare l'app verso un server qualsiasi.
 const okUrl=u=>/^(https:\/\/[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?\.supabase\.co|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/i.test(String(u).replace(/\/+$/,''));
-(function(){try{const m=location.hash.match(/^#cfg=(.+)$/);if(!m)return;const c=JSON.parse(atob(decodeURIComponent(m[1])));
+var DA_NOTIFICA='';(function(){try{const n=location.hash.match(/^#apri=([\^A-Z0-9.\-]{1,12})$/);if(n){DA_NOTIFICA=n[1];history.replaceState(null,'',location.pathname+location.search);return}const m=location.hash.match(/^#cfg=(.+)$/);if(!m)return;const c=JSON.parse(atob(decodeURIComponent(m[1])));
   if(c&&okUrl(c.url)&&c.key&&String(c.room).length>=20){state.pendingCfg={url:c.url,key:c.key,room:c.room}}
   history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 const Cloud={cfg:lsGet('ar_cloud',null),
@@ -1035,6 +1035,7 @@ async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pu
     const er=rows.find(x=>x.col==='extras'&&x.id==='latest');if(er&&er.data&&(!state.extras||state.extras.updated!==er.data.updated)){state.extras=er.data;fermaVista(()=>{if(mergeExtras())renderRadar();try{renderDiary()}catch(e){}})}
     const nr=rows.find(x=>x.col==='extras'&&x.id==='news');if(nr&&nr.data&&(!state.news||state.news.updated!==nr.data.updated)){state.news=nr.data;fermaVista(()=>{paintNews();renderSalute();try{renderToday()}catch(e){}})}
     const an=rows.find(x=>x.col==='extras'&&x.id==='analisti');if(an&&an.data&&(!state.an||state.an.updated!==an.data.updated)){state.an=an.data;paintNews()}
+    const ps=rows.find(x=>x.col==='alerts'&&x.id==='push_srv');if(ps&&ps.data){const pk=JSON.stringify(ps.data);if(state.psrvK!==pk){state.psrvK=pk;state.psrv=ps.data;Push.paint()}Push.check()}
     const yy=rows.find(x=>x.col==='extras'&&x.id==='anni');if(yy&&yy.data&&(!state.yr||state.yr.updated!==yy.data.updated)){state.yr=yy.data;paintNews()}
     const bf=rows.find(x=>x.col==='backtest'&&x.id==='bilanci');if(bf&&bf.data&&(!state.btF||state.btF.updated!==bf.data.updated)){state.btF=bf.data;const lp=$('legPast');if(lp)lp.innerHTML=legPastHTML(state.bt)}
     const br=rows.find(x=>x.col==='backtest'&&x.id==='latest');if(br&&br.data&&(!state.bt||state.bt.updated!==br.data.updated)){state.bt=br.data;fermaVista(()=>{renderBt();renderSim()});const lp=$('legPast');if(lp)lp.innerHTML=legPastHTML(state.bt);const ox=state.openT&&state.items.find(i=>i.t===state.openT);if(ox&&etfGr(ox)&&$('shVer'))$('shVer').innerHTML=etfVerdict(ox)}
@@ -1046,6 +1047,40 @@ async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pu
 function cloudTick(){if(document.hidden||!Cloud.on())return;flush().then(pull)}
 function cloudMigrate(){state.journal.forEach(j=>outbox.push({op:'set',col:'journal',id:j.id,data:j}));state.watch.forEach(w=>outbox.push({op:'set',col:'watch',id:safeId(w.t),data:w}));
   outbox.push({op:'set',col:'settings',id:'plan',data:state.plan});lsSet('ar_outbox',outbox)}
+/* NOTIFICHE SUL TELEFONO: l'iscrizione va nell'archivio privato, lo scanner manda gli stessi avvisi di Telegram. Testo cifrato fino al telefono */
+var Push={msg:'',busy:false,
+  can(){return'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window},
+  on(){return!!lsGet('ar_push',0)},
+  dev(){let d=lsGet('ar_dev','');if(!/^[a-z0-9]{16}$/.test(d)){d=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>'abcdefghijklmnopqrstuvwxyz234567'[x%32]).join('');lsSet('ar_dev',d)}return'pushdev-'+d},
+  key(){const k=state.psrv&&state.psrv.k;return typeof k==='string'&&/^[A-Za-z0-9_-]{87}$/.test(k)?k:''},
+  bytes(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0))},
+  b64(b){return b?btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):''},
+  ok(){const o=state.psrv&&state.psrv.ok&&state.psrv.ok[Push.dev()],e=lsGet('ar_pushE','');return o&&e&&o.s===e?String(o.at||''):''},
+  async sub(){const r=await navigator.serviceWorker.ready,k=Push.key();let s=await r.pushManager.getSubscription();
+    if(s&&s.options&&s.options.applicationServerKey&&Push.b64(s.options.applicationServerKey)!==k){await s.unsubscribe();s=null}
+    if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Push.bytes(k)});
+    const o={e:s.endpoint,p:Push.b64(s.getKey('p256dh')),a:Push.b64(s.getKey('auth')),k},g=JSON.stringify(o);
+    if(lsGet('ar_pushS','')!==g){dbSet('alerts/'+Push.dev(),Object.assign({at:new Date().toISOString()},o));lsSet('ar_pushS',g);lsSet('ar_pushE',o.e.slice(-24))}},
+  async start(){if(Push.busy)return;Push.busy=true;Push.msg='';
+    try{const p=await Notification.requestPermission();if(p!=='granted'){Push.msg=p==='denied'?'Il telefono le ha bloccate. Tieni premuta l\'icona dell\'app › Informazioni app › Notifiche, e attivale. Poi riprova qui.':'Permesso non dato: riprova quando vuoi.';return}
+      if(!Push.key()){pullFull=0;await pull()}if(!Push.key()){Push.msg='Il server le sta preparando: riprova tra qualche minuto a borse aperte.';return}
+      await Push.sub();lsSet('ar_push',1)}
+    catch(e){Push.msg='Non riesco ad attivarle su questo dispositivo ('+(e&&e.name||'errore')+'). Riprova tra poco.'}finally{Push.busy=false;Push.paint()}},
+  /* a ogni apertura: se il browser ha cambiato iscrizione o il server ha cambiato chiave, si aggiorna da sola */
+  async check(){if(!Push.on()||!Push.can()||!Cloud.on()||!Push.key()||Notification.permission!=='granted'||Push.busy)return;Push.busy=true;try{await Push.sub()}catch(e){}finally{Push.busy=false}},
+  async via(){const era=Push.on();['ar_push','ar_pushS','ar_pushE'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});if(!era||!Push.can())return;
+    try{const r=await navigator.serviceWorker.getRegistration(),s=r&&await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}},
+  async stop(){dbDel('alerts/'+Push.dev());await Push.via();Push.msg='Notifiche spente su questo telefono.';Push.paint()},
+  async test(){try{const r=await navigator.serviceWorker.ready;await r.showNotification('TradingRadar',{body:'Così vedrai gli avvisi. Toccala per aprire l\'app.',icon:'icon-192.png?v=2',badge:'badge.png',tag:'prova'})}catch(e){Push.msg='Il telefono non la mostra: controlla i permessi delle notifiche.';Push.paint()}},
+  paint(){const e=$('pushBox');if(e)e.innerHTML=Push.html()},
+  html(){const m=Push.msg?`<p class="note" role="status" style="margin:8px 0 0;color:var(--wn)">${esc(Push.msg)}</p>`:'',P=t=>`<p class="note" style="margin:0">${t}</p>`;
+    if(!Push.can())return P('Questo browser non le permette. Su Android apri l\'app dall\'icona installata con Chrome.');
+    if(!Cloud.on())return P('Prima collega Supabase, qui sopra: è da lì che partono gli avvisi.');
+    if(Push.on()&&Notification.permission==='granted'){const o=Push.ok(),d=o?new Date(o):null;
+      return`<div style="font-weight:700;color:${o?'var(--up)':'var(--wn)'}">${o?'Attive':'Quasi pronte'}</div>`+P(o?'Confermate il '+esc(d.toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+'. Ricevi gli stessi avvisi di Telegram: stop, target e livelli raggiunti, posizioni da rivedere, novità del Radar e riepilogo delle 8.':'Riceverai «Notifiche attive» appena il server vede questo telefono: un paio di minuti a borse aperte, altrimenti al giro successivo.')+`<div class="grid2" style="margin-top:10px"><button class="btn ghost" data-push-test>Esempio</button><button class="btn ghost" data-push-off>Spegni</button></div>`+m}
+    return P('Avvisi con il logo di TradingRadar, anche ad app chiusa: stop, target e livelli raggiunti, novità e riepilogo delle 8. Telegram resta attivo come riserva.')+`<button class="btn" style="margin-top:10px;width:100%" data-push-on>Attiva le notifiche</button>`+m+P('<span style="display:block;margin-top:8px;font-size:12px">Il testo compare anche sulla schermata di blocco. Non sostituiscono uno stop messo sul broker: possono arrivare in ritardo.</span>')}};
+/* tocco su una notifica: si apre il titolo, se c'è; altrimenti il Diario */
+function apriDa(t){t=String(t||'').toUpperCase();if(!/^[\^A-Z0-9.\-]{1,12}$/.test(t))return;if(state.items.some(i=>i.t===t))openSheet(t);else goTab('diary')}
 function dbSet(path,obj){const [c,i]=path.split('/');if(state.db){try{state.db.doc(path).set(obj)}catch(e){}}else if(Cloud.on())queue({op:'set',col:c,id:i,data:obj})}
 function dbDel(path){const [c,i]=path.split('/');if(state.db){try{state.db.doc(path).delete()}catch(e){}}else if(Cloud.on())queue({op:'del',col:c,id:i})}
 function persist(){lsSet('ar_plan',state.plan);lsSet('ar_journal',state.journal);lsSet('ar_watch',state.watch)}
@@ -2249,6 +2284,8 @@ function openSettings(){
     <div class="grid2" style="margin-top:12px"><button class="btn" data-cfg-save>Collega</button><button class="btn ghost" data-cfg-invite ${Cloud.on()?'':'disabled'}>Copia link per un altro dispositivo</button></div>
     <div id="cfgMsg" class="note" style="margin-top:8px;word-break:break-all">${Cloud.on()?'Collegato. Il link porta tutte e tre le impostazioni su un altro tuo dispositivo.':'I dati restano su questo dispositivo finché non colleghi Supabase.'}</div>
     ${Cloud.on()?'<button class="btn red sm" style="margin-top:10px" data-cfg-off>Scollega</button>':''}</div>`}
+  <h3>Notifiche sul telefono</h3>
+  <div class="card" id="pushBox">${Push.html()}</div>
   <h3>Sicurezza di questo dispositivo</h3>
   <div class="card">${Lock.on()?`<div class="note">Blocco con PIN attivo. Si inserisce quando riapri l\'app.</div>
     <label for="pinAuto" style="margin-top:10px">Richiedi il PIN dopo</label><select id="pinAuto"><option value="0" ${Lock.cfg.auto==0?'selected':''}>Ogni volta che torno nell\'app</option><option value="2" ${Lock.cfg.auto==2?'selected':''}>2 minuti fuori dall\'app</option><option value="5" ${Lock.cfg.auto==5?'selected':''}>5 minuti</option><option value="15" ${Lock.cfg.auto==15?'selected':''}>15 minuti</option></select>
@@ -2291,7 +2328,7 @@ const LEGAL=[
  ['Fonti dei dati e limiti',`<p>I loghi ufficiali sono facoltativi e arrivano da Brandfetch (i marchi restano dei rispettivi proprietari). Il pulsante «Grafico dal vivo» mostra una pagina di TradingView, un servizio esterno: i prezzi possono essere ritardati e non sono garantiti in tempo reale. Prezzi e bilanci: Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca. Bilanci dei titoli americani e acquisti degli insider: documenti pubblici depositati alla SEC (EDGAR). Controllo incrociato dei prezzi dei titoli americani: Twelve Data, piano gratuito per uso personale. Elenchi degli indici: un dataset pubblico su GitHub e Wikipedia (CC BY-SA). Costi degli ETF e codici ISIN: schede pubbliche di justETF. BTP, azioni ed ETF di Milano: pagine pubbliche di Borsa Italiana. Notizie: titoli e link da Google News, più Finnhub se attivo; i testi restano dei rispettivi editori. Prezzi USA in diretta, solo se li attivi con la tua chiave: Finnhub, piano gratuito per uso personale.</p>
   <p>Sono fonti gratuite e non ufficiali: i dati possono essere in ritardo, incompleti o sbagliati. Prima di operare controlla prezzo, costi e tasse con il tuo intermediario.</p>
   <p>I dati servono per uso personale: non condividere l\'indirizzo del sito e non rivendere i dati.</p>`],
- ['Privacy',`<p>L\'app non usa pubblicità, statistiche di visita né cookie di tracciamento. Solo se attivi i loghi ufficiali, il browser carica le immagini da Brandfetch, che vede il tuo indirizzo IP e i simboli dei titoli mostrati. Solo se attivi i prezzi in diretta, il browser si collega a Finnhub (prezzi, capitalizzazione, valutazione, analisti e notizie USA), che vede il tuo indirizzo IP, la tua chiave e i simboli dei titoli mostrati. Solo se tocchi il grafico dal vivo, il browser carica una pagina di TradingView, che vede il tuo indirizzo IP e il simbolo del titolo; l\'app non le invia altro.</p>
+ ['Privacy',`<p>L\'app non usa pubblicità, statistiche di visita né cookie di tracciamento. Solo se attivi i loghi ufficiali, il browser carica le immagini da Brandfetch, che vede il tuo indirizzo IP e i simboli dei titoli mostrati. Solo se attivi i prezzi in diretta, il browser si collega a Finnhub (prezzi, capitalizzazione, valutazione, analisti e notizie USA), che vede il tuo indirizzo IP, la tua chiave e i simboli dei titoli mostrati. Solo se tocchi il grafico dal vivo, il browser carica una pagina di TradingView, che vede il tuo indirizzo IP e il simbolo del titolo; l\'app non le invia altro. Solo se attivi le notifiche sul telefono, gli avvisi passano dal servizio di consegna del browser (Google per Chrome): il testo è cifrato e lo legge solo il tuo telefono, il servizio vede soltanto quando arriva un avviso.</p>
   <p>Piano, diario, watchlist, regole e simulatore stanno sul tuo dispositivo. Se colleghi Supabase, una copia viene salvata nel tuo progetto Supabase privato, protetta dal tuo codice personale: non condividerlo e non pubblicarlo. Il sito pubblico contiene solo dati di mercato, mai la tua watchlist né il tuo diario.</p>
   <p>Gli avvisi Telegram, se li attivi, passano dal tuo bot e dalla tua chat. Puoi cancellare i dati di questo dispositivo da Impostazioni, e scaricarne una copia con Esporta.</p>
   <p>I dati sono tuoi e li gestisci tu. Oltre a te, li vedono solo i servizi che scegli di collegare: GitHub (ospita il sito e lo scanner), Supabase (copia di piano e diario), Telegram (avvisi).</p>`],
@@ -2568,6 +2605,9 @@ document.addEventListener('click',e=>{
   if(g('[data-bf-save]')){const v=$('bfId').value.trim(),m=$('bfMsg');if(!/^[A-Za-z0-9_-]{6,64}$/.test(v)){m.className='note bad';m.textContent='ID non valido: solo lettere, numeri, - e _ (da 6 a 64).';return}
     try{localStorage.setItem(BF_KEY,v)}catch(err){m.className='note bad';m.textContent='Non riesco a salvare su questo dispositivo.';return}m.className='note';m.textContent='Salvato. Riapri una scheda per vedere i loghi.';if(typeof renderPaper==='function')renderPaper();return}
   if(g('[data-bf-off]')){try{localStorage.removeItem(BF_KEY)}catch(err){}const m=$('bfMsg');m.className='note';m.textContent='Loghi disattivati.';return}
+  if(g('[data-push-on]')){g('[data-push-on]').disabled=true;return void Push.start()}
+  if(g('[data-push-off]'))return void Push.stop();
+  if(g('[data-push-test]'))return void Push.test();
   if(g('[data-legal]'))return openLegal();
   if(g('[data-legal-back]'))return openSettings();
   if(g('[data-export-json]'))return exportJson();
@@ -2575,7 +2615,7 @@ document.addEventListener('click',e=>{
   if(g('[data-ack]')){lsSet('ar_ack',1);$('legalBar').hidden=true;return}
   if(g('[data-cfg-save]'))return saveCfg();
   if(g('[data-cfg-invite]'))return inviteCfg();
-  if(g('[data-cfg-off]')){Cloud.cfg=null;lsSet('ar_cloud',null);outbox=[];lsSet('ar_outbox',[]);sync.state='off';paintSync();return openSettings()}
+  if(g('[data-cfg-off]')){Push.via();Cloud.cfg=null;lsSet('ar_cloud',null);outbox=[];lsSet('ar_outbox',[]);sync.state='off';paintSync();return openSettings()}
   if(el=g('.tabbar button'))return goTab(el.dataset.tab);
   if(el=g('[data-fpre]')){const pr=FLT_PRE[+el.dataset.fpre];if(pr){const same=Object.keys(pr[1]).length===fltCount()&&Object.keys(pr[1]).every(k=>state.flt[k]===pr[1][k]);state.flt=same?{}:Object.assign({},pr[1]);state.shown=40;renderRadar()}return}
   if(g('#fltReset')){state.flt={};state.shown=40;return renderRadar()}
@@ -2660,13 +2700,13 @@ $('jAdd').addEventListener('click',()=>{const t=$('jTk').value.trim().toUpperCas
 $('jTk').addEventListener('input',resetCool);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='introV'&&INTRO_V.some(a=>a[0]===e.target.value))try{localStorage.setItem('ar_introv',e.target.value)}catch(x){}if(e.target&&e.target.id==='introX'&&INTRO_X.some(a=>a[0]===e.target.value))try{localStorage.setItem('ar_introx',e.target.value)}catch(x){}});
 
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){const u=$('updBar');if(u)u.hidden=false}})}catch(e){}}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{const k=e.data&&e.data.apri;if(typeof k==='string'){const go=()=>document.getElementById('intro')?setTimeout(go,150):apriDa(k);setTimeout(go,350)}});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){const u=$('updBar');if(u)u.hidden=false}})}catch(e){}}
 syncPlanInputs();renderPlan();renderSim();renderCalc();renderCosti();profFill();renderBtp();renderBtpDiary();renderPaper();renderDiary();
 /* la sincronizzazione col cloud parte a intro finita: il suo rendering pesante non deve bloccare l'animazione */
 /* prima si scaricano i file (leggero), poi parte il disegno, e i titoli si preparano a disegno finito: sul telefono quel lavoro dura più di un secondo e bloccava il raggio */
 ['market','events','btp','signals'].forEach(k=>preJ('data/'+k+'.json'));preCloud();
 if($('intro'))requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(introGo,40)));
-var BT={};window.introStill.then(()=>{BT.a=performance.now();return loadData(true)}).then(()=>{renderDiary();BT.b=performance.now();requestAnimationFrame(()=>requestAnimationFrame(introEnd));window.introDone.then(()=>{BT.c=performance.now();initDb();lateData();if(state.pendingCfg)openSettings()})});
+var BT={};window.introStill.then(()=>{BT.a=performance.now();return loadData(true)}).then(()=>{renderDiary();BT.b=performance.now();requestAnimationFrame(()=>requestAnimationFrame(introEnd));window.introDone.then(()=>{BT.c=performance.now();initDb();lateData();if(DA_NOTIFICA)apriDa(DA_NOTIFICA);if(state.pendingCfg)openSettings()})});
 </script>
 </body>
 </html>

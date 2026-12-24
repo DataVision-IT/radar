@@ -25,6 +25,7 @@ import gem as gemmod
 import notizie
 import analisti
 import anni
+import notifiche
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market.json"
@@ -658,6 +659,18 @@ def cloud_put(col, id_, data):
     except Exception as e:
         print(f"[warn] {col}/{id_} non scritto: {e}", file=sys.stderr); return False
 
+def cloud_push():
+    """In una lettura sola: il documento del server e i telefoni iscritti alle notifiche. None se la lettura non riesce (mai confuso con "nessuno")."""
+    if not cloud_ready(): return None
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"{os.getenv('SUPABASE_URL').rstrip('/')}/rest/v1/ar_docs?select=id,data&col=eq.alerts&id=like.push*", headers=cloud_hdr()), timeout=20) as r: L = json.load(r)
+        return next((x["data"] for x in L if x["id"] == "push_srv"), None), {x["id"]: x["data"] for x in L if str(x["id"]).startswith("pushdev-") and isinstance(x["data"], dict)}
+    except Exception as e: print(f"[warn] notifiche non lette: {type(e).__name__}", file=sys.stderr); return None
+
+def cloud_del(col, id_):
+    try: urllib.request.urlopen(urllib.request.Request(f"{os.getenv('SUPABASE_URL').rstrip('/')}/rest/v1/ar_docs?col=eq.{urllib.parse.quote(col)}&id=eq.{urllib.parse.quote(id_)}", headers=cloud_hdr({"Prefer": "return=minimal"}), method="DELETE"), timeout=20).read()
+    except Exception as e: print(f"[warn] {col} non cancellato: {type(e).__name__}", file=sys.stderr)
+
 def rooms(): return [r.strip() for r in os.getenv("ROOM_CODE", "").split(",") if r.strip()]
 
 def each_room(fn):
@@ -901,6 +914,30 @@ def telegram(text):
     data = urllib.parse.urlencode({"chat_id": chat, "text": text[:3900]}).encode()
     try: urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/sendMessage", data, timeout=20)
     except Exception as e: print(f"[warn] telegram: {str(e).replace(tok, '***')}", file=sys.stderr)
+
+def notifica(text, tipo):
+    """Gli stessi avvisi di Telegram come notifiche dell'app. Non deve mai fermare il resto."""
+    def una():
+        P = cloud_push()
+        if not P or not P[1]: return 0
+        ok, via = notifiche.invia(notifiche.messaggi(text, tipo), P[1])
+        for i in via: cloud_del("alerts", i)
+        return sum(ok.values())
+    try:
+        n = sum(each_room(una))
+        if n: print(f"[notifiche] {n} consegnate ({tipo})", file=sys.stderr)
+    except Exception as e: print(f"[notifiche] non inviate: {type(e).__name__}", file=sys.stderr)
+
+def notifiche_giro():
+    """Prepara la chiave per l'app e conferma i telefoni appena iscritti."""
+    def uno():
+        P = cloud_push()
+        if P is None: return
+        doc, nuovo, via = notifiche.giro(P[0], P[1])
+        for i in via: cloud_del("alerts", i)
+        if nuovo: cloud_put("alerts", "push_srv", doc); print(f"[notifiche] pronte, {len(doc.get('ok') or {})} telefoni confermati", file=sys.stderr)
+    try: each_room(uno)
+    except Exception as e: print(f"[notifiche] giro non riuscito: {type(e).__name__}", file=sys.stderr)
 
 def early(it):
     x, m = it.get("x", {}), it["m"]
@@ -1280,7 +1317,8 @@ def quick_main():
             cloud_put("alerts", "state", state)
     finally:
         os.environ["ROOM_CODE"] = orig
-    if msgs_all: telegram("TradingRadar\n\n" + "\n\n".join(msgs_all))
+    if msgs_all: telegram("TradingRadar\n\n" + "\n\n".join(msgs_all)); notifica("\n\n".join(msgs_all), "rapido")
+    notifiche_giro()
     print(f"OK rapido: {len(quotes)}/{len(tickers)} prezzi{eta_usa(quotes, now)}, {len(HOT['q'])} in evidenza, Milano {sum(1 for t, _, _ in mi if t in BI)}/{len(mi)}, GEM {len(gems)}/{len(gem_isin)}, notizie {news_n}, {len(msgs_all)} avvisi, {len(rooms())} stanze")
 
 def quick_loop(max_min=55, every=60, now_fn=None, sleep_fn=None, clock=None):
@@ -1431,7 +1469,7 @@ def main():
             exit_msgs += exit_alerts(exits, lst, st, today); exit_msgs += event_alerts(load_events(), st, today); cloud_put("alerts", "state", st)
     finally:
         os.environ["ROOM_CODE"] = orig
-    if exit_msgs: telegram("TradingRadar: verifica uscite\n\n" + "\n\n".join(exit_msgs))
+    if exit_msgs: telegram("TradingRadar: verifica uscite\n\n" + "\n\n".join(exit_msgs)); notifica("\n\n".join(exit_msgs), "uscite")
     OUT.parent.mkdir(exist_ok=True)
     btp_update()
     try: (OUT.parent / "events.json").write_text((Path(__file__).parent / "events.json").read_text(encoding="utf-8"), encoding="utf-8")
@@ -1450,7 +1488,8 @@ def main():
     OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
                                "stats": {"universe": len(uni), "scanned": len(rows)}, "salute": SALUTE, "isinMiss": miss, "fx": fx, "items": items}, separators=(",", ":")))
     msg = digest(items_all, prev_doc.get("items", []) + old_priv, watch, market, prev_doc.get("market"))
-    if msg and prev_doc: telegram("TradingRadar\n\n" + msg)
+    if msg and prev_doc: telegram("TradingRadar\n\n" + msg); notifica(msg, "novita")
+    notifiche_giro()
     print(f"OK: {len(items)} titoli in output, {len(rows)} analizzati su {len(uni)}; insider: {len(insiders)}")
 
 CANDLES = ROOT / "data" / "candles.json"
@@ -1523,7 +1562,7 @@ def mattina_main():
                 if c.get("er"): cal.append((str(c["t"]), "conti", str(c["er"])))
                 if c.get("ex"): cal.append((str(c["t"]), "stacco del dividendo", str(c["ex"])))
             text = mattinamod.build(today, regime, events, new_sigs, jn, wt, q.get("q") or {}, ex, btp_lines, at, cal)
-            telegram(text); sent_n += 1
+            telegram(text); notifica(text, "mattina"); sent_n += 1
             if not force:   # una prova a mano non deve far saltare il vero riepilogo delle 8
                 state.setdefault("sent", {})[key] = today.isoformat(); cloud_put("alerts", "state", state)
     finally:

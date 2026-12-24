@@ -53,7 +53,7 @@ jobs:
       - name: Prepara il sito
         run: |
           mkdir site
-          cp index.html manifest.webmanifest sw.js robots.txt icon.svg icon-180.png icon-192.png icon-512.png icon-maskable-512.png site/
+          cp index.html manifest.webmanifest sw.js robots.txt icon.svg icon-180.png icon-192.png icon-512.png icon-maskable-512.png badge.png site/
           cp -r data site/data
           python tools/harden.py site/index.html   # CSP con impronte degli script, anti-iframe, niente referrer
 

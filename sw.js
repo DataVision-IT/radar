@@ -12,3 +12,15 @@ self.addEventListener("fetch", e => {
   e.respondWith((lenta ? Promise.any([net, lenta]) : net)
     .catch(() => caches.match(e.request).then(r => r || (isData ? new Response("{}", {headers: {"content-type": "application/json"}}) : caches.match("index.html")))));
 });
+// Notifiche: il testo arriva già decifrato dal browser. Un tocco apre l'app sul titolo.
+self.addEventListener("push", e => {
+  let d = {}; try { d = e.data.json() || {}; } catch (x) {}
+  const s = (v, n, z) => typeof v === "string" && v ? v.slice(0, n) : z;
+  e.waitUntil(self.registration.showNotification(s(d.t, 90, "TradingRadar"), {body: s(d.b, 900, "C'è un avviso nuovo."), icon: "icon-192.png?v=2", badge: "badge.png", tag: s(d.g, 80, "avviso"), renotify: true, lang: "it", data: {k: s(d.k, 12, "")}}));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close(); const k = (e.notification.data || {}).k || "", v = /^[\^A-Z0-9.\-]{1,12}$/.test(k) ? k : "";
+  e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(L => {
+    const c = L.find(x => x.url.startsWith(self.registration.scope)); if (!c) return self.clients.openWindow("./" + (v ? "#apri=" + v : ""));
+    if (v) c.postMessage({apri: v}); return c.focus(); }));
+});
