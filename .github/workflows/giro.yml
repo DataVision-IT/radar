@@ -31,7 +31,7 @@ jobs:
       - run: pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
       - name: Giro
         env:
-          TITOLI: "40"
+          TITOLI: ${{ github.event_name == 'schedule' && '60' || '200' }}
           GRAFICI: "10"
         run: python tests/giro_casuale.py
       - name: Avviso
