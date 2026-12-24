@@ -15,7 +15,7 @@ chk('scrollbar-width:none' in src and 'html:has(#intro)' in src and '#intro{posi
 with sync_playwright() as p:
     b = p.chromium.launch(); pi = b.new_page(viewport={'width': 360, 'height': 705}); ei = []; pi.on('pageerror', lambda e: ei.append(str(e)))
     pi.add_init_script("localStorage.setItem('ar_introv','classica')")
-    pi.goto('http://127.0.0.1:8912/index.html'); pi.wait_for_timeout(1500); g = pi.evaluate("[!!document.querySelector('#intro.go'),state.items.length,document.getAnimations().length>5]"); pi.wait_for_timeout(4000); g2 = pi.evaluate("[!!$('intro'),state.items.length>5]")
+    pi.goto('http://127.0.0.1:8912/index.html'); pi.wait_for_timeout(1000); g = pi.evaluate("[!!document.querySelector('#intro.go'),state.items.length,document.getAnimations().length>5]"); pi.wait_for_timeout(4000); g2 = pi.evaluate("[!!$('intro'),state.items.length>5]")
     chk(g == [True, 0, True] and g2 == [False, True] and not ei, 'intro in movimento senza caricamenti, poi app pronta (%s %s %s)' % (g, g2, ei))
     pi.evaluate("sessionStorage.clear()"); pi.reload(); pi.wait_for_timeout(900); pi.mouse.click(180, 350); pi.wait_for_timeout(900); chk(pi.evaluate("[!!$('intro'),state.items.length>5]") == [False, True], 'un tocco salta l intro e apre subito l app'); pi.close()
     pg = b.new_page(viewport={'width': 390, 'height': 800}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
