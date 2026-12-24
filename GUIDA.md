@@ -777,6 +777,8 @@ In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancan
 
 **Grafico dal vivo e ISIN.** Da dicembre 2026 TradingView tiene gli ETF di Milano sotto `EURONEXT:` e le azioni sotto `MIL:` (`tvList`). Se un giorno cambia ancora, sotto il grafico c'è «Prova l'altro codice». Nei riquadri di watchlist, portafoglio di prova e diario c'è l'ISIN: un tocco lo copia.
 
+**Giro a caso.** Ogni notte `giro.yml` apre l'app online su uno schermo da 360 px e prova schermate, 40 titoli di borse diverse, impostazioni, calcolatore con numeri strani e 10 grafici TradingView veri, scelti a sorte (`tests/giro_casuale.py`). Cerca errori, valori rotti, cose fuori dallo schermo, schermate vuote e simboli non riconosciuti. Se trova qualcosa scrive su Telegram. Il numero «seme» permette di ripetere lo stesso giro. Non entra nei dati privati.
+
 ### 7.1 octotricies · Apertura con rete lenta, prezzi USA della watchlist
 
 - **Apertura.** Prima il logo aspettava la rete (6,7 secondi misurati sul telefono). Ora la rete ha un quarto di secondo: poi si entra con l'ultima analisi salvata sul telefono, il cartellino in alto dice «Aggiorno», e quella nuova prende il suo posto appena arriva. Notizie e prezzi dal cloud si chiedono già durante il disegno. Se la pagina stessa tarda oltre 1,5 secondi si apre la copia salvata.

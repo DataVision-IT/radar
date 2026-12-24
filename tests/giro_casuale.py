@@ -1,0 +1,75 @@
+"""Giro a caso sull'app vera: schermate, titoli, calcoli e grafici scelti a sorte, su un telefono da 360 px.
+Cerca errori, valori rotti, cose che escono dallo schermo e grafici che TradingView non riconosce.
+SITO = indirizzo da provare (predefinito: quello online). SEME = ripete lo stesso giro. Scrive /tmp/giro.txt."""
+import os, random, re, sys, time
+from playwright.sync_api import sync_playwright
+SITO = os.getenv('SITO', 'https://datavision-it.github.io/radar/'); SEME = os.getenv('SEME') or time.strftime('%Y%m%d%H'); R = random.Random(SEME); N = int(os.getenv('TITOLI', '30')); G = int(os.getenv('GRAFICI', '8'))
+guai = {}; fatti = 0
+def guaio(dove, cosa): guai.setdefault(cosa, []).append(dove); print('GUAIO', dove, '-', cosa, flush=True)
+ROTTO = re.compile(r'\b(NaN|undefined|Infinity)\b|\[object |\$\{|null%')
+MALE = re.compile(r'simbolo non valido|simbolo non esiste|invalid symbol|symbol doesn.t exist|only available on tradingview|disponibile solo su tradingview', re.I)
+GUARDA = """()=>{const T=document.body.innerText,W=innerWidth,o=[];const box=document.querySelector('#sheet.on>div')||document.querySelector('.tab.on')||document.body;
+ for(const e of box.querySelectorAll('*')){const r=e.getBoundingClientRect();if(!r.width||!r.height||r.right<=W+1)continue;let p=e,sc=false;while((p=p.parentElement)&&p!==document.body){const s=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(s.overflowX)&&p!==box){sc=true;break}}if(!sc){o.push((e.className&&e.className.baseVal===undefined?e.tagName+'.'+e.className:e.tagName)+' '+(e.textContent||'').trim().slice(0,30));if(o.length>2)break}}
+ return{t:T,larga:document.documentElement.scrollWidth>W+1,fuori:o,vuota:(box.innerText||'').trim().length<15}}"""
+with sync_playwright() as p:
+    b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); pg = c.new_page(); qui = ['apertura']
+    pg.on('pageerror', lambda e: guaio(qui[0], 'errore: ' + str(e)[:140])); pg.on('dialog', lambda d: d.dismiss())
+    def vai(dove, js=None, attesa=350):
+        global fatti; qui[0] = dove; fatti += 1
+        try:
+            if js: pg.evaluate(js)
+            pg.wait_for_timeout(attesa); g = pg.evaluate(GUARDA)
+        except Exception as e: return guaio(dove, 'non si apre: ' + str(e).split('\n')[0][:120])
+        m = ROTTO.search(g['t'])
+        if m: i = max(0, m.start() - 40); guaio(dove, 'valore rotto: …%s…' % ' '.join(g['t'][i:m.end() + 20].split()))
+        if g['larga']: guaio(dove, 'la pagina si allarga oltre lo schermo')
+        for f in g['fuori']: guaio(dove, 'esce dallo schermo: ' + f)
+        if g['vuota']: guaio(dove, 'schermata vuota')
+    pg.goto(SITO + ('&' if '?' in SITO else '?') + 'nointro'); pg.wait_for_function("state.items&&state.items.length>20", timeout=60000); pg.wait_for_timeout(2500)
+    if pg.evaluate("state.data&&state.data.source==='demo'") and 'github.io' in SITO: guaio('apertura', 'dati demo al posto di quelli veri')
+    I = pg.evaluate("state.items.map(i=>({t:i.t,s:i.s,isin:i.isin||''}))"); print('seme', SEME, '-', len(I), 'titoli in elenco')
+    # gruppi diversi, così capitano anche le borse e i tipi rari
+    gr = {}
+    for x in I: gr.setdefault(('ETF ' if x['s'] == 'ETF' else '') + (x['t'].rsplit('.', 1)[1] if re.search(r'\.[A-Z]{1,2}$', x['t']) else 'USA' if '-USD' not in x['t'] else 'cripto'), []).append(x)
+    for v in gr.values(): R.shuffle(v)
+    scelti = []
+    while len(scelti) < min(N, len(I)):
+        for k in sorted(gr):
+            if gr[k] and len(scelti) < N: scelti.append(gr[k].pop())
+    print('gruppi:', ', '.join(sorted(gr)))
+    pos = [{'id': 'g%d' % i, 't': x['t'], 'price': 10 + i, 'amt': 1000, 'date': '2026-12-%02d' % (1 + i)} for i, x in enumerate(scelti[:6])]
+    pg.evaluate("([p,w])=>{state.plan.paper=p;state.watch=w.map(t=>({t,note:'prova',target:1,addedAt:new Date().toISOString()}));renderDiary();renderPaper()}", [pos, [x['t'] for x in scelti[6:12]]])
+    T = pg.evaluate("[...document.querySelectorAll('.tab')].map(e=>e.id.slice(2))"); R.shuffle(T)
+    for t in T:
+        vai('scheda ' + t, "goTab(%r)" % t, 700); pg.evaluate("document.querySelectorAll('.tab.on details').forEach(d=>d.open=true)"); vai('scheda %s, tutto aperto' % t)
+    for x in scelti:
+        vai('titolo ' + x['t'], "openSheet(%r)" % x['t']); pg.evaluate("document.querySelectorAll('#sheet details').forEach(d=>d.open=true)"); vai('titolo %s, tutto aperto' % x['t'], attesa=120); pg.evaluate("closeSheet()")
+    for k in pg.evaluate("Object.keys(SET)"): vai('impostazioni ' + k, "openSettings(%r)" % k, 200)
+    vai('impostazioni', "openSettings()"); pg.evaluate("closeSheet()"); pg.evaluate("goTab('calc')")
+    for _ in range(12):
+        ids = pg.evaluate("[...document.querySelectorAll('.tab.on input[type=number]')].filter(e=>e.offsetParent&&e.id).map(e=>e.id)")
+        if not ids: break
+        i = R.choice(ids); v = R.choice(['', '0', '-5', '1', '99999999', '0.0001', '12.5'])
+        vai('calcolatore %s = "%s"' % (i, v), "(()=>{const e=$(%r);e.value=%r;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()" % (i, v), 60)
+    # grafici veri: almeno uno per tipo di borsa, poi a caso
+    if G and SITO.startswith('https'):
+        visti = set(); L = []
+        for x in scelti:
+            s = pg.evaluate("t=>{const x=state.items.find(i=>i.t===t),l=tvList(x);return l[0]||''}", x['t']); k = (s.split(':')[0] if ':' in s else 'USA', x['s'] == 'ETF')
+            if s and k not in visti: visti.add(k); L.insert(0, (x['t'], s))
+            elif s: L.append((x['t'], s))
+        for t, s in L[:G]:
+            q = c.new_page(); fatti += 1
+            try:
+                q.goto('https://s.tradingview.com/widgetembed/?symbol=%s&interval=D&theme=dark&style=1&locale=it&allow_symbol_change=0' % s.replace(':', '%3A'), timeout=45000); q.wait_for_timeout(7000)
+                tx = ' '.join(f.evaluate("document.body?document.body.innerText:''") for f in q.frames); m = MALE.search(tx)
+                if m: guaio('grafico di %s (%s)' % (t, s), 'TradingView: ' + m.group(0).lower())
+                elif len(tx.strip()) < 20: print('non leggibile', t, s)
+                else: print('grafico ok', t, s)
+            except Exception as e: print('grafico non raggiunto', t, type(e).__name__)
+            q.close()
+    b.close()
+print('%d schermate provate, %d problemi diversi' % (fatti, len(guai)))
+with open('/tmp/giro.txt', 'w') as f:
+    if guai: f.write('TradingRadar: controllo a caso\n\n%d schermate provate, qualcosa non va:\n' % fatti + '\n'.join('- %s (%s%s)' % (k, v[0], ' e altre %d' % (len(v) - 1) if len(v) > 1 else '') for k, v in list(guai.items())[:12]) + '\n\nSeme %s' % SEME)
+sys.exit(1 if guai else 0)
