@@ -16,7 +16,8 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json() || {}; } catch (x) {}
   const s = (v, n, z) => typeof v === "string" && v ? v.slice(0, n) : z;
-  e.waitUntil(self.registration.showNotification(s(d.t, 90, "TradingRadar"), {body: s(d.b, 900, "C'è un avviso nuovo."), icon: "icon-192.png?v=2", badge: "badge.png", tag: s(d.g, 80, "avviso"), renotify: true, lang: "it", data: {k: s(d.k, 12, "")}}));
+  const ico = ["stop", "target", "livello", "riepilogo"].includes(d.i) ? "avviso-" + d.i + ".png" : "icon-192.png?v=2";
+  e.waitUntil(self.registration.showNotification(s(d.t, 90, "TradingRadar"), {body: s(d.b, 900, "C'è un avviso nuovo."), icon: ico, badge: "badge.png", tag: s(d.g, 80, "avviso"), renotify: true, lang: "it", data: {k: s(d.k, 12, "")}}));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close(); const k = (e.notification.data || {}).k || "", v = /^[\^A-Z0-9.\-]{1,12}$/.test(k) ? k : "";

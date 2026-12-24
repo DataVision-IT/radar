@@ -74,13 +74,13 @@ def messaggi(testo, tipo):
     B = [b.strip() for b in testo.split("\n\n") if b.strip()]
     if B and B[0].startswith("TradingRadar") and "\n" not in B[0]: B = B[1:]
     if not B: return []
-    if tipo != "rapido": return [{"t": TITOLI.get(tipo, "TradingRadar"), "b": taglia("\n".join(B), 700), "g": tipo or "avviso"}]
+    if tipo != "rapido": return [{"t": TITOLI.get(tipo, "TradingRadar"), "b": taglia("\n".join(B), 700), "g": tipo or "avviso", "i": "riepilogo"}]
     out = []
     for b in B[:6]:
         m = re.match(r"^(STOP|TARGET) raggiunto su " + TK, b) or re.match(r"^()" + TK + r" in watchlist", b); a, c = (b.split(": ", 1) + [""])[:2]
         o = {"t": taglia(a, 70), "b": taglia(c or b, 400), "g": taglia(a, 60)}
         if not c: o["t"] = "TradingRadar"
-        if m: o["k"] = m.group(2)
+        if m: o["k"] = m.group(2); o["i"] = {"STOP": "stop", "TARGET": "target"}.get(m.group(1), "livello")
         out.append(o)
     if len(B) > 6: out[-1]["b"] += f"\nE altri {len(B) - 6} avvisi: li trovi su Telegram."
     return out
