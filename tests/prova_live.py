@@ -13,12 +13,20 @@ with sync_playwright() as p:
     sy = pg.evaluate("['AAPL','BRK-B','G.MI','VNGA60.MI','SAP.DE','X.XX','','a\"><b>','AAPL.MI/../x',null].map(tvSymbol)")
     chk(sy == ['AAPL','BRK.B','MIL:G','MIL:VNGA60','XETR:SAP',None,None,None,None,None], 'simboli TradingView corretti, borse ignote e input ostili scartati: %s' % sy)
     pg.evaluate("""()=>{const m=p=>({price:p,chg1d:0,atr:1,sma50:p,sma200:p});
-      state.items=[{t:'VNGA60.MI',n:'Vanguard LifeStrategy 60',s:'ETF',m:m(34),sc:{signal:'ATTENDI',total:50}},{t:'ZZ.XX',n:'Strano',s:'Azione',m:m(10),sc:{signal:'ATTENDI',total:50}}];
+      state.items=[{t:'VNGA60.MI',n:'Vanguard LifeStrategy 60',s:'ETF',isin:'IE00BMVB5P51',m:m(34),sc:{signal:'ATTENDI',total:50}},{t:'ZZ.XX',n:'Strano',s:'Azione',m:m(10),sc:{signal:'ATTENDI',total:50}}];
       state.plan.paper=[{id:'a1',t:'VNGA60.MI',price:33,amt:1000,date:'2026-12-01'},{id:'a2',t:'ZZ.XX',price:9,amt:1000,date:'2026-12-01'}];renderPaper();goTab($('paperList').closest('.tab').id.slice(2))}""")
     chk(pg.locator('#paperList [data-live]').count() == 2, 'le carte del portafoglio di prova sono cliccabili')
+    chk(pg.evaluate("[{t:'VWCE.MI',s:'ETF'},{t:'ENI.MI',s:'Energia'},{t:'AAPL',s:'Tech'},{t:'ZZ.XX',s:'ETF'}].map(x=>tvList(x).join())") == ['EURONEXT:VWCE,MIL:VWCE', 'MIL:ENI,EURONEXT:ENI', 'AAPL', ''], 'Milano: ETF sotto EURONEXT, azioni sotto MIL')
+    pg.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.CP=t}}})"); cp = pg.locator('#paperList [data-copy]')
+    chk(cp.count() == 1 and 'IE00BMVB5P51' in cp.inner_text(), 'ISIN nel riquadro, solo dove si conosce'); cp.click(); cp.click(); pg.wait_for_timeout(200)
+    chk(pg.evaluate("window.CP") == 'IE00BMVB5P51' and cp.inner_text() == 'Copiato' and not pg.evaluate("$('sheet').classList.contains('on')"), 'un tocco lo copia e non apre il grafico'); pg.wait_for_timeout(1700); chk('IE00BMVB5P51' in cp.inner_text(), 'poi torna il codice')
+    pg.evaluate("state.watch=[{t:'VNGA60.MI',note:'',target:0},{t:'NVDA'}];state.plan.recentIsin={NVDA:'US67066G1040','X':'<b>'};renderDiary()"); chk(pg.evaluate("[...document.querySelectorAll('#watchList [data-copy]')].map(b=>b.dataset.copy).sort().join()") == 'IE00BMVB5P51,US67066G1040', 'ISIN anche nella watchlist')
+    pg.locator('#watchList [data-copy]').first.click(); chk(not pg.evaluate("$('sheet').classList.contains('on')"), 'copiare dalla watchlist non apre la scheda')
+    if len(sys.argv) > 1: pg.wait_for_timeout(1700); pg.locator('#watchList').screenshot(path=sys.argv[1] + '-w.png'); pg.locator('#paperList .card').nth(1).screenshot(path=sys.argv[1] + '-p.png')
     pg.locator('#paperList [data-live="VNGA60.MI"]').click(); pg.wait_for_timeout(300)
     src = pg.evaluate("document.querySelector('#sheetBody iframe')&&document.querySelector('#sheetBody iframe').src")
-    chk(bool(src) and src.startswith('https://s.tradingview.com/widgetembed/?symbol=MIL%3AVNGA60'), 'tocco sulla carta: grafico TradingView aperto (%s)' % (src or '')[:70])
+    chk(bool(src) and src.startswith('https://s.tradingview.com/widgetembed/?symbol=EURONEXT%3AVNGA60'), 'tocco sulla carta: grafico TradingView aperto (%s)' % (src or '')[:70])
+    pg.click('[data-tv-alt]'); pg.wait_for_timeout(200); chk('symbol=MIL%3AVNGA60' in pg.evaluate("document.querySelector('#sheetBody iframe').src") and 'MIL%3AVNGA60' in pg.evaluate("document.querySelector('#sheetBody a[href^=\"https://www.tradingview.com/chart/\"]').href"), 'pulsante: prova l\'altro codice')
     fr = pg.evaluate("document.querySelector('#sheetBody iframe').getAttribute('sandbox')+'|'+document.querySelector('#sheetBody iframe').getAttribute('referrerpolicy')")
     chk('allow-top-navigation' not in fr and 'no-referrer' in fr, 'riquadro con sandbox senza navigazione della pagina e senza referrer')
     chk(pg.evaluate("document.querySelector('#sheetBody a[href^=\"https://www.tradingview.com/chart/\"]')!==null"), 'link di riserva a TradingView')

@@ -775,6 +775,8 @@ In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancan
 
 **Impostazioni a elenco.** L'ingranaggio apre una lista di righe in tre gruppi (Il tuo telefono, Dati e collegamenti, Informazioni): icona, nome e stato di oggi. Ogni riga si apre da sola e il tasto indietro del telefono torna alla lista. In `index.html`: `SET` (una voce per riga: nome `n`, icona `i`, stato `s`, contenuto `b`), `SET_G` (gruppi), `openSettings('voce')`. Prove in `tests/prova_impostazioni.py`.
 
+**Grafico dal vivo e ISIN.** Da dicembre 2026 TradingView tiene gli ETF di Milano sotto `EURONEXT:` e le azioni sotto `MIL:` (`tvList`). Se un giorno cambia ancora, sotto il grafico c'è «Prova l'altro codice». Nei riquadri di watchlist, portafoglio di prova e diario c'è l'ISIN: un tocco lo copia.
+
 ### 7.1 octotricies · Apertura con rete lenta, prezzi USA della watchlist
 
 - **Apertura.** Prima il logo aspettava la rete (6,7 secondi misurati sul telefono). Ora la rete ha un quarto di secondo: poi si entra con l'ultima analisi salvata sul telefono, il cartellino in alto dice «Aggiorno», e quella nuova prende il suo posto appena arriva. Notizie e prezzi dal cloud si chiedono già durante il disegno. Se la pagina stessa tarda oltre 1,5 secondi si apre la copia salvata.

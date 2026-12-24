@@ -104,7 +104,7 @@ textarea{resize:vertical;min-height:58px}
 .rng{position:relative;height:4px;border-radius:3px;background:var(--bd);margin:5px 4px 2px}.rng i{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ac)}
 body:has(.sheet.on){overflow:hidden}
 .sheet>div{background:var(--bg);border:1px solid var(--bd);border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:92vh;overflow:auto;padding:16px 14px calc(22px + env(safe-area-inset-bottom))}
-#btpOut td:last-child{white-space:nowrap}.wl{padding:11px 14px}.wl .x{width:30px;height:30px;color:var(--mu)}
+#btpOut td:last-child{white-space:nowrap}.isn{display:block;background:none;border:0;padding:8px 12px 8px 0;margin:-2px 0 -6px;min-height:32px;color:var(--mu);font:inherit;font-size:12.5px;letter-spacing:.02em;text-align:left;cursor:pointer}.wl{padding:11px 14px}.wl .x{width:30px;height:30px;color:var(--mu)}
 .x{background:var(--s2);border:0;color:var(--tx);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer}
 .chk{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bd);font-size:14px}.chk:first-child{border-top:0}.chk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--ac)}
 .empty{text-align:center;color:var(--mu);padding:22px 10px;font-size:14px}
@@ -1832,12 +1832,15 @@ function tvSymbol(t){t=String(t||'').toUpperCase();if(!/^[A-Z0-9][A-Z0-9.-]{0,14
   const m=t.match(/^([A-Z0-9-]{1,12})\.([A-Z]{1,2})$/);
   if(m)return TV_EX[m[2]]?TV_EX[m[2]]+':'+m[1].replace(/-/g,'.'):null;
   return /^[A-Z]{1,5}(-[A-Z])?$/.test(t)?t.replace('-','.'):null}
-function openLive(t){const x=state.items.find(i=>i.t===t);if(!x)return;const sym=tvSymbol(x.t);
+/* Milano su TradingView: da dicembre 2026 gli ETF stanno sotto EURONEXT, le azioni ancora sotto MIL. Il riquadro non ci dice se il simbolo è sbagliato, quindi c'è un tasto per provare l'altro */
+function tvList(x){const a=tvSymbol(x.t);if(!a)return[];if(!a.startsWith('MIL:'))return[a];const e='EURONEXT:'+a.slice(4);return x.s==='ETF'?[e,a]:[a,e]}
+function openLive(t,k){const x=state.items.find(i=>i.t===t);if(!x)return;const TL=tvList(x),ti=TL.length?(+k||0)%TL.length:0,sym=TL[ti]||null;
   const url=sym?'https://s.tradingview.com/widgetembed/?symbol='+encodeURIComponent(sym)+'&interval=D&theme=dark&style=1&locale=it&timezone=Europe%2FRome&hide_side_toolbar=1&allow_symbol_change=0&saveimage=0&withdateranges=1':'';
   const ext=sym?'https://www.tradingview.com/chart/?symbol='+encodeURIComponent(sym):'';
   $('sheetBody').innerHTML=`<div class="row between"><div><span class="tk" style="font-size:20px">${av(x,'lg')}${esc(x.t)}</span><div class="nm">${esc(cutName(x.n))}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
   ${sym?`<iframe title="Grafico di ${esc(x.t)}" src="${esc(url)}" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy" style="width:100%;height:440px;border:0;border-radius:12px;margin:10px 0;background:#0b0d12"></iframe>
   <p class="note" style="margin:0 0 8px">Grafico fornito da TradingView, che vede il tuo indirizzo IP mentre è aperto. Su molte borse i prezzi sono ritardati (spesso circa 15 minuti), quindi non è un flusso garantito in tempo reale. Se il riquadro resta vuoto, apri il grafico qui sotto.</p>
+  ${TL.length>1?`<button class="btn ghost" style="width:100%;margin-bottom:8px" data-tv-alt="${ti+1}|${esc(x.t)}">Dice «simbolo non valido»? Prova l'altro codice</button>`:''}
   <a class="btn ghost" style="display:block;text-align:center;margin-bottom:8px;text-decoration:none" href="${esc(ext)}" target="_blank" rel="noopener noreferrer">Apri il grafico su TradingView</a>`
   :`<div class="card warn" style="margin:10px 0;font-size:14px">Per questo titolo non conosco il simbolo giusto per il grafico dal vivo. Cercalo con il ticker <b>${esc(x.t)}</b> nell'app del tuo broker.</div>`}
   <button class="btn" data-open-full="${esc(x.t)}">Scheda completa dell'app</button>`;
@@ -2112,13 +2115,15 @@ function goalRead(save){const g=goalClean({name:$('gName').value,saved:$('gSaved
 function btpPaper(){let inv=0,val=0,n=0;btpList().forEach(b=>{const nom=+b.nom,px=+b.price;if(!(nom>0&&nom<1e8&&px>0&&px<300))return;const m=ISIN_BTP.exec((String(b.isin||'')+' '+String(b.name||'')).toUpperCase()),v=m?btpLive(m[1]):null,c=nom*px/100;inv+=c;val+=v&&+v.p>0&&+v.p<300?nom*(+v.p)/100:c;n++});return{inv,val,n}}
 function paperHead(val,inv,bp,split){const tr=inv>0?(val/inv-1)*100:0;
   return`<div class="card"><div class="row between"><div><div class="note">Valore del portafoglio di prova</div><div class="num" style="font-weight:700;font-size:20px">${nfmt(val)} €</div></div><div class="num" style="text-align:right"><div class="note">su ${nfmt(inv,0)} € investiti</div><b class="${tr>=0?'good':'bad'}" style="font-size:18px">${npc(tr)}</b></div></div>${bp.n?`<p class="note num" style="margin:8px 0 0">${split}</p>`:''}`}
+/* ISIN nei riquadri: un tocco lo copia, senza aprire la scheda */
+function isinTag(t,it){const p=state.plan.recentIsin,v=(it&&it.isin)||(p&&typeof p==='object'?p[t]:'')||'';return ISIN_RE.test(v)?`<button type="button" class="isn num" data-copy="${v}" aria-label="Copia ISIN ${v}">ISIN ${v} · copia</button>`:''}
 function renderPaper(){renderGoal();syncSetButtons();const el=$('paperList');if(!el)return;const L=paperList().sort((a,b)=>String(b.date).localeCompare(String(a.date))),bp=btpPaper();if(!L.length&&!bp.n){el.innerHTML='';return}
   if(!L.length){el.innerHTML=paperHead(bp.val,bp.inv,bp,'Solo BTP, presi dalla sezione "BTP e titoli di Stato".')+'<p class="note" style="margin:8px 0 0">Valore al prezzo di mercato, senza le cedole incassate e senza tasse. Aggiungi qui sopra azioni o ETF per vederli nello stesso totale.</p></div>';return}
   const spy=paperItem('SPY'),sd=spy&&spy.c?seriesDates(spy):null;let inv=0,val=0;
   const cards=L.map(p=>{const it=paperItem(p.t),pn=it&&it.m?pxNow(it):null,cur=pn?+pn.p:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
     const eq=eqShare(it);let vs='';if(ret!=null&&eq!=null){if(eq===0)vs='<span>Azioni nel fondo</span><span>0%: non è fatto per battere le azioni</span>';else{const bm=refMix(eq,p.date);vs=`<span>Azioni nel fondo</span><span>${nfmt(eq,0)}%</span>`+(bm!=null?`<span>Vs mix di riferimento</span><span class="${ret-bm>=0?'good':'bad'}">${npc(ret-bm)}</span>`:'')}}
     const d=Math.max(0,Math.round((Date.now()-Date.parse(p.date+'T12:00:00Z'))/864e5));
-    return`<div class="card" data-live="${esc(p.t)}" style="cursor:pointer" role="button" tabindex="0" aria-label="Apri il grafico di ${esc(p.t)}"><div class="row between"><div class="grow" style="min-width:0"><span class="tk" style="font-size:14px">${av(it||{t:p.t})}${esc(p.t)}</span><div class="note" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it?it.n:'')}</div></div><button class="x" data-paper-del="${esc(p.id)}" aria-label="Elimina posizione di prova">×</button></div>
+    return`<div class="card" data-live="${esc(p.t)}" style="cursor:pointer" role="button" tabindex="0" aria-label="Apri il grafico di ${esc(p.t)}"><div class="row between"><div class="grow" style="min-width:0"><span class="tk" style="font-size:14px">${av(it||{t:p.t})}${esc(p.t)}</span><div class="note" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it?it.n:'')}</div>${isinTag(p.t,it)}</div><button class="x" data-paper-del="${esc(p.id)}" aria-label="Elimina posizione di prova">×</button></div>
     <div class="kv num" style="margin-top:8px"><span>Entrata</span><span>${nfmt(+p.price)} · ${esc(String(p.date).split('-').reverse().join('/'))} (${d} gg)</span><span>Ora</span><span>${cur>0?nfmt(cur)+(pn.lab?' <span class="note">'+esc(pn.lab)+'</span>':''):'–'}</span><span>Risultato</span><span class="${ret==null?'':ret>=0?'good':'bad'}">${ret==null?'–':npc(ret)+' ('+(ret>=0?'+':'')+nfmt(v-p.amt)+' € su '+nfmt(+p.amt,0)+' €)'}</span>${vs}</div><div class="note" style="margin-top:8px;color:var(--ac)">Tocca per il grafico dal vivo ›</div></div>`}).join('');
   const invT=inv+bp.inv,valT=val+bp.val,tr=invT>0?(valT/invT-1)*100:0;
   let eqA=0,eqN=0;L.forEach(p=>{const e=eqShare(paperItem(p.t));if(e!=null){eqA+=+p.amt*e;eqN+=+p.amt}});const eqW=eqN>0&&invT>0?eqA/invT:null;
@@ -2279,13 +2284,13 @@ function renderDiary(){syncSetButtons();try{renderToday()}catch(e){}try{renderCa
   $('watchList').innerHTML=W.length?W.map(w=>{const p=priceOf(w.t),dn=w.dir==='down',hit=p!=null&&w.target>0&&(dn?p<=w.target:p>=w.target);
     const it=state.items.find(x=>x.t===w.t),o=it?pxNow(it):null,use=o&&o.p>0&&Math.abs(o.p/(p||o.p)-1)<1e-9?o:null,lab=use?use.lab:p!=null?quoteAge(w.t):'',info=[w.target?(dn?'Avviso se scende a ':'Avviso se sale a ')+f2(w.target):'',w.note||'',w.addedAt?'dal '+new Date(w.addedAt).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'}):''].filter(Boolean).join(' · ');
     return`<div class="card wl"${it?` data-today-t="${esc(w.t)}" style="cursor:pointer"`:''}><div class="row between"><span class="tk">${av(it||{t:w.t})}${esc(w.t)}</span><div class="row" style="gap:10px;text-align:right">${p!=null?`<div class="num"><b>${f2(p)}</b>${use&&use.chg===use.chg&&use.chg!=null?` <span class="${pxCls(use)}" style="font-size:13px">${sgn(use.chg)}</span>`:''}${lab?`<div class="note" style="font-size:12px">${esc(lab)}</div>`:''}</div>`:(state.data&&state.data.source!=='demo'?'<span class="note">in attesa del prossimo scan</span>':'')}<button class="x" data-wdel="${esc(w.t)}" aria-label="Rimuovi ${esc(w.t)}">×</button></div></div>
-    ${hit?'<div style="margin-top:6px"><span class="badge b-ENTRA">'+(dn?'LIVELLO RAGGIUNTO':'TARGET RAGGIUNTO')+'</span></div>':''}${ahLine(w.t,1)}${info?`<div class="note num" style="margin-top:4px">${esc(info)}</div>`:''}</div>`}).join(''):'<div class="empty">Watchlist vuota. Aggiungi titoli dal Radar o qui sopra.</div>';
+    ${hit?'<div style="margin-top:6px"><span class="badge b-ENTRA">'+(dn?'LIVELLO RAGGIUNTO':'TARGET RAGGIUNTO')+'</span></div>':''}${ahLine(w.t,1)}${info?`<div class="note num" style="margin-top:4px">${esc(info)}</div>`:''}${isinTag(w.t,it)}</div>`}).join(''):'<div class="empty">Watchlist vuota. Aggiungi titoli dal Radar o qui sopra.</div>';
   const J=state.journal.slice().sort((a,b)=>(b.openedAt||'').localeCompare(a.openedAt||'')),closed=J.filter(j=>j.status==='closed');
   if(closed.length){const pl=closed.map(j=>(j.exit-j.entry)*j.shares),tot=pl.reduce((a,b)=>a+b,0),wins=pl.filter(x=>x>0).length;
     $('stats').innerHTML=`<div class="card kv num"><span>Operazioni chiuse</span><span>${closed.length}</span><span>Win rate</span><span>${Math.round(wins/closed.length*100)}%</span><span>Risultato (valuta del titolo)</span><span class="${tot>=0?'good':'bad'}">${tot>=0?'+':'−'}${f2(Math.abs(tot))}</span></div>`}else $('stats').innerHTML='';
   renderInsights(closed);
   $('tradeList').innerHTML=J.length?J.map(j=>{const risk=(j.entry-j.stop)*j.shares,rr=j.target>j.entry?Math.round((j.target-j.entry)/(j.entry-j.stop)*100)/100:null,open=j.status==='open',p=priceOf(j.t),cur=open?p:j.exit,pnl=cur!=null?(cur-j.entry)*j.shares:null,R=cur!=null?(cur-j.entry)/(j.entry-j.stop):null;
-    return`<div class="card"><div class="row between"><div><span class="tk">${esc(j.t)}</span> <span class="badge ${open?'b-WATCH':'b-NEUTRO'}">${open?'APERTA':'CHIUSA'}</span>${j.cool?' <span class="badge b-EVITA">DOPO UNA PERDITA</span>':''}${open&&p!=null&&p<=j.stop?' <span class="badge b-EVITA">STOP RAGGIUNTO</span>':''}${open&&p!=null&&j.target>0&&p>=j.target?' <span class="badge b-ENTRA">TARGET RAGGIUNTO</span>':''}</div><span class="note">${j.openedAt?new Date(j.openedAt).toLocaleDateString('it-IT'):''}</span></div>
+    return`<div class="card"><div class="row between"><div><span class="tk">${esc(j.t)}</span> <span class="badge ${open?'b-WATCH':'b-NEUTRO'}">${open?'APERTA':'CHIUSA'}</span>${j.cool?' <span class="badge b-EVITA">DOPO UNA PERDITA</span>':''}${open&&p!=null&&p<=j.stop?' <span class="badge b-EVITA">STOP RAGGIUNTO</span>':''}${open&&p!=null&&j.target>0&&p>=j.target?' <span class="badge b-ENTRA">TARGET RAGGIUNTO</span>':''}</div><span class="note">${j.openedAt?new Date(j.openedAt).toLocaleDateString('it-IT'):''}</span></div>${isinTag(j.t,state.items.find(i=>i.t===j.t))}
     <div class="kv num" style="margin-top:8px"><span>${esc(j.shares)} az. a</span><span>${f2(j.entry)}</span><span>Stop</span><span class="bad">${f2(j.stop)}</span>${j.target?`<span>Target</span><span class="good">${f2(j.target)}</span>`:''}<span>Rischio</span><span>${f2(risk)}</span>${rr!==null?`<span>R:R</span><span class="${rr>=2?'good':'warn'}">1 : ${f2(rr)}</span>`:''}${pnl!=null?`<span>${open?'P/L latente':'P/L finale'}</span><span class="${pnl>=0?'good':'bad'}">${pnl>=0?'+':'−'}${f2(Math.abs(pnl))} (${R>=0?'+':'−'}${f2(Math.abs(R))}R)</span>`:''}</div>
     ${open?exitBlock(j):''}
     ${j.note?`<div style="margin-top:8px;font-size:14px">${esc(j.note)}</div>`:''}
@@ -2649,10 +2654,10 @@ document.addEventListener('click',e=>{
   if(g('#moreBtn')){state.shown+=40;return renderRadar()}
   if(g('[data-close]')||e.target===$('sheet'))return closeSheet();
   if(el=g('.item[data-t]'))return openSheet(el.dataset.t);
-  if((el=g('[data-today-t]'))&&!g('[data-wdel]'))return openSheet(el.dataset.todayT);
+  if((el=g('[data-today-t]'))&&!g('[data-wdel]')&&!g('[data-copy]'))return openSheet(el.dataset.todayT);
   if(el=g('[data-calc]')){const x=state.items.find(i=>i.t===el.dataset.calc),m=x.m,r=2*m.atr;
     $('cEntry').value=m.price.toFixed(2);$('cStop').value=(m.price-r).toFixed(2);$('cTarget').value=(m.price+2*r).toFixed(2);$('cFx').value=x.t.endsWith('.MI')?1:$('cFx').value;state.calcT=x.t;state.calcIsin=ISIN_RE.test(x.isin||'')?x.isin:'';closeSheet();renderCalc();return goTab('calc')}
-  if(el=g('[data-copy]')){const b=el,txt=b.dataset.copy,old=b.textContent;const done=()=>{b.textContent='Copiato';setTimeout(()=>b.textContent=old,1500)};
+  if(el=g('[data-copy]')){const b=el,txt=b.dataset.copy,old=b.dataset.old||b.textContent;b.dataset.old=old;const done=()=>{b.textContent='Copiato';setTimeout(()=>b.textContent=old,1500)};
     try{navigator.clipboard.writeText(txt).then(done,()=>{b.textContent='Non riuscito'})}catch(e){b.textContent='Non riuscito'};return}
   if(el=g('[data-watch]')){const t=el.dataset.watch;if(!state.watch.some(w=>w.t===t)){const w={t,note:'',target:0,addedAt:new Date().toISOString()};state.watch.push(w);persist();dbSet('watch/'+safeId(t),w);renderDiary()}return openSheet(t)}
   if(el=g('[data-wdel]')){const t=el.dataset.wdel;state.watch=state.watch.filter(w=>w.t!==t);persist();dbDel('watch/'+safeId(t));return renderDiary()}
@@ -2701,7 +2706,8 @@ document.addEventListener('click',e=>{const sv=e.target.closest('#btpSave');if(s
   const qo=e.target.closest('[data-qa-off]');if(qo){const t=qo.dataset.qaOff;state.watch=state.watch.filter(w=>w.t!==t);persist();dbDel('watch/'+safeId(t));renderDiary();const m=$('qaMsg');if(m)m.innerHTML=qaCurrent(t);return}
   const pd=e.target.closest('[data-paper-del]');if(pd){state.plan.paper=paperList().filter(p=>p.id!==pd.dataset.paperDel);savePlan();renderPaper();return}
   const of=e.target.closest('[data-open-full]');if(of){openSheet(of.dataset.openFull);return}
-  const lv=e.target.closest('[data-live]');if(lv){openLive(lv.dataset.live);return}
+  const ta=e.target.closest('[data-tv-alt]');if(ta){const[k,t]=ta.dataset.tvAlt.split('|');openLive(t,+k);return}
+  const lv=e.target.closest('[data-live]');if(lv&&!e.target.closest('[data-copy]')){openLive(lv.dataset.live);return}
   const pb=e.target.closest('[data-paper]');if(pb){const m=addPaper(pb.dataset.paper,1000,0);pb.textContent=m?m:'Aggiunto al portafoglio di prova ✓';pb.disabled=!m;return}
   const dl=e.target.closest('[data-btp-del]');if(dl){state.plan.btp=btpList().filter(b=>b.id!==dl.dataset.btpDel);savePlan();renderBtpDiary()}});
 $('btpPre').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const [p,c,m]=b.dataset.p.split('|');$('bPrice').value=p;delete $('bPrice').dataset.manual;$('bCpn').value=c;$('bMat').value=m;[...$('btpPre').children].forEach(x=>x.classList.toggle('on',x===b));renderBtp();applyLiveBtp()});
