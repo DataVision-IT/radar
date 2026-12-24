@@ -74,16 +74,22 @@ def messaggi(testo, tipo):
     B = [b.strip() for b in testo.split("\n\n") if b.strip()]
     if B and B[0].startswith("TradingRadar") and "\n" not in B[0]: B = B[1:]
     if not B: return []
-    if tipo != "rapido": return [{"t": TITOLI.get(tipo, "TradingRadar"), "b": taglia("\n".join(B), 700), "g": tipo or "avviso", "i": "riepilogo"}]
+    if tipo != "rapido": return [{"t": TITOLI.get(tipo, "TradingRadar"), "b": taglia("\n".join(B), 700), "g": tipo or "avviso", "i": "riepilogo", "c": tipo}]
     out = []
     for b in B[:6]:
-        m = re.match(r"^(STOP|TARGET) raggiunto su " + TK, b) or re.match(r"^()" + TK + r" in watchlist", b); a, c = (b.split(": ", 1) + [""])[:2]
+        m = re.match(r"^(STOP|TARGET) raggiunto su " + TK, b) or re.match(r"^()" + TK + r" (?:in watchlist|sale|scende)", b); a, c = (b.split(": ", 1) + [""])[:2]
         o = {"t": taglia(a, 70), "b": taglia(c or b, 400), "g": taglia(a, 60)}
         if not c: o["t"] = "TradingRadar"
-        if m: o["k"] = m.group(2); o["i"] = {"STOP": "stop", "TARGET": "target"}.get(m.group(1), "livello")
+        if m: o["k"] = m.group(2); o["i"] = {"STOP": "stop", "TARGET": "target"}.get(m.group(1), "su" if f"{m.group(2)} sale" in a else "giu" if f"{m.group(2)} scende" in a else "livello")
+        o["c"] = "pos" if m and m.group(1) else "liv"
         out.append(o)
     if len(B) > 6: out[-1]["b"] += f"\nE altri {len(B) - 6} avvisi: li trovi su Telegram."
     return out
+
+def scelti(msgs, off):
+    """Toglie i tipi spenti nell'app: pos, liv, uscite, novita, mattina."""
+    off = {str(x) for x in off} if isinstance(off, list) else set()
+    return [{k: v for k, v in m.items() if k != "c"} for m in msgs if m.get("c") not in off]
 
 def invia(msgs, disp, spedire=spedisci, k=None):
     """Manda ogni messaggio a ogni telefono. Torna (consegnati, telefoni da togliere). Un errore non ferma gli altri."""

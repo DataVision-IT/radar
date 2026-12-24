@@ -920,7 +920,10 @@ def notifica(text, tipo):
     def una():
         P = cloud_push()
         if not P or not P[1]: return 0
-        ok, via = notifiche.invia(notifiche.messaggi(text, tipo), P[1])
+        off = ((cloud_get("settings", "plan") or {}).get("push") or {}).get("off") or []
+        L = notifiche.scelti(notifiche.messaggi(text, tipo), off)
+        if not L: return 0
+        ok, via = notifiche.invia(L, P[1])
         for i in via: cloud_del("alerts", i)
         return sum(ok.values())
     try:
@@ -1059,6 +1062,27 @@ def download_quotes(tickers):
     import yfinance as yf
     df = yf.download(tickers, period="5d", interval="5m", auto_adjust=True, prepost=True, group_by="ticker", threads=True, progress=False)
     return quotes_from_df(df, tickers)
+
+def move_rules():
+    """Avvisi di movimento scelti nell'app: {ticker: (percento, 'up' | 'down' | 'both')}, massimo 30."""
+    M = (cloud_get("settings", "plan") or {}).get("mv"); out = {}
+    for t, r in (M.items() if isinstance(M, dict) else []):
+        try: p = float(r["p"])
+        except (KeyError, TypeError, ValueError): continue
+        if TICKER_RE.fullmatch(str(t)) and 1 <= p <= 50 and len(out) < 30: out[t] = (p, r.get("d") if r.get("d") in ("up", "down") else "both")
+    return out
+
+def move_alerts(quotes, rules, state, now):
+    """Un titolo sale o scende della percentuale scelta rispetto alla chiusura di ieri. Un avviso per gradino (3%, 6%, 9%…), solo sulla seduta di oggi."""
+    sent = state.setdefault("sent", {}); day = now.date().isoformat(); msgs = []; n = lambda v, k=2: f"{v:.{k}f}".replace(".", ",")
+    for t, (pct, d) in rules.items():
+        q = quotes.get(t) or {}; p, pc = q.get("p"), q.get("pc")
+        if not p or not pc or str(q.get("at", ""))[:10] != day: continue
+        ch = (p / pc - 1) * 100; k = min(5, int(abs(ch) / pct + 1e-9)); v = "up" if ch > 0 else "down"
+        if k < 1 or d not in ("both", v) or abs(ch) > 60 or f"mv|{t}|{day}|{v}|{pct:g}|{k}" in sent: continue
+        for j in range(1, k + 1): sent[f"mv|{t}|{day}|{v}|{pct:g}|{j}"] = day
+        msgs.append(f"{t} {'sale' if v == 'up' else 'scende'} del {n(abs(ch), 1)}% oggi: prezzo {n(p)}, ieri aveva chiuso a {n(pc)}. Avviso impostato al {pct:g}%.")
+    return msgs
 
 def quick_alerts(quotes, watch, journal, state, today):
     """Avvisi una sola volta per evento: stop e target delle posizioni aperte, target della watchlist."""
@@ -1250,8 +1274,8 @@ def news_wanted(tickers):
 def quick_main():
     if not cloud_ready() or not rooms():
         print("Controllo rapido: mancano SUPABASE_URL, SUPABASE_KEY o ROOM_CODE, niente da fare."); return
-    per = each_room(lambda: (load_watch_one(), load_journal(), paper_tickers(), gem_targets()))
-    tickers = sorted({str(x["t"]).upper() for w, j, pp, gg in per for x in w + j + [{"t": t} for t in pp]})
+    per = each_room(lambda: (load_watch_one(), load_journal(), paper_tickers(), gem_targets())); mvs = each_room(move_rules)
+    tickers = sorted({str(x["t"]).upper() for w, j, pp, gg in per for x in w + j + [{"t": t} for t in pp]} | {t for r in mvs for t in r})
     now = datetime.now(timezone.utc)
     quotes = {}
     if tickers:
@@ -1286,9 +1310,9 @@ def quick_main():
     msgs_all = []; news_n = 0
     orig = os.environ.get("ROOM_CODE", "")
     try:
-        for room, (watch, journal, paper, gem_t) in zip(rooms(), per):
+        for room, (watch, journal, paper, gem_t), mv in zip(rooms(), per, mvs):
             os.environ["ROOM_CODE"] = room
-            mine = sorted({str(x["t"]).upper() for x in watch + journal + [{"t": t} for t in paper]})
+            mine = sorted({str(x["t"]).upper() for x in watch + journal + [{"t": t} for t in paper]} | set(mv))
             old = (cloud_get("quotes", "latest") or {}).get("q", {})
             merged = {**{t: v for t, v in old.items() if t in mine or t in hot or t.endswith("@GEM")}, **{t: v for t, v in HOT["q"].items() if t in hot}, **{t: v for t, v in quotes.items() if t in mine}}
             for t, i in gem_t:
@@ -1314,6 +1338,7 @@ def quick_main():
             except Exception as e: print(f"[anni] non aggiornati: {type(e).__name__}", file=sys.stderr)
             state = cloud_get("alerts", "state") or {}
             msgs_all += quick_alerts({t: v for t, v in merged.items() if t in mine}, watch, journal, state, now.date().isoformat())
+            msgs_all += move_alerts({t: v for t, v in merged.items() if t in mv}, mv, state, now)
             cloud_put("alerts", "state", state)
     finally:
         os.environ["ROOM_CODE"] = orig

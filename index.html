@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TradingRadar</title>
 <meta name="claude:search" content="TradingRadar è un cruscotto di trading e investimento personale: classifica azioni, ETF, obbligazioni, oro e materie prime, immobiliare e monetario con uno score 0-100, con un panorama di cosa è forte adesso, calcola la dimensione della posizione dallo stop-loss, divide il capitale tra ETF core, monetario e satellite e tiene un diario condiviso. Tema scuro, pensato per smartphone, con schede, grafici a linee e tab in basso. Simile a un radar di screening azionario con journal.">
@@ -14,7 +15,7 @@
 :root{color-scheme:dark;--bg:#0b0b0d;--s1:#141417;--s2:#1d1d22;--bd:#2c2c34;--tx:#f4f1ea;--mu:#9b9ba8;--ac:#f2c14e;--onac:#1a1405;--up:#4ade80;--dn:#f87171;--wn:#fb923c;--r:6px;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;margin:0}
-html{-webkit-text-size-adjust:100%;scrollbar-width:none}
+html{background:#0b0b0d;-webkit-text-size-adjust:100%;scrollbar-width:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 html:has(#intro),body:has(#intro){overflow:hidden}
 body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(84px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
@@ -121,6 +122,7 @@ body.locked>*:not(#lock){visibility:hidden}
 /* intro di avvio: parte dal logo della schermata di avvio Android (stessa misura e posizione) e anima solo transform e opacity su livelli propri, e resta ferma sul logo finché la pagina non è pronta (classe go). I titoli si caricano quando il disegno è finito (introStill); poi sfuma (classe out) */
 #intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
 .rgi{display:flex;gap:12px;align-items:flex-start;padding:10px;margin-top:8px;border:1px solid var(--bd);border-radius:var(--r)}.rgi svg{flex:none;margin-top:2px}.rgi.on{border-color:var(--ac)}
+.pcat{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;color:var(--tx);font:inherit;font-size:14px;text-align:left;padding:10px 0;min-height:44px;border-bottom:1px solid var(--bd)}.pcat i{flex:none;width:40px;height:22px;border-radius:11px;background:var(--bd);position:relative}.pcat i::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--mu)}.pcat i.on{background:var(--ac)}.pcat i.on::after{left:21px;background:var(--onac)}
 .yr{display:grid;grid-template-columns:44px 1fr 62px 62px;gap:8px;align-items:center;margin-top:7px;font-size:13px}.yr>:nth-child(n+3){text-align:right}.yb{position:relative;height:12px}.yb i{position:absolute;top:0;height:12px;border-radius:2px;opacity:.85}.yb u{position:absolute;left:50%;top:-3px;width:1px;height:18px;background:var(--bd)}
 .rgn{display:flex;gap:10px;align-items:baseline;margin-top:6px;font-size:13px;color:var(--mu);line-height:1.45}.rgn b.num{flex:none;width:52px;color:var(--tx)}
 #intro{position:fixed;inset:0;overflow:hidden;touch-action:none;z-index:9999;background:#0b0b0d;will-change:transform,opacity}
@@ -1071,13 +1073,20 @@ var Push={msg:'',busy:false,
   async via(){const era=Push.on();['ar_push','ar_pushS','ar_pushE'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});if(!era||!Push.can())return;
     try{const r=await navigator.serviceWorker.getRegistration(),s=r&&await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}},
   async stop(){dbDel('alerts/'+Push.dev());await Push.via();Push.msg='Notifiche spente su questo telefono.';Push.paint()},
-  async test(){try{const r=await navigator.serviceWorker.ready;await r.showNotification('TradingRadar',{body:'Così vedrai gli avvisi. Toccala per aprire l\'app.',icon:'icon-192.png?v=2',badge:'badge.png',tag:'prova'})}catch(e){Push.msg='Il telefono non la mostra: controlla i permessi delle notifiche.';Push.paint()}},
+  CAT:[['pos','Stop e target delle mie posizioni'],['liv','Livelli e movimenti dei titoli che scelgo'],['uscite','Posizioni da rivedere ed eventi'],['novita','Novità del Radar'],['mattina','Riepilogo delle 8']],
+  off(){const o=state.plan.push&&state.plan.push.off;return Array.isArray(o)?o.filter(k=>Push.CAT.some(c=>c[0]===k)):[]},
+  cat(k){if(!Push.CAT.some(c=>c[0]===k))return;const o=Push.off();state.plan.push={off:o.includes(k)?o.filter(x=>x!==k):o.concat(k)};savePlan();Push.paint()},
+  scelte(){const o=Push.off(),M=mvAll();return`<div style="border-top:1px solid var(--bd);margin-top:12px;padding-top:10px"><b>Cosa vuoi ricevere</b>${Push.CAT.map(c=>`<button type="button" class="pcat" role="switch" aria-checked="${!o.includes(c[0])}" data-pcat="${c[0]}"><span>${c[1]}</span><i class="${o.includes(c[0])?'':'on'}"></i></button>`).join('')}
+    <p class="note" style="margin:8px 0 0">Vale per le notifiche del telefono: Telegram continua a ricevere tutto. Se vuoi avvisi <b>solo su un titolo</b>, lascia acceso solo «Livelli e movimenti», apri la sua scheda e vai su «Avviso rapido».</p>
+    ${M.length?`<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Movimenti seguiti</b></p>${M.map(t=>`<div class="row between" style="margin-top:6px"><span><b>${esc(t)}</b> <span class="note">${MV_D[mvOf(t).d]} del ${nfmt(mvOf(t).p,0)}%</span></span><button class="btn ghost sm" type="button" data-mvx="${esc(t)}">Togli</button></div>`).join('')}`:''}</div>`},
+  n:0,ES:[['stop','STOP raggiunto su un titolo','Il prezzo ha toccato il tuo stop.'],['target','TARGET raggiunto su un titolo','Il prezzo ha toccato il tuo obiettivo.'],['livello','Un titolo ha toccato il livello','Quello che hai scelto in «Avviso rapido».'],['su','Un titolo sale del 3,0% oggi','Rispetto alla chiusura di ieri.'],['giu','Un titolo scende del 3,0% oggi','Rispetto alla chiusura di ieri.'],['riepilogo','Il riepilogo delle 8','Eventi del giorno, posizioni e novità.']],
+  async test(){try{const r=await navigator.serviceWorker.ready,x=Push.ES[Push.n++%Push.ES.length];await r.showNotification(x[1],{body:'Esempio. '+x[2],icon:'avviso-'+x[0]+'.png',badge:'badge.png',tag:'prova-'+x[0]})}catch(e){Push.msg='Il telefono non la mostra: controlla i permessi delle notifiche.';Push.paint()}},
   paint(){const e=$('pushBox');if(e)e.innerHTML=Push.html()},
   html(){const m=Push.msg?`<p class="note" role="status" style="margin:8px 0 0;color:var(--wn)">${esc(Push.msg)}</p>`:'',P=t=>`<p class="note" style="margin:0">${t}</p>`;
     if(!Push.can())return P('Questo browser non le permette. Su Android apri l\'app dall\'icona installata con Chrome.');
     if(!Cloud.on())return P('Prima collega Supabase, qui sopra: è da lì che partono gli avvisi.');
     if(Push.on()&&Notification.permission==='granted'){const o=Push.ok(),d=o?new Date(o):null;
-      return`<div style="font-weight:700;color:${o?'var(--up)':'var(--wn)'}">${o?'Attive':'Quasi pronte'}</div>`+P(o?'Confermate il '+esc(d.toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+'. Ricevi gli stessi avvisi di Telegram: stop, target e livelli raggiunti, posizioni da rivedere, novità del Radar e riepilogo delle 8.':'Riceverai «Notifiche attive» appena il server vede questo telefono: un paio di minuti a borse aperte, altrimenti al giro successivo.')+`<div class="grid2" style="margin-top:10px"><button class="btn ghost" data-push-test>Esempio</button><button class="btn ghost" data-push-off>Spegni</button></div>`+m}
+      return`<div style="font-weight:700;color:${o?'var(--up)':'var(--wn)'}">${o?'Attive':'Quasi pronte'}</div>`+P(o?'Confermate il '+esc(d.toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+'. Con «Esempio» ne vedi una diversa a ogni tocco.':'Riceverai «Notifiche attive» appena il server vede questo telefono: un paio di minuti a borse aperte, altrimenti al giro successivo.')+`<div class="grid2" style="margin-top:10px"><button class="btn ghost" data-push-test>Esempio</button><button class="btn ghost" data-push-off>Spegni</button></div>`+m+Push.scelte()}
     return P('Avvisi con il logo di TradingRadar, anche ad app chiusa: stop, target e livelli raggiunti, novità e riepilogo delle 8. Telegram resta attivo come riserva.')+`<button class="btn" style="margin-top:10px;width:100%" data-push-on>Attiva le notifiche</button>`+m+P('<span style="display:block;margin-top:8px;font-size:12px">Il testo compare anche sulla schermata di blocco. Non sostituiscono uno stop messo sul broker: possono arrivare in ritardo.</span>')}};
 /* tocco su una notifica: si apre il titolo, se c'è; altrimenti il Diario */
 function apriDa(t){t=String(t||'').toUpperCase();if(!/^[\^A-Z0-9.\-]{1,12}$/.test(t))return;if(state.items.some(i=>i.t===t))openSheet(t);else goTab('diary')}
@@ -1706,11 +1715,21 @@ function ichClick(btn){const box=btn.closest('.ich');if(!box)return;const st=sta
 /* Avviso rapido: un tocco per metterti un livello di prezzo in watchlist (un solo avviso per titolo) */
 const QA=[['down',5,'Scende del 5%'],['down',10,'Scende del 10%'],['up',10,'Sale del 10%']];
 function qaLevel(price,dir,pc){return Math.round(price*(dir==='down'?1-pc/100:1+pc/100)*100)/100}
-function qaCurrent(t){const w=state.watch.find(w=>w.t===t&&w.target>0);return w?`Avviso attivo: ${w.dir==='down'?'scende':'sale'} a <b class="num">${f2(w.target)}</b>. <button class="btn ghost sm" type="button" data-qa-off="${esc(t)}">Togli</button>`:'Nessun avviso su questo titolo.'}
+function qaCurrent(t){const w=state.watch.find(w=>w.t===t&&w.target>0);return w?`Avviso attivo: ${w.dir==='down'?'scende':'sale'} a <b class="num">${f2(w.target)}</b>. <button class="btn ghost sm" type="button" data-qa-off="${esc(t)}">Togli</button>`:'Nessun livello impostato.'}
 function quickAlertBlock(x){const o=x.m?pxNow(x):{},p=o.p;if(!(p>0))return'';
-  return`<h3>Avviso rapido</h3><div class="card" id="qaBox"><p class="note" style="margin:0 0 8px">Scegli un livello rispetto al prezzo mostrato (<span class="num">${f2(p)}</span>${o.lab?', '+esc(o.lab):''}). Ti avviso in app e su Telegram. Un solo avviso per titolo: il nuovo sostituisce il vecchio.</p>
+  return`<h3>Avviso rapido</h3><div class="card" id="qaBox"><p class="note" style="margin:0 0 8px">Scegli un livello rispetto al prezzo mostrato (<span class="num">${f2(p)}</span>${o.lab?', '+esc(o.lab):''}). Ti avviso con una notifica e su Telegram. Un solo livello per titolo: il nuovo sostituisce il vecchio.</p>
   <div class="chips" style="flex-wrap:wrap;overflow:visible">${QA.map(([d,pc,l])=>`<button type="button" data-qa="${d}|${pc}|${esc(x.t)}|${qaLevel(p,d,pc)}">${l} · <span class="num">${f2(qaLevel(p,d,pc))}</span></button>`).join('')}</div>
-  <p class="note" id="qaMsg" style="margin:8px 0 0">${qaCurrent(x.t)}</p></div>`}
+  <p class="note" id="qaMsg" style="margin:8px 0 0">${qaCurrent(x.t)}</p>
+  <div id="mvBox" style="margin-top:12px;border-top:1px solid var(--bd);padding-top:12px">${mvHtml(x.t)}</div></div>`}
+/* Avviso di movimento: il titolo sale o scende di tot in un giorno, rispetto alla chiusura di ieri. Sta nel piano, lo legge il controllo rapido */
+const MV_P=[2,3,5,10],MV_D={both:'sale o scende',up:'sale',down:'scende'},MV_T=/^[\^A-Z0-9.\-]{1,12}$/;
+function mvOf(t){const m=state.plan.mv,o=m&&typeof m==='object'&&Object.prototype.hasOwnProperty.call(m,t)?m[t]:null;return o&&+o.p>=1&&+o.p<=50?{p:+o.p,d:MV_D[o.d]?o.d:'both'}:null}
+function mvAll(){return Object.keys(state.plan.mv&&typeof state.plan.mv==='object'?state.plan.mv:{}).filter(t=>MV_T.test(t)&&mvOf(t))}
+function mvSet(t,o){if(!MV_T.test(t))return;const m={};mvAll().forEach(k=>{m[k]=mvOf(k)});if(o){if(!m[t]&&Object.keys(m).length>=30)return false;m[t]=o}else delete m[t];state.plan.mv=m;savePlan();return true}
+function mvHtml(t){const o=mvOf(t),d=o?o.d:(state.mvD||'both');
+  return`<b>Se in un giorno si muove di…</b><div class="chips" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${Object.keys(MV_D).map(k=>`<button type="button" data-mvd="${k}|${esc(t)}" class="${k===d?'on':''}">${MV_D[k][0].toUpperCase()+MV_D[k].slice(1)}</button>`).join('')}</div>
+  <div class="chips" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${MV_P.map(p=>`<button type="button" data-mvp="${p}|${esc(t)}" class="${o&&o.p===p?'on':''}">${p}%</button>`).join('')}</div>
+  <p class="note" style="margin:8px 0 0">${o?`Attivo: ti avviso quando <b>${MV_D[o.d]} del ${nfmt(o.p,0)}%</b> rispetto alla chiusura di ieri, e a ogni gradino in più. <button class="btn ghost sm" type="button" data-mvx="${esc(t)}">Togli</button>`:'Scegli una percentuale per attivarlo. Vale solo per questo titolo, a borsa aperta.'}</p>`}
 function setQuickAlert(t,dir,pc,lev){const x=state.items.find(i=>i.t===t);if(!x||!(x.m&&x.m.price>0)||!(dir==='down'||dir==='up')||!(pc>0&&pc<=50))return null;
   const old=state.watch.find(w=>w.t===t),w={t,note:old?old.note||'':'',target:lev>0?lev:qaLevel(x.m.price,dir,pc),dir,addedAt:new Date().toISOString()};
   state.watch=state.watch.filter(v=>v.t!==t).concat(w);persist();dbSet('watch/'+safeId(t),w);renderDiary();return w}
@@ -2668,6 +2687,10 @@ document.addEventListener('click',e=>{const sv=e.target.closest('#btpSave');if(s
     const on=document.querySelector('#btpPre button.on'),o=btpFromForm({name:nm||'',isin:on?(on.dataset.p.split('|')[4]||''):'',price:$('bPrice').value,cpn:$('bCpn').value,mat:$('bMat').value,nom:$('bNom').value,fee:$('bFee').value,date:''});
     if(o&&addBtp(o)){sv.textContent='Salvato nel Diario ✓';sv.disabled=true}return}
   const qa=e.target.closest('[data-qa]');if(qa){const [d,pc,t,lv]=qa.dataset.qa.split('|');const w=setQuickAlert(t,d,+pc,+lv),m=$('qaMsg');if(m)m.innerHTML=w?qaCurrent(t):'<span class="bad">Non riesco a impostare l\'avviso: manca il prezzo.</span>';return}
+  const mv=e.target.closest('[data-mvd],[data-mvp],[data-mvx]');if(mv){const D=mv.dataset,[v,t]=(D.mvd||D.mvp||'x|'+D.mvx).split('|'),o=mvOf(t);let okk=true;
+    if(D.mvx)mvSet(t,null);else if(D.mvd){state.mvD=v;if(o)mvSet(t,{p:o.p,d:v})}else okk=mvSet(t,{p:+v,d:o?o.d:(state.mvD||'both')});
+    const b=$('mvBox');if(b&&$('sheet').classList.contains('on')){b.innerHTML=mvHtml(t);if(okk===false)b.insertAdjacentHTML('beforeend','<p class="note bad" style="margin:6px 0 0">Hai già 30 titoli con questo avviso: togline uno.</p>')}Push.paint();return}
+  const pc=e.target.closest('[data-pcat]');if(pc){Push.cat(pc.dataset.pcat);return}
   const qo=e.target.closest('[data-qa-off]');if(qo){const t=qo.dataset.qaOff;state.watch=state.watch.filter(w=>w.t!==t);persist();dbDel('watch/'+safeId(t));renderDiary();const m=$('qaMsg');if(m)m.innerHTML=qaCurrent(t);return}
   const pd=e.target.closest('[data-paper-del]');if(pd){state.plan.paper=paperList().filter(p=>p.id!==pd.dataset.paperDel);savePlan();renderPaper();return}
   const of=e.target.closest('[data-open-full]');if(of){openSheet(of.dataset.openFull);return}
