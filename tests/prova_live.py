@@ -40,6 +40,8 @@ with sync_playwright() as p:
     chk(pg.locator('#paperList [data-live]').count() == 1 and not pg.evaluate("$('sheet').classList.contains('on')"), '× elimina la posizione senza aprire il grafico')
     pg.locator('#paperList [data-live]').focus(); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     chk(pg.evaluate("!!document.querySelector('#sheetBody iframe')"), 'anche da tastiera (Invio)')
+    pg.set_viewport_size({'width': 360, 'height': 780}); pg.evaluate("()=>{const i=state.items[0];i.n='Vanguard FTSE Developed Europe con un nome lunghissimo (dist)';closeSheet();openSheet(i.t)}")
+    chk(pg.evaluate("(()=>{const r=document.querySelector('#sheetBody .x').getBoundingClientRect();return r.right<=innerWidth&&r.width>=34})()"), 'nome lungo: la × resta sullo schermo'); pg.evaluate("openLive(state.items[0].t)"); chk(pg.evaluate("document.querySelector('#sheetBody .x').getBoundingClientRect().right<=innerWidth"), 'anche nel grafico dal vivo')
     chk(not errs, 'nessun errore JS %s' % errs[:2])
     b.close()
 print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)
