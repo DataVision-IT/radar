@@ -69,7 +69,7 @@ with sync_playwright() as p:
     chk('chiusura del 21/12' in tx('ENI.MI') and ev("document.querySelector('#radarList [data-px=\"ENI.MI\"] .num.note')!==null"), "borsa aperta senza prezzo recente: dice 'chiusura del 21/12' e la variazione è grigia (%s)" % tx('ENI.MI'))
     chk('scansione delle 10:57' in tx('SWDA.MI'), "prezzo di oggi preso dalla scansione: dice l'ora (%s)" % tx('SWDA.MI'))
     chk(ev("__ws.length") == 0 and st["n"] == 0, "senza chiave: nessun collegamento a Finnhub")
-    ev("openSettings()"); pg.fill('#fhK', 'corta'); pg.click('[data-fh-save]'); chk('non valida' in pg.inner_text('#fhMsg'), "chiave malformata: rifiutata senza inviarla")
+    ev("openSettings('fh')"); pg.fill('#fhK', 'corta'); pg.click('[data-fh-save]'); chk('non valida' in pg.inner_text('#fhMsg'), "chiave malformata: rifiutata senza inviarla")
     st["code"] = 401; pg.fill('#fhK', 'a' * 40); pg.click('[data-fh-save]'); pg.wait_for_timeout(300)
     chk('rifiutato' in pg.inner_text('#fhMsg'), "chiave rifiutata da Finnhub: lo dice"); pg.wait_for_timeout(1500); n1 = st["n"]; pg.wait_for_timeout(2600); chk(st["n"] == n1, "dopo un rifiuto non insiste")
     st["code"] = 200; pg.fill('#fhK', 'b' * 40); pg.click('[data-fh-save]'); pg.wait_for_timeout(300)
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     ev("closeSheet()"); ev("document.querySelector('#radarList [data-px=\"ANT\"]').scrollIntoView({block:'center'})"); ev(trade, ['ANT', 152.3]); pg.wait_for_timeout(1350); pg.screenshot(path='/tmp/eco_2.png'); ev("openSheet('ANT')")
     k = ev("__ws.length"); ev("__ws[__ws.length-1].close()"); pg.wait_for_timeout(4200); chk(ev("__ws.length") == k + 1, "linea caduta: si ricollega da solo, una volta")
     ev("closeSheet()"); ev("window.scrollTo(0,document.querySelector('#radarList').offsetTop-330)"); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/diretta_elenco.png')
-    ev("openSettings()"); pg.click('[data-fh-off]'); pg.wait_for_timeout(1500); chk(ev("localStorage.getItem('ar_fh')") is None and ev("Live.ws") is None, "chiave tolta: scollegato")
+    ev("openSettings('fh')"); pg.click('[data-fh-off]'); pg.wait_for_timeout(1500); chk(ev("localStorage.getItem('ar_fh')") is None and ev("Live.ws") is None, "chiave tolta: scollegato")
     # a mercato chiuso vale l'ultimo prezzo di oggi, non la chiusura del giorno prima
     ev("()=>{const R=Date,F=R.UTC(2026,11,22,17,0,0);window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(F)}static now(){return F}};state.quotes={q:{'ENI.MI':{p:24.5,pc:24.14,at:'2026-12-22T16:29:00Z'}}}}")
     r = ev("(()=>{const o=pxNow(state.items.find(i=>i.t==='ENI.MI'));return[o.p,o.lab,o.k]})()"); chk(r[0] == 24.5 and '22/12' in r[1], "Milano appena chiusa: mostra l'ultimo prezzo di oggi (%s)" % r)

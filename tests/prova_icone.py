@@ -57,7 +57,7 @@ with sync_playwright() as p:
     pg.evaluate("document.body.insertAdjacentHTML('afterbegin','<div id=lg style=\\'position:fixed;top:0;left:0;z-index:9\\'>'+av({t:'ANT',s:'Tech/AI'})+av({t:'ZZZ',s:'Tech/AI'})+'</div>')"); pg.wait_for_timeout(600)
     vis = pg.evaluate("[...document.querySelectorAll('#lg .av')].map(a=>a.querySelector('img.avl')?getComputedStyle(a.querySelector('img.avl')).opacity:'rimosso')")
     chk(vis == ['1', 'rimosso'], 'logo trovato mostrato, logo mancante (404) sostituito dalle iniziali: %s' % vis)
-    pg.evaluate("openSettings()"); pg.wait_for_timeout(200)
+    pg.evaluate("openSettings('loghi')"); pg.wait_for_timeout(200)
     pg.fill('#bfId', 'ID non valido!'); pg.click('[data-bf-save]'); chk('non valido' in pg.inner_text('#bfMsg'), 'impostazioni: ID non valido rifiutato')
     pg.fill('#bfId', 'ABCDEF123456'); pg.click('[data-bf-save]'); chk(pg.evaluate("localStorage.getItem('ar_bf')") == 'ABCDEF123456', 'impostazioni: ID salvato')
     pg.click('[data-bf-off]'); chk(pg.evaluate("localStorage.getItem('ar_bf')") is None, 'impostazioni: loghi disattivati')

@@ -122,6 +122,10 @@ body.locked>*:not(#lock){visibility:hidden}
 /* intro di avvio: parte dal logo della schermata di avvio Android (stessa misura e posizione) e anima solo transform e opacity su livelli propri, e resta ferma sul logo finché la pagina non è pronta (classe go). I titoli si caricano quando il disegno è finito (introStill); poi sfuma (classe out) */
 #intro:not(.go),#intro:not(.go) *{animation-play-state:paused!important}
 .rgi{display:flex;gap:12px;align-items:flex-start;padding:10px;margin-top:8px;border:1px solid var(--bd);border-radius:var(--r)}.rgi svg{flex:none;margin-top:2px}.rgi.on{border-color:var(--ac)}
+.sheet>div:has(.seth){height:92vh}.seth{gap:10px;position:sticky;top:-16px;margin:-16px -14px 0;padding:16px 14px 10px;background:var(--bg);z-index:3}.setbk{flex:none;width:44px;height:44px;margin:-5px -6px -5px -10px;background:none;border:0;color:var(--ac);cursor:pointer;padding:10px}.setbk svg,.seti svg,.setc{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}.setbk svg{width:24px;height:24px}
+.setg{background:var(--s1);border:1px solid var(--bd);border-radius:12px;overflow:hidden}.setr{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 12px;background:none;border:0;border-top:1px solid var(--bd);color:var(--tx);font:inherit;text-align:left;cursor:pointer}.setr:first-child{border-top:0}.setr:active{background:var(--s2)}
+.seti{flex:none;width:36px;height:36px;border-radius:9px;background:var(--s2);color:var(--ac);display:grid;place-items:center}.seti svg{width:20px;height:20px}.sett{flex:1;min-width:0}.sett b{display:block;font-size:15px;font-weight:600}.sett .note{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sett .sok{color:var(--up)}.sett .swa{color:var(--wn)}.setc{flex:none;width:18px;height:18px;color:var(--mu)}
+.setp{padding-top:4px;animation:setIn .2s ease-out}.setl{animation:setOut .2s ease-out}@keyframes setIn{from{transform:translateX(24px);opacity:0}}@keyframes setOut{from{transform:translateX(-24px);opacity:0}}
 .pcat{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;color:var(--tx);font:inherit;font-size:14px;text-align:left;padding:10px 0;min-height:44px;border-bottom:1px solid var(--bd)}.pcat i{flex:none;width:40px;height:22px;border-radius:11px;background:var(--bd);position:relative}.pcat i::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--mu)}.pcat i.on{background:var(--ac)}.pcat i.on::after{left:21px;background:var(--onac)}
 .yr{display:grid;grid-template-columns:44px 1fr 62px 62px;gap:8px;align-items:center;margin-top:7px;font-size:13px}.yr>:nth-child(n+3){text-align:right}.yb{position:relative;height:12px}.yb i{position:absolute;top:0;height:12px;border-radius:2px;opacity:.85}.yb u{position:absolute;left:50%;top:-3px;width:1px;height:18px;background:var(--bd)}
 .rgn{display:flex;gap:10px;align-items:baseline;margin-top:6px;font-size:13px;color:var(--mu);line-height:1.45}.rgn b.num{flex:none;width:52px;color:var(--tx)}
@@ -1084,7 +1088,7 @@ var Push={msg:'',busy:false,
   paint(){const e=$('pushBox');if(e)e.innerHTML=Push.html()},
   html(){const m=Push.msg?`<p class="note" role="status" style="margin:8px 0 0;color:var(--wn)">${esc(Push.msg)}</p>`:'',P=t=>`<p class="note" style="margin:0">${t}</p>`;
     if(!Push.can())return P('Questo browser non le permette. Su Android apri l\'app dall\'icona installata con Chrome.');
-    if(!Cloud.on())return P('Prima collega Supabase, qui sopra: è da lì che partono gli avvisi.');
+    if(!Cloud.on())return P('Prima collega Supabase, in Impostazioni › Sincronizzazione: è da lì che partono gli avvisi.');
     if(Push.on()&&Notification.permission==='granted'){const o=Push.ok(),d=o?new Date(o):null;
       return`<div style="font-weight:700;color:${o?'var(--up)':'var(--wn)'}">${o?'Attive':'Quasi pronte'}</div>`+P(o?'Confermate il '+esc(d.toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+'. Con «Esempio» ne vedi una diversa a ogni tocco.':'Riceverai «Notifiche attive» appena il server vede questo telefono: un paio di minuti a borse aperte, altrimenti al giro successivo.')+`<div class="grid2" style="margin-top:10px"><button class="btn ghost" data-push-test>Esempio</button><button class="btn ghost" data-push-off>Spegni</button></div>`+m+Push.scelte()}
     return P('Avvisi con il logo di TradingRadar, anche ad app chiusa: stop, target e livelli raggiunti, novità e riepilogo delle 8. Telegram resta attivo come riserva.')+`<button class="btn" style="margin-top:10px;width:100%" data-push-on>Attiva le notifiche</button>`+m+P('<span style="display:block;margin-top:8px;font-size:12px">Il testo compare anche sulla schermata di blocco. Non sostituiscono uno stop messo sul broker: possono arrivare in ritardo.</span>')}};
@@ -1905,8 +1909,7 @@ var Live={ws:null,subs:new Set(),wait:2000,next:0,pause:0,bad:false,busy:false,r
 setInterval(()=>{Live.tick();Live.pump();if(Live.dirty){Live.dirty=false;paintPx()}},1200);
 setInterval(()=>{if(document.hidden)return;paintPx();paintNews();renderSalute();refreshData();const d=$('t-diary'),a=document.activeElement;if(d&&d.classList.contains('on')&&!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))){try{renderPaper()}catch(e){}}},15000);
 document.addEventListener('visibilitychange',()=>{Live.next=0;Live.tick();if(!document.hidden)paintPx()});
-function fhBlock(){const on=!!fhKey();return`<h3>Prezzi USA in diretta (facoltativo)</h3>
-  <div class="card"><p class="note" style="margin:0 0 8px">Crea un account gratuito su finnhub.io (nessuna carta), copia la tua <b>API key</b> e incollala qui. Con la borsa USA aperta i prezzi si muovono da soli, scambio per scambio. La chiave resta <b>solo su questo telefono</b>: non mandarla in chat o in uno screenshot. Uso personale.</p>
+function fhBlock(){const on=!!fhKey();return`<div class="card"><p class="note" style="margin:0 0 8px">Crea un account gratuito su finnhub.io (nessuna carta), copia la tua <b>API key</b> e incollala qui. Con la borsa USA aperta i prezzi si muovono da soli, scambio per scambio. La chiave resta <b>solo su questo telefono</b>: non mandarla in chat o in uno screenshot. Uso personale.</p>
     <label for="fhK">Chiave Finnhub</label><input id="fhK" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="64" placeholder="${on?'Chiave salvata':'Incolla qui la chiave'}">
     <div class="grid2" style="margin-top:10px"><button class="btn" data-fh-save>Salva e prova</button><button class="btn ghost" data-fh-off ${on?'':'disabled'}>Togli la chiave</button></div>
     <div id="fhMsg" class="note" style="margin-top:8px" role="status">${on?(Live.bad?'La chiave è stata rifiutata: controllala o creane una nuova.':'Attivi. In Europa restano i prezzi aggiornati ogni pochi minuti.'):'Non attivi.'}</div></div>`}
@@ -1924,7 +1927,7 @@ const closeSheet=()=>{state.openT=null;$('sheet').classList.remove('on')};
     if(!$('lock').hidden)return;
     if(!box().hidden){box().hidden=true;return}
     const fz=$('ichFull');if(fz&&!fz.hidden){ichCloseFull();return}
-    if($('sheet').classList.contains('on')){closeSheet();return}
+    if(setBack())return;if($('sheet').classList.contains('on')){closeSheet();return}
     const on=document.querySelector('.tab.on'),cur=on?on.id.slice(2):'radar';
     if(cur!=='radar'){goTab('radar');return}
     box().hidden=false;$('exitStay').focus()});
@@ -2290,49 +2293,51 @@ function renderDiary(){syncSetButtons();try{renderToday()}catch(e){}try{renderCa
     ${open?`<div class="row" style="margin-top:10px"><input type="number" inputmode="decimal" step="any" placeholder="Prezzo di uscita" data-exit="${esc(j.id)}" aria-label="Prezzo di uscita"><button class="btn sm" data-close-trade="${esc(j.id)}">Chiudi</button><button class="btn red sm" data-jdel="${esc(j.id)}">Elimina</button></div>`:`<div class="row between" style="margin-top:8px"><span class="note num">Uscita ${f2(j.exit)}</span><button class="btn red sm" data-jdel="${esc(j.id)}">Elimina</button></div>`}</div>`}).join(''):'<div class="empty">Nessuna operazione registrata.</div>'}
 
 /* ============ IMPOSTAZIONI ============ */
-function openSettings(){
-  const c=state.pendingCfg||Cloud.cfg||{},live=state.data&&state.data.source!=='demo';
-  $('sheetBody').innerHTML=`<div class="row between"><h2 style="margin:0">Impostazioni</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
-  <h3>Sincronizzazione tra i tuoi dispositivi</h3>
-  ${state.db?'<div class="card note">In questa pagina la sincronizzazione passa già da Claude: non serve configurare nulla. Il collegamento a Supabase serve per la versione installabile sul telefono (vedi README).</div>':`<div class="card">
+/* IMPOSTAZIONI: un elenco, ogni riga dice già com'è impostata e si apre da sola. Il tasto indietro torna all'elenco */
+const SET_G=[['Il tuo telefono',['push','pin','intro']],['Dati e collegamenti',['sync','fh','loghi','merc','dati']],['Informazioni',['avv','legal']]];
+const SET={
+ push:{n:'Notifiche',i:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/>',s(){if(!Push.can())return['Non disponibili su questo browser'];if(!(Push.on()&&Notification.permission==='granted'))return['Spente'];const n=Push.CAT.length-Push.off().length;return[(Push.ok()?'Attive':'Quasi pronte')+' · '+(n===Push.CAT.length?'tutti gli avvisi':n+' tipi su '+Push.CAT.length),Push.ok()?1:2]},
+  b:()=>`<div class="card" id="pushBox">${Push.html()}</div>`},
+ pin:{n:'Blocco con PIN',i:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',s:()=>Lock.on()?['Attivo',1]:['Spento'],
+  b:()=>`<div class="card">${Lock.on()?`<div class="note">Blocco con PIN attivo. Si inserisce quando riapri l\'app.</div>
+    <label for="pinAuto" style="margin-top:10px">Richiedi il PIN dopo</label><select id="pinAuto"><option value="0" ${Lock.cfg.auto==0?'selected':''}>Ogni volta che torno nell\'app</option><option value="2" ${Lock.cfg.auto==2?'selected':''}>2 minuti fuori dall\'app</option><option value="5" ${Lock.cfg.auto==5?'selected':''}>5 minuti</option><option value="15" ${Lock.cfg.auto==15?'selected':''}>15 minuti</option></select>
+    <label for="pinOld" style="margin-top:10px">Per rimuoverlo, inserisci il PIN attuale</label><input id="pinOld" type="password" inputmode="numeric" autocomplete="off" maxlength="12"><button class="btn ghost sm" style="margin-top:8px" data-pin-off>Rimuovi PIN</button>`
+   :`<label for="pinNew">Blocco con PIN (da 4 a 12 cifre)</label><input id="pinNew" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Scegli un PIN"><button class="btn sm" style="margin-top:8px" data-pin-set>Attiva il blocco</button>`}
+   <div id="secMsg" class="note" style="margin-top:8px" role="status"></div>
+   <p class="note" style="margin-top:8px">Il PIN nasconde l\'app a chi prende in mano il telefono. Non cifra i dati salvati: la protezione di base resta il blocco schermo del dispositivo.</p></div>`},
+ intro:{n:'Animazione iniziale',i:'<path d="M6 19v-5M12 19V9M18 19V4"/><path d="M4 21h16"/>',s(){const n=(L,k)=>{const a=L.find(z=>z[0]===k);return a?(k==='caso'?'a sorpresa':a[1].replace(/ \(.*\)$/,'')):''},v=introScelta();return[v==='no'?'Nessuna':(v==='caso'?'Logo a sorpresa':n(INTRO_V,v))+(v==='classica'?'':' · '+(introX()==='caso'?'ingresso a sorpresa':n(INTRO_X,introX())))]},
+  b:()=>`<div class="card"><label for="introV">Quale vuoi vedere</label><select id="introV">${INTRO_V.map(a=>`<option value="${a[0]}" ${introScelta()===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select>
+    <label for="introX" style="margin-top:10px">Come si entra nella home</label><select id="introX">${INTRO_X.map(a=>`<option value="${a[0]}" ${introX()===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select>
+    <button class="btn ghost" style="margin-top:10px;width:100%" data-intro-try>Guarda</button>
+    <p class="note" style="margin:8px 0 0">Parte a ogni apertura, anche se torni dopo più di 5 minuti. Un tocco la salta. L'ingresso vale per tutte tranne la Classica, che sfuma.</p>${BT.c?`<p class="note num" style="margin:6px 0 0">Ultima apertura: disegno ${nfmt(BT.a/1000,1)} s · titoli pronti in ${nfmt((BT.b-BT.a)/1000,1)} s · ingresso ${nfmt((BT.c-BT.b)/1000,1)} s</p>`:''}</div>`},
+ sync:{n:'Sincronizzazione',i:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/>',s:()=>state.db?['Attiva',1]:!Cloud.on()?['Solo su questo telefono']:sync.state==='err'?['Cloud non raggiungibile',2]:['Collegata',1],
+  b(){const c=state.pendingCfg||Cloud.cfg||{};return`${state.db?'<div class="card note">In questa pagina la sincronizzazione passa già da Claude: non serve configurare nulla. Il collegamento a Supabase serve per la versione installabile sul telefono (vedi README).</div>':`<div class="card">
     ${state.pendingCfg?'<div class="banner">Hai aperto un link d\'invito. Controlla che l\'indirizzo qui sotto sia il tuo progetto Supabase, poi premi Collega.</div>':''}
     <label for="cfgUrl">URL del progetto Supabase</label><input id="cfgUrl" placeholder="https://xxxxxxxx.supabase.co" value="${esc(c.url||'')}" autocapitalize="off" autocomplete="off">
     <label for="cfgKey" style="margin-top:10px">Chiave "anon public"</label><input id="cfgKey" value="${esc(c.key||'')}" autocapitalize="off" autocomplete="off">
     <label for="cfgRoom" style="margin-top:10px">Codice personale (uguale su tutti i tuoi dispositivi)</label>
     <div class="row"><input id="cfgRoom" value="${esc(c.room||'')}" autocapitalize="off" autocomplete="off"><button class="btn ghost sm" data-cfg-gen>Genera</button></div>
     <div class="grid2" style="margin-top:12px"><button class="btn" data-cfg-save>Collega</button><button class="btn ghost" data-cfg-invite ${Cloud.on()?'':'disabled'}>Copia link per un altro dispositivo</button></div>
-    <div id="cfgMsg" class="note" style="margin-top:8px;word-break:break-all">${Cloud.on()?'Collegato. Il link porta tutte e tre le impostazioni su un altro tuo dispositivo.':'I dati restano su questo dispositivo finché non colleghi Supabase.'}</div>
-    ${Cloud.on()?'<button class="btn red sm" style="margin-top:10px" data-cfg-off>Scollega</button>':''}</div>`}
-  <h3>Notifiche sul telefono</h3>
-  <div class="card" id="pushBox">${Push.html()}</div>
-  <h3>Sicurezza di questo dispositivo</h3>
-  <div class="card">${Lock.on()?`<div class="note">Blocco con PIN attivo. Si inserisce quando riapri l\'app.</div>
-    <label for="pinAuto" style="margin-top:10px">Richiedi il PIN dopo</label><select id="pinAuto"><option value="0" ${Lock.cfg.auto==0?'selected':''}>Ogni volta che torno nell\'app</option><option value="2" ${Lock.cfg.auto==2?'selected':''}>2 minuti fuori dall\'app</option><option value="5" ${Lock.cfg.auto==5?'selected':''}>5 minuti</option><option value="15" ${Lock.cfg.auto==15?'selected':''}>15 minuti</option></select>
-    <label for="pinOld" style="margin-top:10px">Per rimuoverlo, inserisci il PIN attuale</label><input id="pinOld" type="password" inputmode="numeric" autocomplete="off" maxlength="12"><button class="btn ghost sm" style="margin-top:8px" data-pin-off>Rimuovi PIN</button>`
-   :`<label for="pinNew">Blocco con PIN (da 4 a 12 cifre)</label><input id="pinNew" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Scegli un PIN"><button class="btn sm" style="margin-top:8px" data-pin-set>Attiva il blocco</button>`}
-   <div id="secMsg" class="note" style="margin-top:8px" role="status"></div>
-   <p class="note" style="margin-top:8px">Il PIN nasconde l\'app a chi prende in mano il telefono. Non cifra i dati salvati: la protezione di base resta il blocco schermo del dispositivo.</p>
-   <button class="btn red sm" style="margin-top:10px" data-wipe>Cancella i dati di questo dispositivo</button><div class="note" style="margin-top:4px">Se sei collegato a Supabase i dati restano lì e li ritrovi collegandoti di nuovo.</div></div>
-  <h3>I tuoi dati</h3>
-  <div class="card"><p class="note" style="margin:0 0 8px">Scarica una copia di piano, regole, diario e watchlist. Non include la chiave del cloud né il PIN.</p><div class="grid2"><button class="btn ghost" data-export-json>Tutto (JSON)</button><button class="btn ghost" data-export-csv>Diario (CSV)</button></div></div>
-  <h3>Animazione iniziale</h3>
-  <div class="card"><label for="introV">Quale vuoi vedere</label><select id="introV">${INTRO_V.map(a=>`<option value="${a[0]}" ${introScelta()===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select>
-    <label for="introX" style="margin-top:10px">Come si entra nella home</label><select id="introX">${INTRO_X.map(a=>`<option value="${a[0]}" ${introX()===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select>
-    <button class="btn ghost" style="margin-top:10px;width:100%" data-intro-try>Guarda</button>
-    <p class="note" style="margin:8px 0 0">Parte a ogni apertura, anche se torni dopo più di 5 minuti. Un tocco la salta. L'ingresso vale per tutte tranne la Classica, che sfuma.</p>${BT.c?`<p class="note num" style="margin:6px 0 0">Ultima apertura: disegno ${nfmt(BT.a/1000,1)} s · titoli pronti in ${nfmt((BT.b-BT.a)/1000,1)} s · ingresso ${nfmt((BT.c-BT.b)/1000,1)} s</p>`:''}</div>
-  <h3>Informazioni legali</h3>
-  ${fhBlock()}
-  <h3>Loghi ufficiali (facoltativo)</h3>
-  <div class="card"><p class="note" style="margin:0 0 8px">Per mostrare i loghi veri accanto ai titoli crea un account gratuito su Brandfetch (nessuna carta) e incolla qui il tuo <b>ID cliente</b>, che è pubblico, non una password. Senza ID vedi le iniziali colorate. Non scrivere qui password o chiavi segrete.</p>
+    <div id="cfgMsg" class="note" style="margin-top:8px;overflow-wrap:anywhere">${Cloud.on()?'Collegato. Il link porta tutte e tre le impostazioni su un altro tuo dispositivo.':'I dati restano su questo dispositivo finché non colleghi Supabase.'}</div>
+    ${Cloud.on()?'<button class="btn red sm" style="margin-top:10px" data-cfg-off>Scollega</button>':''}</div>`}`}},
+ fh:{n:'Prezzi USA in diretta',i:'<path d="M3 13h4l3-8 4 14 3-8h4"/>',s:()=>!fhKey()?['Spenti · facoltativi']:Live.bad?['Chiave rifiutata',2]:['Attivi',1],b:()=>fhBlock()},
+ loghi:{n:'Loghi ufficiali',i:'<circle cx="8" cy="8" r="4"/><rect x="13" y="13" width="7" height="7" rx="2"/><path d="M13 8h7M8 16v4"/>',s:()=>bfId()?['Attivi',1]:['Spenti · facoltativi'],
+  b:()=>`<div class="card"><p class="note" style="margin:0 0 8px">Per mostrare i loghi veri accanto ai titoli crea un account gratuito su Brandfetch (nessuna carta) e incolla qui il tuo <b>ID cliente</b>, che è pubblico, non una password. Senza ID vedi le iniziali colorate. Non scrivere qui password o chiavi segrete.</p>
     <label for="bfId">ID cliente Brandfetch</label><input id="bfId" value="${esc(bfId())}" autocapitalize="off" autocomplete="off" placeholder="1id2xYz…">
     <div class="grid2" style="margin-top:10px"><button class="btn" data-bf-save>Salva</button><button class="btn ghost" data-bf-off ${bfId()?'':'disabled'}>Togli i loghi</button></div>
-    <div id="bfMsg" class="note" style="margin-top:8px">${bfId()?'Loghi attivi. Se un titolo non ha il logo restano le iniziali.':'Loghi non attivi.'}</div></div>
-  <div class="card"><p class="note" style="margin:0 0 8px">Cos\'è e cosa non è questa app, rischi, interessi, fonti dei dati, privacy e costi. Una pagina da leggere una volta.</p><button class="btn" data-legal>Apri le informazioni legali</button></div>
-  <h3>Avvertenze e fonti</h3>
-  <div class="card note">Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare.<br><br>Fonti e licenze: i prezzi vengono da Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca: non condividere l\'indirizzo del tuo sito e non rivendere i dati. I bilanci dei titoli americani e gli acquisti degli insider vengono dai documenti pubblici depositati alla SEC (EDGAR). Per i titoli americani, un secondo prezzo di controllo viene da Twelve Data (piano gratuito, uso personale). Le liste degli indici vengono da un dataset pubblico su GitHub e da Wikipedia (CC BY-SA). Non sono un consulente abilitato: se passi i segnali ad altre persone o li offri a pagamento, la consulenza in materia di investimenti è un\'attività regolata.</div>
-  <h3>Dati di mercato</h3>
-  <div class="card note">${live?'Fonti: Yahoo Finance (prezzi e bilanci) e SEC EDGAR (acquisti degli insider) tramite lo scanner'+(state.data.stats?', '+esc(state.data.stats.scanned)+' titoli analizzati su '+esc(state.data.stats.universe):'')+'. Ultimo aggiornamento: '+new Date(state.data.updated).toLocaleString('it-IT')+'. I ticker che aggiungi alla watchlist entrano nel radar al prossimo scan. '+(dataHealth().length?'<b class="warn">Controlli sui dati: c\'è un problema, lo trovi in cima al Radar.</b>':'Controlli sui dati: tutto regolare.'):'Stai vedendo dati demo simulati. Per quelli veri pubblica il repository e avvia lo scanner (README).'}</div>`;
-  $('sheet').classList.add('on')}
+    <div id="bfMsg" class="note" style="margin-top:8px">${bfId()?'Loghi attivi. Se un titolo non ha il logo restano le iniziali.':'Loghi non attivi.'}</div></div>`},
+ merc:{n:'Dati di mercato',i:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',s(){const d=state.data;if(!d||d.source==='demo')return['Dati demo',2];const u=new Date(d.updated),o=u.toDateString()===new Date().toDateString();return dataHealth().length?['C\'è un problema',2]:['Regolari · '+u.toLocaleString('it-IT',o?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),1]},
+  b(){const live=state.data&&state.data.source!=='demo';return`<div class="card note">${live?'Fonti: Yahoo Finance (prezzi e bilanci) e SEC EDGAR (acquisti degli insider) tramite lo scanner'+(state.data.stats?', '+esc(state.data.stats.scanned)+' titoli analizzati su '+esc(state.data.stats.universe):'')+'. Ultimo aggiornamento: '+new Date(state.data.updated).toLocaleString('it-IT')+'. I ticker che aggiungi alla watchlist entrano nel radar al prossimo scan. '+(dataHealth().length?'<b class="warn">Controlli sui dati: c\'è un problema, lo trovi in cima al Radar.</b>':'Controlli sui dati: tutto regolare.'):'Stai vedendo dati demo simulati. Per quelli veri pubblica il repository e avvia lo scanner (README).'}</div>`}},
+ dati:{n:'Copia e cancellazione',i:'<path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 20h14"/>',s:()=>['Scarica o cancella i tuoi dati'],
+  b:()=>`<div class="card"><p class="note" style="margin:0 0 8px">Scarica una copia di piano, regole, diario e watchlist. Non include la chiave del cloud né il PIN.</p><div class="grid2"><button class="btn ghost" data-export-json>Tutto (JSON)</button><button class="btn ghost" data-export-csv>Diario (CSV)</button></div></div><div class="card"><p class="note" style="margin:0 0 4px"><b style="color:var(--tx)">Cancellare da questo telefono</b><br>Toglie piano, diario, watchlist, chiavi e impostazioni salvate qui.</p><button class="btn red sm" style="margin-top:10px" data-wipe>Cancella i dati di questo dispositivo</button><div class="note" style="margin-top:4px">Se sei collegato a Supabase i dati restano lì e li ritrovi collegandoti di nuovo.</div></div>`},
+ avv:{n:'Avvertenze e fonti',i:'<path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.01"/>',s:()=>['Da dove arrivano i dati'],b:()=>`<div class="card note">Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare.<br><br>Fonti e licenze: i prezzi vengono da Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca: non condividere l\'indirizzo del tuo sito e non rivendere i dati. I bilanci dei titoli americani e gli acquisti degli insider vengono dai documenti pubblici depositati alla SEC (EDGAR). Per i titoli americani, un secondo prezzo di controllo viene da Twelve Data (piano gratuito, uso personale). Le liste degli indici vengono da un dataset pubblico su GitHub e da Wikipedia (CC BY-SA). Non sono un consulente abilitato: se passi i segnali ad altre persone o li offri a pagamento, la consulenza in materia di investimenti è un\'attività regolata.</div>`},
+ legal:{n:'Informazioni legali',i:'<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-2.5 6h5zM19 8l-2.5 6h5z"/>',s:()=>['Rischi, privacy e costi']}};
+function openSettings(k){const p=typeof k==='string'&&SET[k],T=(t,back)=>`<div class="row between seth">${back?'<button class="setbk" data-set-back aria-label="Torna alle impostazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>':''}<h2 style="margin:0;flex:1">${t}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>`;
+  if(k==='legal')return openLegal();const era=state.setP;state.setP=p?k:'';
+  $('sheetBody').innerHTML=p?T(p.n,true)+`<div class="setp" data-set-page="${k}">${p.b()}</div>`
+   :T('Impostazioni')+`<div${era!==undefined&&era!==''?' class="setl"':''} id="setList">${SET_G.map(([g,L])=>`<h3>${g}</h3><div class="setg">${L.map(i=>{const o=SET[i];let v=[''];try{v=o.s()}catch(e){}return`<button type="button" class="setr" data-set="${i}"${i==='legal'?' data-legal':''}><span class="seti"><svg viewBox="0 0 24 24" aria-hidden="true">${o.i}</svg></span><span class="sett"><b>${o.n}</b><span class="note${v[1]===1?' sok':v[1]===2?' swa':''}">${esc(v[0])}</span></span><svg class="setc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`}).join('')}</div>`).join('')}</div>`;
+  state.openT=null;$('sheet').classList.add('on');const w=$('sheet').querySelector('div');w.scrollTop=p?0:(state.setY||0)}
+function setBack(){if(!$('sheet').classList.contains('on')||!$('sheetBody').querySelector('[data-set-back]'))return false;openSettings();return true}
 /* ============ INFORMAZIONI LEGALI ============ */
 const LEGAL_VER='18 dicembre 2026';
 const LEGAL=[
@@ -2359,7 +2364,7 @@ const LEGAL=[
   <p>Questo testo vale per l\'uso personale dell\'app. Se l\'app venisse messa a disposizione di altre persone, andrebbero rifatti con un legale termini d\'uso, informativa privacy, gestione dei reclami e, se si danno indicazioni su cosa comprare o vendere, la parte sulla consulenza regolata.</p>`]
 ];
 function openLegal(){
-  $('sheetBody').innerHTML=`<div class="row between"><h2 style="margin:0">Informazioni legali</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
+  $('sheetBody').innerHTML=`<div class="row between seth"><button class="setbk" data-set-back aria-label="Torna alle impostazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 style="margin:0;flex:1">Informazioni legali</h2><button class="x" data-close aria-label="Chiudi">×</button></div>
   <p class="note" style="margin:6px 0 10px">Versione del ${LEGAL_VER}. Non sono un consulente abilitato né un legale: sono informazioni generali sull\'uso dell\'app.</p>
   ${LEGAL.map((x,i)=>`<details class="card"${i<2?' open':''}><summary style="font-weight:600;cursor:pointer">${esc(x[0])}</summary><div class="note lg" style="margin-top:8px;line-height:1.5">${x[1]}</div></details>`).join('')}
   <button class="btn ghost" style="margin-top:10px" data-legal-back>Torna alle impostazioni</button>`;
@@ -2369,7 +2374,7 @@ function saveCfg(){const url=$('cfgUrl').value.trim(),key=$('cfgKey').value.trim
   if(key.length<20)return bad('Chiave anon mancante o troppo corta.');
   if(room.length<20||/\s/.test(room))return bad('Il codice personale deve avere almeno 20 caratteri, senza spazi: usa Genera.');
   Cloud.cfg={url:url.replace(/\/+$/,''),key,room};lsSet('ar_cloud',Cloud.cfg);state.pendingCfg=null;lastSig='';cloudMigrate();sync.state='off';paintSync();
-  m.className='note';m.textContent='Collego e carico i dati di questo telefono…';flush().then(pull).then(()=>{openSettings();$('cfgMsg').textContent=sync.state==='ok'?'Collegato e sincronizzato.':'Non riesco a raggiungere Supabase: controlla URL e chiave, e di aver eseguito setup.sql.';$('cfgMsg').className='note '+(sync.state==='ok'?'good':'bad')});}
+  m.className='note';m.textContent='Collego e carico i dati di questo telefono…';flush().then(pull).then(()=>{openSettings('sync');$('cfgMsg').textContent=sync.state==='ok'?'Collegato e sincronizzato.':'Non riesco a raggiungere Supabase: controlla URL e chiave, e di aver eseguito setup.sql.';$('cfgMsg').className='note '+(sync.state==='ok'?'good':'bad')});}
 async function inviteCfg(){if(!Cloud.on())return;const link=location.href.split('#')[0]+'#cfg='+enc(btoa(JSON.stringify(Cloud.cfg))),m=$('cfgMsg');
   let ok=false;try{await navigator.clipboard.writeText(link);ok=true}catch(e){}
   m.className='note';m.textContent=ok?'Link copiato. Aprilo sull\'altro tuo dispositivo e non condividerlo: contiene la chiave e il codice personale.':'Copia questo link e aprilo sull\'altro tuo dispositivo, senza condividerlo: '+link}
@@ -2609,11 +2614,11 @@ if(Lock.on())Lock.show();
 $('legalBar').hidden=!!lsGet('ar_ack',0);
 document.addEventListener('click',e=>{
   const g=s=>e.target.closest(s);let el;
-  if(g('#cfgBtn'))return openSettings();
+  if(g('#cfgBtn')){state.setY=0;state.setP=undefined;return openSettings()}
   if(g('[data-cfg-gen]')){const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(26));$('cfgRoom').value=[...r].map(x=>a[x%a.length]).join('');return}
   if(g('[data-pin-set]')){const v=$('pinNew').value.trim(),m=$('secMsg');if(!/^\d{4,12}$/.test(v)){m.className='note bad';m.textContent='Il PIN deve avere da 4 a 12 cifre.';return}
-    return void Lock.set(v,2).then(()=>openSettings())}
-  if(g('[data-pin-off]')){const m=$('secMsg');return void Lock.check($('pinOld').value.trim()).then(r=>{if(r.ok){Lock.cfg=null;lsSet('ar_lock',null);openSettings()}else{m.className='note bad';m.textContent=r.wait?'PIN errato. Riprova tra '+r.wait+' secondi.':'PIN errato.'}})}
+    return void Lock.set(v,2).then(()=>openSettings('pin'))}
+  if(g('[data-pin-off]')){const m=$('secMsg');return void Lock.check($('pinOld').value.trim()).then(r=>{if(r.ok){Lock.cfg=null;lsSet('ar_lock',null);openSettings('pin')}else{m.className='note bad';m.textContent=r.wait?'PIN errato. Riprova tra '+r.wait+' secondi.':'PIN errato.'}})}
   if(g('[data-wipe]')){const b=g('[data-wipe]');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Premi ancora per confermare';setTimeout(()=>{b.dataset.sure='';b.textContent='Cancella i dati di questo dispositivo'},6000);return}return wipeLocal()}
   const ib=g('[data-ich-r],[data-ich-sma],[data-ich-vol],[data-ich-full]');if(ib)return ichClick(ib);
   if(g('[data-idx-follow]'))return followFromSearch(g('[data-idx-follow]').dataset.idxFollow);
@@ -2627,6 +2632,8 @@ document.addEventListener('click',e=>{
   if(g('[data-push-on]')){g('[data-push-on]').disabled=true;return void Push.start()}
   if(g('[data-push-off]'))return void Push.stop();
   if(g('[data-push-test]'))return void Push.test();
+  if(g('[data-set-back]')){setBack();return}
+  if(el=g('[data-set]')){state.setY=$('sheet').querySelector('div').scrollTop;return openSettings(el.dataset.set)}
   if(g('[data-legal]'))return openLegal();
   if(g('[data-legal-back]'))return openSettings();
   if(g('[data-export-json]'))return exportJson();
@@ -2634,7 +2641,7 @@ document.addEventListener('click',e=>{
   if(g('[data-ack]')){lsSet('ar_ack',1);$('legalBar').hidden=true;return}
   if(g('[data-cfg-save]'))return saveCfg();
   if(g('[data-cfg-invite]'))return inviteCfg();
-  if(g('[data-cfg-off]')){Push.via();Cloud.cfg=null;lsSet('ar_cloud',null);outbox=[];lsSet('ar_outbox',[]);sync.state='off';paintSync();return openSettings()}
+  if(g('[data-cfg-off]')){Push.via();Cloud.cfg=null;lsSet('ar_cloud',null);outbox=[];lsSet('ar_outbox',[]);sync.state='off';paintSync();return openSettings('sync')}
   if(el=g('.tabbar button'))return goTab(el.dataset.tab);
   if(el=g('[data-fpre]')){const pr=FLT_PRE[+el.dataset.fpre];if(pr){const same=Object.keys(pr[1]).length===fltCount()&&Object.keys(pr[1]).every(k=>state.flt[k]===pr[1][k]);state.flt=same?{}:Object.assign({},pr[1]);state.shown=40;renderRadar()}return}
   if(g('#fltReset')){state.flt={};state.shown=40;return renderRadar()}
@@ -2729,7 +2736,7 @@ syncPlanInputs();renderPlan();renderSim();renderCalc();renderCosti();profFill();
 /* prima si scaricano i file (leggero), poi parte il disegno, e i titoli si preparano a disegno finito: sul telefono quel lavoro dura più di un secondo e bloccava il raggio */
 ['market','events','btp','signals'].forEach(k=>preJ('data/'+k+'.json'));preCloud();
 if($('intro'))requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(introGo,40)));
-var BT={};window.introStill.then(()=>{BT.a=performance.now();return loadData(true)}).then(()=>{renderDiary();BT.b=performance.now();requestAnimationFrame(()=>requestAnimationFrame(introEnd));window.introDone.then(()=>{BT.c=performance.now();initDb();lateData();if(DA_NOTIFICA)apriDa(DA_NOTIFICA);if(state.pendingCfg)openSettings()})});
+var BT={};window.introStill.then(()=>{BT.a=performance.now();return loadData(true)}).then(()=>{renderDiary();BT.b=performance.now();requestAnimationFrame(()=>requestAnimationFrame(introEnd));window.introDone.then(()=>{BT.c=performance.now();initDb();lateData();if(DA_NOTIFICA)apriDa(DA_NOTIFICA);if(state.pendingCfg)openSettings('sync')})});
 </script>
 </body>
 </html>
