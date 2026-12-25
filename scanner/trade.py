@@ -148,11 +148,19 @@ def main():
     meta = {m["isin"]: t for t, m in S.ETF_META.items() if m.get("isin")}; R = []
     for i, n, k in L:
         t, v = (meta[i], max(0, vol.get(meta[i], 0))) if i in meta else scegli(cand[i], vol); R.append([i, n, k, t, v])
-    doc = {"v": 2, "at": datetime.now(timezone.utc).isoformat(), "n": len(R), "i": R}
+    preso = {x[3] for x in R}; alias = {}   # stesso ISIN, altra borsa: Stellantis a Milano e a New York è lo stesso titolo
+    for i, n, k in L:
+        for q in Q.get(i, []):
+            c, _, t = q.partition(":")
+            for y in yahoo(c, t):
+                if y in nostri and y not in preso: alias[y] = i
+    for t, m in S.ETF_META.items():
+        if m.get("isin") in vivi and t not in preso: alias[t] = m["isin"]
+    doc = {"v": 2, "alias": alias, "at": datetime.now(timezone.utc).isoformat(), "n": len(R), "i": R}
     esiti = S.each_room(lambda: S.cloud_put("extras", "trade", doc))
     print(f"[trade] {len(R)} strumenti, {sum(1 for r in R if r[3])} con un codice di borsa; già nell'app {sum(1 for r in R if r[3] in nostri)}; salvato {esiti}", file=sys.stderr)
     from collections import Counter
     print("[trade] per borsa:", Counter((r[2], r[3].rsplit('.', 1)[1] if '.' in r[3] else 'USA' if r[3] else 'nessuna') for r in R).most_common(45), file=sys.stderr)
-    su = {r[3] for r in R}; print("[trade] nostri non trovati su Trade:", len(nostri - su), sorted(t for t in S.PINNED | S.NOTI | S.MIB if t not in su), file=sys.stderr)
+    su = preso | set(alias); print("[trade] stesso titolo con altro codice:", len(alias), sorted(alias)[:60], file=sys.stderr); print("[trade] nostri non trovati su Trade:", len(nostri - su), sorted(t for t in S.PINNED | S.NOTI | S.MIB if t not in su), file=sys.stderr)
 
 if __name__ == "__main__": main()

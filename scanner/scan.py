@@ -413,6 +413,7 @@ EXTRA = set()   # titoli aggiunti solo perché sono nella tua watchlist: restano
 
 # ---- Trade Republic: elenco ufficiale tradotto in codici di borsa da scanner/trade.py (documento privato extras/trade) ----
 TRADE = {}        # codice -> (isin, nome, tipo A/E, milioni di $ al giorno)
+TRADE_ALIAS = {}  # codice che usiamo noi -> isin, quando nell'elenco lo stesso titolo ha il codice di un'altra borsa
 TRADE_NEW = set() # azioni entrate solo grazie a questo elenco: fuori dalla prova dal vivo dei segnali, che resta sullo stesso insieme di titoli
 TRADE_ETF = set() # ETF entrati grazie a questo elenco
 TRADE_BORSE = {"T", "HK", "AX", "TO", "OL", "WA", "VI", "LS", "ST", "CO", "HE", "MC", "PA", "DE", "MI", "AS", "BR", "SW", "L"}
@@ -423,7 +424,7 @@ def classe_etf(n):
     """Classe di un ETF dal nome; None se è a leva o inverso (non si aggiunge)."""
     if LEVA.search(n): return None
     for rx, c in ((r"\b(overnight|money market|cash|estr|smart ?overnight)\b|€str", "Monetario"), (r"bitcoin|ethereum|crypto|solana|ripple|xrp|cardano|litecoin|polkadot", "Cripto"), (r"\b(bond|bonds|govt|government|treasur\w*|corp|corporate|aggregate|high yield|inflation|tips|gilt|btp|bund|t-?bills?|coco|floating|credit|ibonds|debt|yr|maturity)\b", "Obbligazioni"),
-                  (r"\b(gold|silver|platinum|palladium|commodit\w*|copper|oil|brent|wti|natural gas|metals)\b(?!.*(miner|producer|equit))", "Materie prime"), (r"\b(reit|real estate|property)\b", "Immobiliare"), (r"lifestrategy|multi-?asset|portfolio", "Bilanciati")):
+                  (r"\b(gold|silver|platinum|palladium|commodit\w*|cmci|copper|oil|brent|wti|natural gas|(?<!strategic )metals)\b(?!.*(miner|producer|equit|rare earth))", "Materie prime"), (r"\b(reit|real estate|property)\b", "Immobiliare"), (r"lifestrategy|multi-?asset|portfolio", "Bilanciati")):
         if re.search(rx, n, re.I): return c
     return "ETF azionari"
 
@@ -441,14 +442,15 @@ def load_trade(doc=None):
         try: i, n, k, t, v = a
         except (TypeError, ValueError): continue
         if t and isinwd.isin_ok(i) and (t not in TRADE or v > TRADE[t][3]): TRADE[t] = (i, str(n)[:60], k, float(v or 0))
+    TRADE_ALIAS.clear(); TRADE_ALIAS.update({str(t): i for t, i in (doc.get("alias") or {}).items() if isinwd.isin_ok(str(i)) and t not in TRADE})
     if TRADE: print(f"[trade] {len(doc.get('i') or [])} strumenti, {len(TRADE)} con codice di borsa, elenco del {str(doc.get('at'))[:10]}", file=sys.stderr)
     return len(TRADE)
 
 def add_trade(add, uni):
-    TRADE_NEW.clear(); TRADE_ETF.clear()
+    TRADE_NEW.clear(); TRADE_ETF.clear(); gia = {i for t, i in TRADE_ALIAS.items() if t in uni}
     for t, (i, n, k, v) in sorted(TRADE.items(), key=lambda x: -x[1][3]):
         suf = t.rsplit(".", 1)[1] if "." in t else "US"
-        if t in uni or suf not in TRADE_BORSE: continue
+        if t in uni or suf not in TRADE_BORSE or i in gia: continue
         if k == "A" and v >= TRADE_AZ_VOL:
             add(t, n, "Milano" if suf == "MI" else "Altro" if suf in ("T", "HK", "AX", "TO") else "Europa"); TRADE_NEW.add(t)
         elif k == "E" and suf == "MI" and v >= TRADE_ETF_VOL and len(TRADE_ETF) < TRADE_ETF_MAX and (c := classe_etf(n)):
@@ -1621,7 +1623,7 @@ def main():
     print(f"[isin] azioni con scheda completa: {n_ok}/{n_tot} con ISIN; richieste nuove {new}; in attesa di riprova {len(miss)}", file=sys.stderr)
     for L in (items_all, items, priv):
         for it in L:
-            if it["t"] in TRADE: it["tr"] = 1; it.setdefault("isin", TRADE[it["t"]][0])
+            if it["t"] in TRADE or it["t"] in TRADE_ALIAS: it["tr"] = 1; it.setdefault("isin", TRADE[it["t"]][0] if it["t"] in TRADE else TRADE_ALIAS[it["t"]])
             if it["t"] in cache and "isin" not in it: it["isin"] = cache[it["t"]]
     today = datetime.now(timezone.utc).date(); exits = {}
     for lst in per_j:

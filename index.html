@@ -1281,6 +1281,8 @@ function renderFilters(){const n=fltCount();$('fltSum').textContent=n?`Filtri ($
   document.querySelectorAll('[data-flt]').forEach(e=>{e.value=state.flt[e.dataset.flt]||''});
   $('fltPre').innerHTML=FLT_PRE.map((p,i)=>`<button data-fpre="${i}" class="${Object.keys(p[1]).length===n&&Object.keys(p[1]).every(k=>state.flt[k]===p[1][k])?'on':''}">${esc(p[0])}</button>`).join('')}
 /* acquistabili su Trade Republic: segno messo dallo scanner (elenco ufficiale). Senza il segno su nessun titolo il filtro non esiste */
+/* le cripto non stanno in quell'elenco (Trade Republic le vende a parte): non si nascondono */
+function trOk(x){return !!x.tr||x.dom==='CRYPTO'}
 function trReady(){return state.items.some(x=>x.tr)}
 state.trOnly=lsGet('ar_tr',true)!==false;
 function renderRadar(){
@@ -1295,7 +1297,7 @@ function renderRadar(){
   else if(String(state.sector).startsWith('cls:'))L=L.filter(x=>acOf(x)===state.sector.slice(4));
   else if(state.sector!=='Tutti')L=L.filter(x=>x.s===state.sector);
   if(fltCount()){const f=state.flt;L=L.filter(x=>fltOk(x,f))}
-  const hasTr=trReady(),nT=L.length;if(hasTr&&state.trOnly&&!q)L=L.filter(x=>x.tr);const tb=$('trOnly');tb.hidden=!hasTr||!!q;if(hasTr){tb.setAttribute('aria-pressed',String(state.trOnly));tb.innerHTML=`<i aria-hidden="true"></i><span>Solo titoli su Trade Republic</span><span class="note">${state.trOnly&&nT>L.length?(nT-L.length)+' nascosti':''}</span>`}
+  const hasTr=trReady(),nT=L.length;if(hasTr&&state.trOnly&&!q)L=L.filter(trOk);const tb=$('trOnly');tb.hidden=!hasTr||!!q;if(hasTr){tb.setAttribute('aria-pressed',String(state.trOnly));tb.innerHTML=`<i aria-hidden="true"></i><span>Solo titoli su Trade Republic</span><span class="note">${state.trOnly&&nT>L.length?(nT-L.length)+' nascosti':''}</span>`}
   const key={score:x=>x.sc.total,rs:x=>x.rs||0,ins:x=>(x.x.ins&&x.x.ins.v)||0}[state.sort];const rk=x=>{if(!q)return 0;const t=x.t.toLowerCase(),b=t.split('.')[0],nm=String(x.n||'').toLowerCase();return t===q||b===q?0:b.startsWith(q)?1:t.includes(q)?2:nm.startsWith(q)||nm.includes(' '+q)?3:4};
   const EN=x=>x.sc.signal==='ENTRA'?1:0,FU=x=>x.fund||x.s==='ETF'?1:0;L.sort((a,b)=>rk(a)-rk(b)||key(b)-key(a)||b.sc.total-a.sc.total||EN(b)-EN(a)||FU(b)-FU(a)||(b.rs||0)-(a.rs||0));
   const ent=state.items.filter(x=>x.sc.signal==='ENTRA').length,pre=state.items.filter(EARLY).length,st=state.data.stats;
@@ -1316,7 +1318,7 @@ function miniChart(c,cls,n){const a=(c||[]).slice(-(n||60));if(a.length<2)return
 /* parole che descrivono, non ordini: i valori interni (ENTRA, WATCH, NEUTRO, EVITA) non cambiano */
 const SIG_LBL={ENTRA:'DA VALUTARE',WATCH:'DA SEGUIRE',EVITA:'TREND GIÙ'};function sigLbl(s){return SIG_LBL[s]||String(s||'')}
 function newSigSet(){const g=state.sig,o=new Set();if(g&&Array.isArray(g.log)&&g.log.length){const D=g.log.reduce((m,e)=>e&&typeof e.d==='string'&&e.d>m?e.d:m,'');if(D&&(Date.now()-Date.parse(D+'T12:00:00'))/864e5<=4)g.log.forEach(e=>{if(e&&e.d===D&&typeof e.t==='string')o.add(e.t)})}return o}
-function renderHighlights(){const el=$('hlCard');if(!el)return;const tr=trReady()&&state.trOnly,L=state.items.filter(x=>x&&x.sc&&x.s!=='ETF'&&(!tr||x.tr)&&Array.isArray(x.c||x.spark)&&(x.c||x.spark).length>=2);
+function renderHighlights(){const el=$('hlCard');if(!el)return;const tr=trReady()&&state.trOnly,L=state.items.filter(x=>x&&x.sc&&x.s!=='ETF'&&(!tr||trOk(x))&&Array.isArray(x.c||x.spark)&&(x.c||x.spark).length>=2);
   let H=L.filter(x=>x.sc.signal==='ENTRA').sort((a,b)=>b.sc.total-a.sc.total).slice(0,6);
   if(H.length<4)H=H.concat(L.filter(x=>!H.includes(x)&&x.sc.signal==='WATCH').sort((a,b)=>b.sc.total-a.sc.total).slice(0,4-H.length));
   if(!H.length){el.innerHTML='';return}
@@ -1611,7 +1613,7 @@ function idBlock(x){const isin=ISIN_RE.test(x.isin||'')?x.isin:'',etf=x.s==='ETF
   const cost=etf?costBlock(x):'';
   const note=etf?(isin?'':'<p class="note">ISIN non indicato: cercalo sulla scheda del fondo.</p>')+'<p class="note" style="margin-top:6px">Per gli ETF il KID è obbligatorio: leggilo prima di comprare (costi, rischio, orizzonte).</p>'
     :(isin?'<p class="note" style="margin-top:6px">Prima di confermare l\'ordine controlla nell\'app del broker che il nome dell\'azienda coincida con questo titolo.</p>':'<p class="note">ISIN non ancora disponibile per questo titolo: nella tua app cerca il ticker e controlla che il nome dell\'azienda coincida.</p>')+'<p class="note" style="margin-top:6px">Le azioni non hanno il KID (vale per ETF e fondi): le informazioni stanno nel bilancio e nel sito dell\'azienda.</p>';
-  const tr=trReady()?`<p style="margin:8px 0 0;font-size:14px">${x.tr?'<b class="good">✓ Si trova su Trade Republic</b>, secondo il loro elenco ufficiale. Il prezzo lì può essere un po\' diverso da quello di borsa.':'<b>Non risulta su Trade Republic</b> nell\'elenco ufficiale: può darsi che lì ci sia con un\'altra quotazione.'}</p>`:'';
+  const tr=trReady()?`<p style="margin:8px 0 0;font-size:14px">${x.dom==='CRYPTO'?'Trade Republic vende le cripto a parte: controlla nella sua app se c\'è questa.':x.tr?'<b class="good">✓ Si trova su Trade Republic</b>, secondo il loro elenco ufficiale. Il prezzo lì può essere un po\' diverso da quello di borsa.':'<b>Non risulta su Trade Republic</b> nell\'elenco ufficiale: può darsi che lì ci sia con un\'altra quotazione.'}</p>`:'';
   return`<h3>Identificativi per il tuo broker</h3><div class="card">${row}${tr}${link}${note}</div>${cost}`}
 
 /* ---- Confronto fra due ETF ---- */
