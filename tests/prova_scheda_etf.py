@@ -1,0 +1,33 @@
+"""Scheda ETF: prima gli anni, indicatori di breve spenti; etichette massimo/minimo; date attese per borsa; asta di chiusura."""
+import sys, os, threading, http.server, functools
+from datetime import date
+import pandas as pd
+from playwright.sync_api import sync_playwright
+ROOT = os.path.join(os.path.dirname(__file__), '..'); sys.path.insert(0, os.path.join(ROOT, 'scanner')); ok = True
+def chk(c, m):
+    global ok; print(('ok   ' if c else 'FAIL ') + m); ok = ok and bool(c)
+import scan as S
+chk([S.pasqua(y) for y in (2025, 2026, 2027, 2028)] == [date(2025, 4, 20), date(2026, 4, 5), date(2027, 3, 28), date(2028, 4, 16)], 'Pasqua')
+chk(S.data_attesa('VNGA60.MI', '2026-12-24') == '2026-12-23' and S.data_attesa('NVDA', '2026-12-24') == '2026-12-24' and S.data_attesa('X.L', '2026-12-24') == '2026-12-24', 'il 24 dicembre Milano è chiusa: nessun falso allarme')
+chk(S.data_attesa('ENI.MI', '2027-03-29') == '2027-03-25' and S.data_attesa('ENI.MI', '2026-12-28') == '2026-12-28', 'Pasquetta, venerdì santo e giorni normali')
+def df(g, tz, p): i = pd.DatetimeIndex([pd.Timestamp(x, tz=tz) for x in g]); return pd.DataFrame({'Open': p, 'High': p, 'Low': p, 'Close': p, 'Volume': 1}, index=i)
+q = S.quotes_from_df(df(['2026-12-22 17:15', '2026-12-23 17:00', '2026-12-23 17:15', '2026-12-23 17:30'], 'Europe/Rome', [44.4, 44.55, 44.59, 44.63]), ['VNGA80.MI'])['VNGA80.MI']
+chk(q['p'] == 44.63 and 'ah' not in q and q['pc'] == 44.4, "Milano: l'asta delle 17:30 è il prezzo ufficiale %s" % q)
+q = S.quotes_from_df(df(['2026-12-22 15:45', '2026-12-23 15:45', '2026-12-23 16:00', '2026-12-23 18:00'], 'America/New_York', [10., 11., 11.1, 11.5]), ['NVDA'])['NVDA']
+chk(q['p'] == 11 and q['ah']['p'] == 11.5, 'New York: il dopo borsa resta a parte')
+H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT); H.func.log_message = lambda *a, **k: None
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8951), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 360, 'height': 780}, device_scale_factor=2); er = []; pg.on('pageerror', lambda e: er.append(str(e)))
+    pg.goto('http://127.0.0.1:8951/index.html?nointro'); pg.wait_for_timeout(1300); ev = pg.evaluate
+    ev("""()=>{const w=i=>100+12*Math.sin(i/17)+i*.05,x=state.items.find(i=>i.s!=='ETF'),mk=(t,s,ac)=>({...x,t,n:t,s,ac,c:[...Array(260)].map((_,i)=>w(i)),h:[...Array(260)].map((_,i)=>w(i)+1),l:[...Array(260)].map((_,i)=>w(i)-1),v:Array(260).fill(1e6),m:{...x.m,price:w(259),sma200:100,atr:2}});
+      state.items.push(mk('VNGA60.MI','ETF','Bilanciati'),mk('ZZZ','Tech'));openSheet('VNGA60.MI')}"""); pg.wait_for_timeout(500)
+    sv = "document.querySelector('#ichHost svg.ichsvg').textContent"
+    t = ev(sv); chk('Slancio' not in t and not ev("!!document.querySelector('#ichHost .flip')"), 'ETF bilanciato: niente indicatori di breve in primo piano')
+    chk('massimo' in t and 'minimo' in t, 'massimo e minimo sono scritti'); chk(ev("[...document.querySelectorAll('#ichHost .chipl')].every(e=>{const a=e.getBoundingClientRect(),s=e.ownerSVGElement.getBoundingClientRect();return a.right<=s.right+.5&&a.top>=s.top-.5&&a.bottom<=s.bottom+.5})"), 'e stanno dentro il grafico')
+    chk(ev("$('shVer').compareDocumentPosition($('grLg'))===4&&!$('grLg').open&&!!$('etfBox')"), 'prima il riquadro sugli anni, poi il breve, chiuso')
+    if len(sys.argv) > 1: ev("$('sheetBody').parentElement.scrollTop=0"); pg.screenshot(path=sys.argv[1])
+    pg.click('#ichHost [data-ich-rsi]'); chk('Slancio' in ev(sv) and ev("lsGet('ar_ich2',{}).ersi===true&&lsGet('ar_ich2',{}).rsi===true"), 'si accendono con un tocco e se lo ricorda')
+    ev("closeSheet?closeSheet():0") if ev("typeof closeSheet==='function'") else None; ev("openSheet('ZZZ')"); pg.wait_for_timeout(400); chk('Slancio' in ev(sv) and ev("!!$('grBox')&&!$('grLg')&&document.querySelectorAll('#shVer').length===1"), 'titolo singolo: tutto come prima')
+    chk(not er, 'nessun errore %s' % er[:2]); b.close()
+print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)

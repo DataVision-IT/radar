@@ -65,6 +65,7 @@ jobs:
       - run: python tests/prova_impostazioni.py
       - run: python tests/prova_lettura_grafico.py
       - run: python tests/prova_andamento.py
+      - run: python tests/prova_scheda_etf.py
       - run: python tests/prova_analisti.py
       - run: python tests/prova_salute.py
       - run: python tests/prova_passato.py

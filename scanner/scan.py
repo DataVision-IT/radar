@@ -10,7 +10,7 @@ Imbuto:
 Scrive data/market.json e manda un solo riepilogo Telegram con le novità.
 La logica di score è identica a quella di index.html: se la cambi qui, cambiala anche lì."""
 import csv, io, json, math, os, re, sys, time, urllib.error, urllib.parse, urllib.request
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -805,6 +805,22 @@ def analyse(series, uni, prev, watch, insiders, args):
         if r["s"] in lead and r.get("rs", 0) >= 70 and r["m"]["price"] > r["m"]["sma200"]: r["x"]["sec"] = 1
     return rows, market
 
+def pasqua(y):
+    a, b, c = y % 19, y // 100, y % 100; d = (19*a + b - b//4 - (b - (b+8)//25 + 1)//3 + 15) % 30; e = (32 + 2*(b % 4) + 2*(c//4) - d - c % 4) % 7; m = (a + 11*d + 22*e) // 451
+    return date(y, (d + e - 7*m + 114) // 31, (d + e - 7*m + 114) % 31 + 1)
+
+def borsa_chiusa(t, d):
+    """Giorni di chiusura di Milano e Francoforte. Per le altre borse: None, non lo sappiamo."""
+    if not re.search(r"\.(MI|DE)$", str(t)): return None
+    p = pasqua(d.year)
+    return d.weekday() > 4 or (d.month, d.day) in ((1, 1), (5, 1), (12, 24), (12, 25), (12, 26), (12, 31)) or d in (p - timedelta(days=2), p + timedelta(days=1))
+
+def data_attesa(t, ref):
+    """Ultima seduta che ci si aspetta per quel titolo: la più comune, togliendo i giorni in cui la sua borsa era chiusa."""
+    d = datetime.fromisoformat(ref[:10]).date()
+    while borsa_chiusa(t, d): d -= timedelta(days=1)
+    return d.isoformat()
+
 def pack(rows, watch_t):
     """Abbina serie complete solo ai titoli più interessanti: tiene il file leggero."""
     ranked = sorted(rows.values(), key=lambda r: -r["sc"]["total"])
@@ -827,7 +843,7 @@ def pack(rows, watch_t):
         an = andamento(r["t"], s)
         if an: it["an"] = an
         dq = list(s.get("dq") or [])
-        if ref and not r["t"].endswith("-USD") and s["d"][-1] < ref:
+        if ref and not r["t"].endswith("-USD") and s["d"][-1][:10] < data_attesa(r["t"], ref):
             dq.insert(0, f"ultimo prezzo del {s['d'][-1][8:10]}/{s['d'][-1][5:7]}, mentre le altre quotazioni sono del {ref[8:10]}/{ref[5:7]}: titolo poco scambiato o dato in ritardo, il prezzo può non essere aggiornato")
         if dq: it["dq"] = dq[:3]
         if r["t"] in full:
@@ -1070,6 +1086,7 @@ def quotes_from_df(df, tickers):
             if tz and getattr(sub.index, "tz", None) is not None: sub = sub.copy(); sub.index = sub.index.tz_convert(tz)
             if rule is not None and getattr(sub.index, "tz", None) is not None:
                 mins = [d.hour * 60 + d.minute for d in sub.index]
+                if str(tz).startswith("Europe/"): rule = (rule[0], rule[1] + 10)   # l'asta di chiusura arriva subito dopo l'orario ed è il prezzo ufficiale, non un fuori orario
                 reg = sub[[rule[0] <= m < rule[1] for m in mins]]
             else:
                 rule = None; reg = sub

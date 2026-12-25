@@ -94,7 +94,7 @@ textarea{resize:vertical;min-height:58px}
 .big{font-size:26px;font-weight:700;letter-spacing:-.02em}
 .bar{height:8px;background:var(--s2);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:99px}
 .alloc{display:flex;height:14px;border-radius:99px;overflow:hidden;margin:10px 0}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .sheet.on{display:flex}
 .sheet,.sheet>div{overscroll-behavior:contain}
 .eco{position:relative;display:inline-block;width:7px;height:7px;border-radius:50%;background:#8b8b96;margin:0 7px 0 2px;vertical-align:1px;color:#8b8b96}.eco.live{background:#4ade80}.eco-u{color:#4ade80;background:#4ade80!important}.eco-d{color:#f87171;background:#f87171!important}
@@ -104,7 +104,7 @@ textarea{resize:vertical;min-height:58px}
 @media (prefers-reduced-motion:reduce){.eco-u::before,.eco-u::after,.eco-d::before,.eco-d::after,.ecor{animation:none}}
 .rng{position:relative;height:4px;border-radius:3px;background:var(--bd);margin:5px 4px 2px}.rng i{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ac)}
 body:has(.sheet.on){overflow:hidden}
-.sheet>div{background:var(--bg);border:1px solid var(--bd);border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:92vh;overflow:auto;padding:16px 14px calc(22px + env(safe-area-inset-bottom))}
+.sheet>div{background:var(--bg);border:1px solid var(--bd);border-top:2px solid var(--ac);border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:92vh;overflow:auto;padding:16px 14px calc(22px + env(safe-area-inset-bottom))}
 #btpOut td:last-child{white-space:nowrap}.isn{display:block;background:none;border:0;padding:8px 12px 8px 0;margin:-2px 0 -6px;min-height:32px;color:var(--mu);font:inherit;font-size:12.5px;letter-spacing:.02em;text-align:left;cursor:pointer}.wl{padding:11px 14px}.wl .x{width:30px;height:30px;color:var(--mu)}
 .x{flex:none;background:var(--s2);border:0;color:var(--tx);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer}
 .chk{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bd);font-size:14px}.chk:first-child{border-top:0}.chk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--ac)}
@@ -1653,7 +1653,7 @@ function renderIdx(){const el=$('idxBox');if(!el)return;const q=state.q.trim();i
   el.innerHTML=`<div class="hlh"><b>Altri titoli analizzati</b><span class="note">prezzi dell'ultima scansione</span></div>${M.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[0])}</div><div class="nm note">${esc(a[1])}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${f2(a[4])}</div><div class="num ${a[5]>=0?'good':'bad'}" style="font-size:12.5px">${sgn(a[5])}</div></div><button class="btn ghost sm" data-idx-follow="${esc(a[0])}" ${fol.has(a[0])?'disabled':''}>${fol.has(a[0])?'Seguito':'Segui'}</button></div>`).join('')}<p class="note" style="margin:0 2px">Punteggio e grafico completo compaiono dopo la prossima scansione: tocca Segui e il titolo viene aggiunto alla watchlist (entro un paio d'ore).</p>`}
 function followFromSearch(t){if(!TK_OK.test(t)||state.watch.some(w=>w.t===t))return;const w={t,note:'Dalla ricerca',target:0,addedAt:new Date().toISOString()};state.watch.push(w);dbSet('watch/'+safeId(t),w);persist();renderIdx();renderDiary()}
 /* ---- Grafico interattivo: trascina il dito per leggere data e prezzo, scegli il periodo, medie, volumi, schermo intero ---- */
-function ichClean(o){const r=o&&ICH_R.some(a=>a[0]===o.r)?o.r:'3M';return{r,sma:!(o&&o.sma===false),st:!(o&&o.st===false),rsi:!(o&&o.rsi===false),vol:!!(o&&o.vol===true)}}   // le medie sono accese di default
+function ichClean(o){const r=o&&ICH_R.some(a=>a[0]===o.r)?o.r:'3M';return{r,sma:!(o&&o.sma===false),st:!(o&&o.st===false),rsi:!(o&&o.rsi===false),est:!!(o&&o.est===true),ersi:!!(o&&o.ersi===true),vol:!!(o&&o.vol===true)}}   // le medie sono accese di default
 function ichIntra(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t],i=q&&q.i;if(!i||!Array.isArray(i.t)||!Array.isArray(i.c)||i.t.length!==i.c.length||i.t.length<3||i.t.length>80)return null;
   if(!i.t.every(v=>Number.isFinite(+v)&&+v>0)||!i.c.every(v=>Number.isFinite(+v)&&+v>0))return null;const a=q.ah,pc=+q.pc>0?+q.pc:0;
   return{t:i.t.map(v=>+v*1000),c:i.c.map(Number),pc,ah:a&&+a.p>0&&Number.isFinite(Date.parse(a.at))?{p:+a.p,at:Date.parse(a.at),k:a.k==='pre'?'pre':'post'}:null}}
@@ -1692,13 +1692,15 @@ function grafRead(x){const P=x.c&&protSerie(x),m=x.m||{};if(!P||!(m.sma200>0))re
   <p class="note" style="margin:8px 0 0"><b style="color:var(--tx)">Slancio</b> (RSI). Guarda le ultime 14 sedute: 70 vuol dire che circa il 70% del movimento è stato in salita, 30 che lo è stato solo il 30%.</p>
   <p class="note" style="margin:8px 0 0"><b style="color:var(--tx)">Quanto fidarsi.</b> ${S?`Provati su 20 anni e ${S.n}. Andamento e slancio descrivono quello che è successo: <b>non dicono se il prezzo salirà</b>, e a parità di oscillazione cambiano poco il rischio. `:'Sulle cripto non li abbiamo misurati. '}Comprare e vendere solo in base a questi segnali ha reso meno che tenere. Anche metterne insieme tre non aiuta: sono calcolati tutti sullo stesso prezzo, quindi si ripetono. Il passato non garantisce il futuro.</p>
   ${x.s==='ETF'?'<p class="note" style="margin:8px 0 0"><b style="color:var(--tx)">Se tieni questo ETF per molti anni o con un piano di accumulo,</b> non ti servono per vendere.</p>':''}</details></div>`}
-function ichHTML(x,full){const L=x.c.length,st=state.ich;
+/* per gli ETF da tenere anni gli indicatori di breve partono spenti e hanno una scelta a parte */
+function ichView(x){const s=state.ich;return etfGr(x)?{...s,st:s.est,rsi:s.ersi}:s}
+function ichHTML(x,full){const L=x.c.length,st=ichView(x);
   const chips=ICH_R.filter(a=>a[0]==='1G'?!!ichIntra(x.t):a[1]>=1e9?L>126:L>a[1]).map(a=>`<button type="button" data-ich-r="${a[0]}" class="${a[0]===(st.r==='1G'&&!ichIntra(x.t)?'3M':st.r)?'on':''}">${a[0]}</button>`).join('');
   const hasVol=Array.isArray(x.v)&&x.v.length===L;
   return`<div class="ich" data-t="${esc(x.t)}"><div class="ichro"><span class="note" data-ichd></span><span class="num" data-ichc></span></div><div data-ichg></div><div class="note" data-icha style="margin:2px 0 0;font-size:12.5px"></div>
   ${!(st.r==='1G'&&ichIntra(x.t))&&(st.sma||st.st&&protSerie(x))?`<div class="note" style="margin:2px 0 0;font-size:12px">${st.sma?'<span style="color:var(--wn)">— SMA50</span> &nbsp; <span style="color:var(--dn)">— SMA200</span>':''}${st.st&&protSerie(x)?`${st.sma?' &nbsp; ':''}<span style="color:var(--tx)">┄ Protezione</span>`:''}</div>`:''}
   <div class="ichbar">${chips}<span class="sp"></span><button type="button" data-ich-full="${full?'close':'open'}" aria-label="${full?'Chiudi schermo intero':'Schermo intero'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full?'<path d="M6 6l12 12M18 6L6 18"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'}</svg></button><span class="ichbr"></span><button type="button" data-ich-sma class="${st.sma?'on':''}" aria-pressed="${st.sma}">Medie</button>${protSerie(x)?`<button type="button" data-ich-st class="${st.st?'on':''}" aria-pressed="${st.st}">Protezione</button>`:''}<button type="button" data-ich-rsi class="${st.rsi?'on':''}" aria-pressed="${st.rsi}">Slancio</button>${hasVol?`<button type="button" data-ich-vol class="${st.vol?'on':''}" aria-pressed="${st.vol}">Volumi</button>`:''}</div></div>`}
-function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.querySelector('[data-ichg]');if(!x||!g)return;const st=state.ich,full=box.closest('#ichFull')!=null;
+function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.querySelector('[data-ichg]');if(!x||!g)return;const st=ichView(x),full=box.closest('#ichFull')!=null;
   const IN=st.r==='1G'?ichIntra(x.t):null,R=st.r==='1G'&&!IN?'3M':st.r;
   let c=IN?IN.c:(x.c||[]).map(Number),D=IN?IN.t:seriesDates(x),V=Array.isArray(x.v)&&x.v.length===c.length?x.v:null;
   const o=pxNow(x),lv=o.k==='live'||o.k==='rec'||o.k==='last',lq=liveQuote(x.t),qa=state.quotes&&state.quotes.q&&state.quotes.q[x.t],ms=lq?Date.parse(lq.at):lv&&qa?Date.parse(qa.at):0;   /* l'ultimo punto è il prezzo mostrato in alto */
@@ -1713,7 +1715,7 @@ function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.q
   const X=i=>pl+i/(n-1)*(W-pl-pr),Y=q=>pt+(1-(q-mn)/((mx-mn)||1))*(H-pt-pb-vh),up=v[n-1]>=base,col=up?'var(--up)':'var(--dn)';
   const ln=a=>{let d='',pen=false;a.forEach((q,i)=>{if(q==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(q).toFixed(1);pen=true});return d},main=ln(v);
   const area=main+`L${X(n-1).toFixed(1)} ${H-pb}L${X(0).toFixed(1)} ${H-pb}Z`;
-  const hi=v.indexOf(mx),lo=v.indexOf(mn),chip=(q,i,top)=>{const y=Math.max(pt-2,Math.min(H-pb-vh-10,Y(q)+(top?-7:-7)));return`<rect class="chip" x="${W-pr+2}" y="${y}" width="${pr-3}" height="14" rx="4"/><text class="chipt" x="${W-pr+4.5}" y="${y+10}">${f2(q)}</text>`};
+  const hi=v.indexOf(mx),lo=v.indexOf(mn),chip=(q,i,top)=>{const y=Math.max(pt-2,Math.min(H-pb-vh-10,Y(q)+(top?-7:-7)));return`<rect class="chip" x="${W-pr+2}" y="${y}" width="${pr-3}" height="14" rx="4"/><text class="chipt" x="${W-pr+4.5}" y="${y+10}">${f2(q)}</text><text class="chipl" x="${W-pr+4.5}" y="${top?y-3:y+22}">${top?'massimo':'minimo'}</text>`};
   let bars='';if(vh){const vs=V.slice(from).map(Number),vm=Math.max(...vs)||1,bw=Math.max(1,(W-pl-pr)/n*.62);bars=vs.map((q,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-pb-(q>0?q/vm:0)*vh).toFixed(1)}" width="${bw.toFixed(1)}" height="${((q>0?q/vm:0)*vh).toFixed(1)}" fill="var(--mu)" opacity=".28"/>`).join('')}
   const ax=D?[0,Math.round((n-1)/2),n-1].map((i,k)=>`<text x="${X(i)}" y="${H-5}" text-anchor="${k===0?'start':k===2?'end':'middle'}">${esc(IN?ichTime(D[from+i]):ichFmtDate(D[from+i],false))}</text>`).join(''):'';
   const grid=[.25,.5,.75].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${pt+(H-pt-pb-vh)*f}" y2="${pt+(H-pt-pb-vh)*f}" stroke="var(--bd)" stroke-width=".5" opacity=".7"/>`).join('');
@@ -1751,8 +1753,8 @@ document.addEventListener('pointerdown',e=>{const s=e.target&&e.target.closest&&
 document.addEventListener('pointermove',e=>{if(ichDrag){ichMove(ichDrag,e.clientX);return}if(e.pointerType==='mouse'){const s=e.target&&e.target.closest&&e.target.closest('.ichsvg');if(s)ichMove(s.closest('.ich'),e.clientX)}});
 ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{if(ichDrag){ichEnd(ichDrag);ichDrag=null}}));
 document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&!ichDrag&&e.target&&e.target.closest&&e.target.closest('.ichsvg')){const b=e.target.closest('.ich');if(b)ichEnd(b)}});
-function ichClick(btn){const box=btn.closest('.ich');if(!box)return;const st=state.ich;
-  if(btn.dataset.ichR)st.r=btn.dataset.ichR;else if(btn.hasAttribute('data-ich-sma'))st.sma=!st.sma;else if(btn.hasAttribute('data-ich-vol'))st.vol=!st.vol;else if(btn.hasAttribute('data-ich-st'))st.st=!st.st;else if(btn.hasAttribute('data-ich-rsi'))st.rsi=!st.rsi;
+function ichClick(btn){const box=btn.closest('.ich');if(!box)return;const st=state.ich,lg=etfGr(state.items.find(i=>i.t===box.dataset.t));
+  if(btn.dataset.ichR)st.r=btn.dataset.ichR;else if(btn.hasAttribute('data-ich-sma'))st.sma=!st.sma;else if(btn.hasAttribute('data-ich-vol'))st.vol=!st.vol;else if(btn.hasAttribute('data-ich-st'))lg?st.est=!st.est:st.st=!st.st;else if(btn.hasAttribute('data-ich-rsi'))lg?st.ersi=!st.ersi:st.rsi=!st.rsi;
   else if(btn.hasAttribute('data-ich-full')){if(btn.dataset.ichFull==='close')ichCloseFull();else ichOpenFull(box.dataset.t);return}
   state.ich=ichClean(st);lsSet('ar_ich2',state.ich);const x=state.items.find(i=>i.t===box.dataset.t),host=box.parentElement;if(x)ichMount(host,x,host.id==='ichFull')}
 /* Avviso rapido: un tocco per metterti un livello di prezzo in watchlist (un solo avviso per titolo) */
@@ -1893,12 +1895,14 @@ function openSheet(t){
   $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span>${sigBadge(x)}</div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-t="${esc(x.t)}" data-o="${f2(hp)}">${f2(hp)}</span> <span class="note">${esc(curOf(x.t))}</span> <i class="eco${o.k==='live'?' live':''}" id="shEco" aria-hidden="true"${o.k==='live'||o.k==='rec'?'':' hidden'}></i><span class="${pxCls(o)}" id="shChg" data-o="${chgTxt(o)}" data-c="${pxCls(o)}">${chgTxt(o)}</span></div>${ring(s.total)}</div>
   <div id="shAh" style="margin-bottom:8px">${ahLine(x.t)}</div><div id="shSt">${statusBlock(x)}</div>${dqBlock(x)}
-  ${x.c?'<div id="ichHost"></div>'+grafRead(x):liteChart(x.spark)}
+  ${x.c?'<div id="ichHost"></div>'+(etfGr(x)?'':grafRead(x)):liteChart(x.spark)}
+  ${etfGr(x)?`<div id="shVer">${etfVerdict(x)}</div>`:''}
   <div id="shRg">${rangeBlock(x)}</div>
   <div id="shNews">${newsBlock(x.t)}</div>
-  <div id="shVer">${etfGr(x)?etfVerdict(x):verdictBlock(x,stop,risk,t2,t3)}</div>
+  ${etfGr(x)?'':`<div id="shVer">${verdictBlock(x,stop,risk,t2,t3)}</div>`}
   <div id="shDec">${decBlock(x)}</div>
   <div id="shYr">${yrBlock(x)}</div>
+  ${etfGr(x)&&x.c&&grafRead(x)?`<details class="pdet" id="grLg"><summary>Andamento e rischio a breve</summary>${grafRead(x)}</details>`:''}
   <div id="shBuy">${buyWarn(x)}</div>
   <div class="grid2" style="margin:12px 0"><button class="btn" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn ghost" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>
   <button class="btn ghost" style="width:100%;margin:-4px 0 12px" data-live="${esc(x.t)}">Grafico dal vivo (TradingView)</button>
