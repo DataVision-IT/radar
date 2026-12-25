@@ -19,13 +19,19 @@ class R(io.BytesIO):
     def __enter__(s): return s
     def __exit__(s, *a): pass
 f = T.figi(['US67066G1040', 'XX'], aprire=lambda q, timeout: R(json.dumps([{'data': [{'exchCode': 'UW', 'ticker': 'NVDA'}, {'exchCode': 'ZZ', 'ticker': 'X'}]}, {'warning': 'No identifier found.'}]).encode())); chk(f == {'US67066G1040': ['UW:NVDA'], 'XX': []}, 'traduzione ISIN')
-d = pd.bdate_range(end=datetime.now(timezone.utc).date(), periods=20); v = T.scambi(['A.T', 'B'], lambda b: pd.concat({k: pd.DataFrame({'A.T': [1000.] * 20}, index=d) for k in ('Close', 'Volume')}, axis=1)); chk(v == {'A.T': 0.01}, 'scambi in dollari, codici muti scartati %s' % v)
-doc = {'at': '2026-12-25T15:00:00+00:00', 'i': [['US67066G1040', 'NVIDIA', 'A', 'NVDA', 20000], ['JP3435000009', 'Sony', 'A', '6758.T', 150], ['JP3633400001', 'Toyota', 'A', '7203.T', 1], ['IE00B4L5Y983', 'iShares Core MSCI World USD (Acc)', 'E', 'SWDA.MI', 60], ['IE00B579F325', 'Invesco Physical Gold', 'E', 'SGLD.MI', 9],
+d = pd.bdate_range(end=datetime.now(timezone.utc).date(), periods=20); v = T.scambi(['A.T', 'B'], lambda b: pd.concat({k: pd.DataFrame({'A.T': [1000.] * 20}, index=d) for k in ('Close', 'Volume')}, axis=1), pausa=0); chk(v == {'A.T': 0.01, 'B': -1}, 'scambi in dollari, codici muti scartati %s' % v)
+gir = {'n': 0}
+def lento(b):
+    gir['n'] += 1; k = ['A.T'] if gir['n'] > 1 else []; return pd.concat({c: pd.DataFrame({x: [1000.] * 20 for x in k}, index=d) for c in ('Close', 'Volume')}, axis=1) if k else pd.DataFrame()
+v = T.scambi(['A.T', 'B'], lento, lambda: gir['n'] == 1, attesa=0, pausa=0); chk(v == {'A.T': 0.01, 'B': -1} and gir['n'] == 2, 'fonte che chiede di rallentare: si riprova, senza segnare titoli buoni come senza prezzi %s' % v)
+v = T.scambi(['A.T'], lambda b: None, attesa=0, pausa=0); chk(v == {}, 'fonte ferma: il codice resta da leggere')
+chk(S.load_trade({'at': 'x', 'i': [['US67066G1040', 'NVIDIA', 'A', 'NVDA', 20000]]}) == 0, 'elenco costruito a metà: ignorato')
+doc = {'v': 2, 'at': '2026-12-25T15:00:00+00:00', 'i': [['US67066G1040', 'NVIDIA', 'A', 'NVDA', 20000], ['JP3435000009', 'Sony', 'A', '6758.T', 150], ['JP3633400001', 'Toyota', 'A', '7203.T', 1], ['IE00B4L5Y983', 'iShares Core MSCI World USD (Acc)', 'E', 'SWDA.MI', 60], ['IE00B579F325', 'Invesco Physical Gold', 'E', 'SGLD.MI', 9],
      ['IE00BYTYHS72', 'Lev MSCI USA Daily 2x Leveraged', 'E', 'CL2X.MI', 9], ['US0378331005', 'Apple', 'A', '', 0], ['XX', 'rotto', 'A', 'ZZ', 1], ['corto']]}
 chk(S.load_trade(doc) == 6 and S.TRADE['NVDA'][0] == 'US67066G1040', 'elenco letto, righe rotte ignorate'); uni = {'NVDA': 1, 'SWDA.MI': 1}; S.add_trade(lambda t, n, s: uni.setdefault(t, (t, n, s)), uni)
 chk(set(uni) == {'NVDA', 'SWDA.MI', '6758.T', 'SGLD.MI'} and S.TRADE_NEW == {'6758.T'} and S.ETF_CLASS['SGLD.MI'] == 'Materie prime', 'entrano azioni ed ETF scambiati, non quelli a leva o fermi: %s' % sorted(uni))
 chk([S.classe_etf(n) for n in ('LifeStrategy 60% Equity', 'EUR Overnight Rate Swap', 'EUR Corp Bond Short Duration', 'S&P 500 2x Inverse', 'Gold Miners', 'Physical Gold', 'Bitcoin ETP')] == ['Bilanciati', 'Monetario', 'Obbligazioni', None, 'ETF azionari', 'Materie prime', 'Cripto'], 'classe dal nome')
-S.EXTRA.add('PICC.MI'); chk(S.storia_minima('PICC.MI', pd.DataFrame({'Close': [1.] * 50, 'Volume': [1.] * 50})) == 40, 'un titolo che segui si analizza anche se poco scambiato'); S.EXTRA.clear(); S.load_trade({'i': []})
+S.EXTRA.add('PICC.MI'); chk(S.storia_minima('PICC.MI', pd.DataFrame({'Close': [1.] * 50, 'Volume': [1.] * 50})) == 40, 'un titolo che segui si analizza anche se poco scambiato'); S.EXTRA.clear(); S.load_trade({'v': 2, 'i': []})
 H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT); H.func.log_message = lambda *a, **k: None
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8952), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:

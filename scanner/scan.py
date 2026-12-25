@@ -436,6 +436,7 @@ def load_trade(doc=None):
             if rooms(): os.environ["ROOM_CODE"] = rooms()[0]
             doc = cloud_get("extras", "trade") or {}
         finally: os.environ["ROOM_CODE"] = orig
+    if doc.get("v") != 2: doc = {}   # elenco assente o costruito a metà: meglio nessuno che uno sbagliato
     for a in doc.get("i") or []:
         try: i, n, k, t, v = a
         except (TypeError, ValueError): continue

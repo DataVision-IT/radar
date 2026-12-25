@@ -1033,11 +1033,11 @@ function fermaVista(fn){const tab=document.querySelector('.tab.on'),H=document.d
   requestAnimationFrame(()=>requestAnimationFrame(()=>{H.style.overflowAnchor=''}));return r}
 var pullFull=0,PREC=null,PULLED=false;
 /* i documenti del cloud si chiedono già durante l'animazione iniziale: a home aperta notizie e prezzi sono pronti */
-function preCloud(){if(state.pendingCfg||!Cloud.on()||outbox.length)return;PREC={at:Date.now(),p:fetch(Cloud.u('?select=col,id,data&id=not.in.(trade,trade_figi)'),{headers:Cloud.h()}).catch(()=>null)}}
+function preCloud(){if(state.pendingCfg||!Cloud.on()||outbox.length)return;PREC={at:Date.now(),p:fetch(Cloud.u('?select=col,id,data&id=not.in.(trade,trade_figi,trade_vol)'),{headers:Cloud.h()}).catch(()=>null)}}
 async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pulling=true;
   /* i documenti pesanti (notizie, test sullo storico, extra) si rileggono ogni 90 secondi, il resto ogni volta: meno traffico sul telefono */
   const full=Date.now()-pullFull>9e4;
-  try{const pc=PREC;PREC=null;let r=full&&pc&&Date.now()-pc.at<3e4?await pc.p:null;if(!r||!r.ok)r=await fetch(Cloud.u('?select=col,id,data'+(full?'&id=not.in.(trade,trade_figi)':'&col=in.(journal,watch,settings,quotes)')),{headers:Cloud.h()});if(!r.ok)throw new Error('HTTP '+r.status);
+  try{const pc=PREC;PREC=null;let r=full&&pc&&Date.now()-pc.at<3e4?await pc.p:null;if(!r||!r.ok)r=await fetch(Cloud.u('?select=col,id,data'+(full?'&id=not.in.(trade,trade_figi,trade_vol)':'&col=in.(journal,watch,settings,quotes)')),{headers:Cloud.h()});if(!r.ok)throw new Error('HTTP '+r.status);
     const rows=await r.json();if(outbox.length)return;if(full)pullFull=Date.now();
     const qr=rows.find(x=>x.col==='quotes'&&x.id==='latest');if(qr&&qr.data){const nq=!state.quotes||state.quotes.updated!==qr.data.updated;state.quotes=qr.data;if(nq)Live.dirty=true}
     const er=rows.find(x=>x.col==='extras'&&x.id==='latest');if(er&&er.data&&(!state.extras||state.extras.updated!==er.data.updated)){state.extras=er.data;fermaVista(()=>{if(mergeExtras())renderRadar();try{renderDiary()}catch(e){}})}
@@ -1648,7 +1648,7 @@ function exportCsv(){const H=['Titolo','Quantità','Ingresso','Stop','Target','S
   downloadText('tradingradar-diario-'+stamp()+'.csv','\ufeff'+[H,...rows].map(r=>r.map(csvCell).join(';')).join('\r\n'),'text/csv')}
 /* TRADE REPUBLIC: elenco ufficiale italiano (ISIN, nome, tipo, codice di borsa, scambi in milioni di $). Documento privato e pesante: si legge una volta sola, quando cerchi */
 async function loadTrade(){if(state.trade!==undefined)return;if(!Cloud.on()){state.trade=[];return}state.trade=null;try{const r=await fetch(Cloud.u('?select=data&col=eq.extras&id=eq.trade'),{headers:Cloud.h()});if(!r.ok)throw 0;const d=((await r.json())[0]||{}).data||{};
-  state.trade=Array.isArray(d.i)?d.i.filter(a=>Array.isArray(a)&&ISIN_RE.test(a[0])).map(a=>[a[0],String(a[1]||''),a[2]==='E'?'E':'A',TK_OK.test(a[3]||'')?a[3]:'',num(a[4])||0]):[];state.tradeAt=String(d.at||'').slice(0,10)}catch(e){state.trade=[];state.tradeErr=true}renderIdx()}
+  state.trade=d.v===2&&Array.isArray(d.i)?d.i.filter(a=>Array.isArray(a)&&ISIN_RE.test(a[0])).map(a=>[a[0],String(a[1]||''),a[2]==='E'?'E':'A',TK_OK.test(a[3]||'')?a[3]:'',num(a[4])||0]):[];state.tradeAt=String(d.at||'').slice(0,10)}catch(e){state.trade=[];state.tradeErr=true}renderIdx()}
 function tradeMatches(){const q=state.q.trim().toLowerCase();if(q.length<2||!Array.isArray(state.trade))return[];const W=q.split(/\s+/),have=new Set([...state.items.map(i=>i.t),...idxMatches().map(a=>a[0])]),L=state.trade.filter(a=>!(a[3]&&have.has(a[3]))&&(a[0].toLowerCase()===q||a[3].toLowerCase().split('.')[0]===q||W.every(w=>a[1].toLowerCase().includes(w))));
   const k=a=>{const n=a[1].toLowerCase();return a[3].toLowerCase().split('.')[0]===q||n===q?0:n.startsWith(q)?1:(' '+n).includes(' '+q)?2:3};return L.sort((a,b)=>k(a)-k(b)||b[4]-a[4]||a[1].length-b[1].length).slice(0,12)}
 /* Ricerca estesa: l'elenco mostra i migliori titoli, ma l'indice contiene tutti quelli analizzati */

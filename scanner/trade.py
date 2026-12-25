@@ -3,7 +3,7 @@ Elenco: https://assets.traderepublic.com/assets/files/IT/Instrument_Universe_IT_
 Il risultato è un documento privato su Supabase (extras/trade): righe [isin, nome, tipo A azione / E altro, codice Yahoo o "", scambi medi al giorno in milioni di dollari].
 Gira una volta alla settimana e traduce solo gli ISIN nuovi. Prima volta: circa un'ora."""
 import io, json, re, sys, time, urllib.request, urllib.error
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 URL = "https://assets.traderepublic.com/assets/files/IT/Instrument_Universe_IT_en.pdf"
 FIGI = "https://api.openfigi.com/v3/mapping"
@@ -84,24 +84,31 @@ def figi(isin, aprire=urllib.request.urlopen, max_s=5400, salva=None):
         time.sleep(attesa)
     return out
 
-def scambi(tick, scarica):
-    """{codice: milioni di dollari scambiati al giorno}, solo per i codici che rispondono con prezzi recenti."""
-    out = {}
-    for i in range(0, len(tick), 120):
-        b = tick[i:i + 120]
+def scambi(tick, scarica, limitato=lambda: False, gia=None, max_s=5400, pausa=2.0, attesa=90, blocco=100, salva=None):
+    """{codice: milioni di dollari scambiati al giorno; -1 se non ci sono prezzi recenti}. Se la fonte chiede di rallentare si aspetta e si riprova: un codice non letto resta fuori dal risultato, non diventa «senza prezzi»."""
+    out, t0 = dict(gia or {}), time.time(); coda = [t for t in dict.fromkeys(tick) if t not in out]; fermo = n = 0
+    while coda and time.time() - t0 < max_s and fermo < 12:
+        b, coda = coda[:blocco], coda[blocco:]; df = None
         try: df = scarica(b)
-        except Exception as e: print(f"[trade] prezzi saltati: {type(e).__name__}", file=sys.stderr); time.sleep(20); continue
+        except Exception as e: print(f"[trade] prezzi: {type(e).__name__}", file=sys.stderr)
+        lim = df is None or limitato(); persi = []
         for t in b:
             try: c = df["Close"][t].dropna(); v = df["Volume"][t].reindex(c.index).fillna(0)
-            except (KeyError, TypeError): continue
-            if len(c) < 5 or (datetime.now(timezone.utc).date() - c.index[-1].date()).days > 10: continue
+            except (KeyError, TypeError): c = []
+            if len(c) < 5 or (datetime.now(timezone.utc).date() - c.index[-1].date()).days > 10:
+                if lim: persi.append(t)
+                else: out[t] = -1
+                continue
             k = CAMBIO.get("." + t.rsplit(".", 1)[1], 1.1) if "." in t else 1
             out[t] = round(float((c * v).tail(20).mean()) * k / 1e6, 2)
-        time.sleep(1)
+        n += 1
+        if salva and n % 20 == 0: salva(out)
+        if lim and persi: coda = persi + coda; fermo += 1; time.sleep(attesa)
+        else: fermo = 0; time.sleep(pausa)
     return out
 
 def scegli(cand, vol):
-    ok = [c for c in cand if c in vol]
+    ok = [c for c in cand if vol.get(c, -1) >= 0]
     if not ok: return "", 0
     m = max(vol[c] for c in ok); return next(((c, vol[c]) for c in ok if vol[c] >= m * .1 or vol[c] >= 5), (ok[0], vol[ok[0]]))   # la borsa di casa, se lì si scambia davvero
 
@@ -110,23 +117,32 @@ def main():
     if not S.cloud_ready(): print("[trade] Supabase non configurato", file=sys.stderr); return
     with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"}), timeout=90) as r: L = leggi_pdf(r.read(20_000_000))
     if len(L) < 5000: print(f"[trade] elenco sospetto: {len(L)} righe, tengo quello vecchio", file=sys.stderr); sys.exit(1)
-    orig = S.os.environ.get("ROOM_CODE", ""); S.os.environ["ROOM_CODE"] = S.rooms()[0]
-    try: Q = (S.cloud_get("extras", "trade_figi") or {}); Q = Q.get("q") or {} if Q.get("v") == VERSIONE else {}
-    finally: S.os.environ["ROOM_CODE"] = orig
-    def salva(nuovi):
-        S.os.environ["ROOM_CODE"] = S.rooms()[0]
-        try: S.cloud_put("extras", "trade_figi", {"v": VERSIONE, "q": {**Q, **nuovi}})
+    oggi = datetime.now(timezone.utc).date().isoformat()
+    def stanza(fn):
+        orig = S.os.environ.get("ROOM_CODE", ""); S.os.environ["ROOM_CODE"] = S.rooms()[0]
+        try: return fn()
         finally: S.os.environ["ROOM_CODE"] = orig
+    Q = stanza(lambda: S.cloud_get("extras", "trade_figi")) or {}; Q = Q.get("q") or {} if Q.get("v") == VERSIONE else {}
+    V = stanza(lambda: S.cloud_get("extras", "trade_vol")) or {}; V = {k: v for k, v in (V.get("q") or {}).items()} if V.get("d", "") >= (datetime.now(timezone.utc) - timedelta(days=5)).date().isoformat() else {}
+    salva = lambda nuovi: stanza(lambda: S.cloud_put("extras", "trade_figi", {"v": VERSIONE, "q": {**Q, **nuovi}}))
+    salva_v = lambda v: stanza(lambda: S.cloud_put("extras", "trade_vol", {"d": oggi, "q": v}))
     vivi = {x[0] for x in L}; Q = {k: v for k, v in Q.items() if k in vivi}; mancano = [x[0] for x in L if x[0] not in Q]
-    print(f"[trade] elenco: {len(L)} strumenti, {len(mancano)} ISIN da tradurre", file=sys.stderr)
-    Q.update(figi(mancano, salva=salva)); salva({})
+    print(f"[trade] elenco: {len(L)} strumenti, {len(mancano)} ISIN da tradurre, {len(V)} prezzi già letti", file=sys.stderr)
+    if mancano: Q.update(figi(mancano, salva=salva)); salva({})
     nostri = {t for t, _, _ in S.build_universe([])}; cand = {x[0]: candidati(x[0], x[2], Q.get(x[0], []), nostri) for x in L}
-    tutti = list(dict.fromkeys(t for c in cand.values() for t in c)); vol = scambi(tutti, lambda b: yf.download(b, period="2mo", progress=False, auto_adjust=True, group_by="column", threads=True))
-    if len(vol) < 2000: print(f"[trade] solo {len(vol)} prezzi letti: tengo l'elenco vecchio", file=sys.stderr); sys.exit(1)
+    scarica = lambda b: yf.download(b, period="1mo", progress=False, auto_adjust=True, group_by="column", threads=8)
+    limitato = lambda: any("RateLimit" in str(e) or "Too Many" in str(e) for e in dict(yf.shared._ERRORS).values())
+    t0 = time.time(); resto = lambda: max(60, 6600 - (time.time() - t0))
+    giro1 = [c[0] for c in cand.values() if c]; V = scambi(giro1, scarica, limitato, V, resto(), salva=salva_v)
+    giro2 = [y for c in cand.values() if len(c) > 1 and V.get(c[0], 0) < 5 for y in c[1:3]]; V = scambi(giro2, scarica, limitato, V, resto(), salva=salva_v); salva_v(V)
+    tutti = set(giro1); letti = len(tutti & set(V)) / max(1, len(tutti)); buoni = sum(1 for v in V.values() if v >= 0)
+    print(f"[trade] prezzi letti per il {letti:.0%} dei codici principali ({len(tutti)}); con scambi recenti {buoni}", file=sys.stderr)
+    if letti < .95: print("[trade] lettura incompleta: non cambio l'elenco, si riprende al prossimo giro da dove si è fermato", file=sys.stderr); sys.exit(1)
+    vol = {**{t: 0 for t in nostri if V.get(t, 0) < 0}, **{t: v for t, v in V.items() if v >= 0 or t not in nostri}}   # i codici che l'app usa già sono buoni per definizione
     meta = {m["isin"]: t for t, m in S.ETF_META.items() if m.get("isin")}; R = []
     for i, n, k in L:
-        t, v = (meta[i], vol.get(meta[i], 0)) if i in meta else scegli(cand[i], vol); R.append([i, n, k, t, v])
-    doc = {"at": datetime.now(timezone.utc).isoformat(), "n": len(R), "i": R}
+        t, v = (meta[i], max(0, vol.get(meta[i], 0))) if i in meta else scegli(cand[i], vol); R.append([i, n, k, t, v])
+    doc = {"v": 2, "at": datetime.now(timezone.utc).isoformat(), "n": len(R), "i": R}
     esiti = S.each_room(lambda: S.cloud_put("extras", "trade", doc))
     print(f"[trade] {len(R)} strumenti, {sum(1 for r in R if r[3])} con un codice di borsa; già nell'app {sum(1 for r in R if r[3] in nostri)}; salvato {esiti}", file=sys.stderr)
     from collections import Counter
