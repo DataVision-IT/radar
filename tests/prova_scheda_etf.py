@@ -26,6 +26,12 @@ with sync_playwright() as p:
     t = ev(sv); chk('Slancio' not in t and not ev("!!document.querySelector('#ichHost .flip')"), 'ETF bilanciato: niente indicatori di breve in primo piano')
     chk('massimo' in t and 'minimo' in t, 'massimo e minimo sono scritti'); chk(ev("[...document.querySelectorAll('#ichHost .chipl')].every(e=>{const a=e.getBoundingClientRect(),s=e.ownerSVGElement.getBoundingClientRect();return a.right<=s.right+.5&&a.top>=s.top-.5&&a.bottom<=s.bottom+.5})"), 'e stanno dentro il grafico')
     chk(ev("$('shVer').compareDocumentPosition($('grLg'))===4&&!$('grLg').open&&!!$('etfBox')"), 'prima il riquadro sugli anni, poi il breve, chiuso')
+    chk('punteggio' in ev("document.querySelector('#sheetBody .rgw').innerText"), 'il numero a destra ha il suo nome')
+    # la SMA200 sotto i prezzi allarga la scala, ma non è il minimo
+    lab = "[...document.querySelectorAll('#ichHost .chipt')].map(e=>e.textContent)"; vv = ev("(()=>{const x=state.items.find(i=>i.t==='VNGA60.MI');x.c=x.c.map((_,i)=>i<150?60+i*.2:110+6*Math.sin((i-150)/9)+(i-150)*.02);x.h=x.c.map(v=>v+1);x.l=x.c.map(v=>v-1);x.m.price=x.c[259];state.ich.r='3M';openSheet(x.t);const v=x.c.slice(-64);return [f2(Math.max(...v)),f2(Math.min(...v)),Math.min(...smaSeries(x.c,200).slice(-64).filter(q=>q!=null))<Math.min(...v)]})()"); pg.wait_for_timeout(400)
+    g = ev(lab); chk(vv[2] and len(g) == 2 and g == vv[:2], 'massimo e minimo sono quelli del prezzo, non delle medie %s %s' % (g, vv))
+    o = ev("[...document.querySelectorAll('#ichHost .ichbar button')].map(b=>b.textContent.trim()).filter(z=>/^[A-Z][a-z]{4,}$/.test(z)&&z!=='Tutto')"); chk(o == ['Medie', 'Protezione', 'Volumi', 'Slancio'], 'ETF: volumi prima dello slancio %s' % o)
+    ev("(()=>{const x=state.items.find(i=>i.t==='VNGA60.MI');x.ter=.25;openSheet(x.t)})()"); pg.wait_for_timeout(300); chk("costa 0,25% l'anno" in ev("document.querySelector('#sheetBody .nm').innerText"), 'costo annuo in cima')
     if len(sys.argv) > 1: ev("$('sheetBody').parentElement.scrollTop=0"); pg.screenshot(path=sys.argv[1])
     pg.click('#ichHost [data-ich-rsi]'); chk('Slancio' in ev(sv) and ev("lsGet('ar_ich2',{}).ersi===true&&lsGet('ar_ich2',{}).rsi===true"), 'si accendono con un tocco e se lo ricorda')
     ev("closeSheet?closeSheet():0") if ev("typeof closeSheet==='function'") else None; ev("openSheet('ZZZ')"); pg.wait_for_timeout(400); chk('Slancio' in ev(sv) and ev("!!$('grBox')&&!$('grLg')&&document.querySelectorAll('#shVer').length===1"), 'titolo singolo: tutto come prima')
