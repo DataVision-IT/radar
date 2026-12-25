@@ -65,7 +65,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .b-NEUTRO{background:var(--s2);color:var(--mu)}
 .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.tag{font-size:11.5px;color:var(--mu);border:1px solid var(--bd);border-radius:5px;padding:1px 6px}.tag.hi{color:var(--ac);border-color:color-mix(in srgb,var(--ac) 55%,var(--bd));background:color-mix(in srgb,var(--ac) 10%,transparent)}.tag.wn{color:var(--wn);border-color:color-mix(in srgb,var(--wn) 55%,var(--bd))}
 .srow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px}.why{font-size:13.5px;margin:0 0 9px}.why b{color:var(--ac)}
-.rgw{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}.rgw span{font-size:11.5px;line-height:1;color:var(--mu)}.ring{width:44px;flex:none;text-align:center}.ring b{display:block;font:600 22px/1 var(--serif)}.ring i{display:block;height:3px;background:var(--s2);margin-top:5px;border-radius:2px;overflow:hidden}.ring u{display:block;height:100%;text-decoration:none}
+.trsw{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 2px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--s1);color:var(--tx);font:inherit;font-size:14px;text-align:left}.trsw[hidden]{display:none}.trsw .note{margin-left:auto}.trsw i{flex:none;width:34px;height:20px;border-radius:10px;background:var(--bd);position:relative}.trsw i::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--mu);transition:transform .15s}.trsw[aria-pressed=true] i{background:color-mix(in srgb,var(--ac) 45%,transparent)}.trsw[aria-pressed=true] i::after{transform:translateX(14px);background:var(--ac)}.rgw{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}.rgw span{font-size:11.5px;line-height:1;color:var(--mu)}.ring{width:44px;flex:none;text-align:center}.ring b{display:block;font:600 22px/1 var(--serif)}.ring i{display:block;height:3px;background:var(--s2);margin-top:5px;border-radius:2px;overflow:hidden}.ring u{display:block;height:100%;text-decoration:none}
 .spark{width:96px;height:36px;flex:none}
 .cmp{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px 8px;font-size:13.5px;align-items:baseline}.cmp .h{font-weight:700}.cmp .l{color:var(--mu)}
 .idxr{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 8px}.idxr .grow{min-width:0}.idxr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -608,6 +608,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
       <p class="note" style="margin:8px 0 0">Sono i criteri del metodo, calcolati sui numeri del titolo. Non sono un consiglio personalizzato e non conoscono i tuoi obiettivi: la scelta resta tua.</p>
     </div></details>
   <div class="srow"><input id="q" type="search" placeholder="Cerca ticker, nome o ISIN" autocomplete="off" aria-label="Cerca titolo"><select id="sortSel" aria-label="Ordina per" style="width:auto"><option value="score">Score</option><option value="rs">Forza relativa</option><option value="ins">Insider</option></select></div>
+  <button type="button" class="trsw" id="trOnly" hidden></button>
   <div class="chips" id="secChips"></div>
   <details class="pdet" id="fltBox" style="margin:6px 0"><summary id="fltSum">Filtri</summary>
     <div class="chips" id="fltPre" style="margin:8px 0"></div>
@@ -1032,11 +1033,11 @@ function fermaVista(fn){const tab=document.querySelector('.tab.on'),H=document.d
   requestAnimationFrame(()=>requestAnimationFrame(()=>{H.style.overflowAnchor=''}));return r}
 var pullFull=0,PREC=null,PULLED=false;
 /* i documenti del cloud si chiedono già durante l'animazione iniziale: a home aperta notizie e prezzi sono pronti */
-function preCloud(){if(state.pendingCfg||!Cloud.on()||outbox.length)return;PREC={at:Date.now(),p:fetch(Cloud.u('?select=col,id,data'),{headers:Cloud.h()}).catch(()=>null)}}
+function preCloud(){if(state.pendingCfg||!Cloud.on()||outbox.length)return;PREC={at:Date.now(),p:fetch(Cloud.u('?select=col,id,data&id=not.in.(trade,trade_figi)'),{headers:Cloud.h()}).catch(()=>null)}}
 async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pulling=true;
   /* i documenti pesanti (notizie, test sullo storico, extra) si rileggono ogni 90 secondi, il resto ogni volta: meno traffico sul telefono */
   const full=Date.now()-pullFull>9e4;
-  try{const pc=PREC;PREC=null;let r=full&&pc&&Date.now()-pc.at<3e4?await pc.p:null;if(!r||!r.ok)r=await fetch(Cloud.u('?select=col,id,data'+(full?'':'&col=in.(journal,watch,settings,quotes)')),{headers:Cloud.h()});if(!r.ok)throw new Error('HTTP '+r.status);
+  try{const pc=PREC;PREC=null;let r=full&&pc&&Date.now()-pc.at<3e4?await pc.p:null;if(!r||!r.ok)r=await fetch(Cloud.u('?select=col,id,data'+(full?'&id=not.in.(trade,trade_figi)':'&col=in.(journal,watch,settings,quotes)')),{headers:Cloud.h()});if(!r.ok)throw new Error('HTTP '+r.status);
     const rows=await r.json();if(outbox.length)return;if(full)pullFull=Date.now();
     const qr=rows.find(x=>x.col==='quotes'&&x.id==='latest');if(qr&&qr.data){const nq=!state.quotes||state.quotes.updated!==qr.data.updated;state.quotes=qr.data;if(nq)Live.dirty=true}
     const er=rows.find(x=>x.col==='extras'&&x.id==='latest');if(er&&er.data&&(!state.extras||state.extras.updated!==er.data.updated)){state.extras=er.data;fermaVista(()=>{if(mergeExtras())renderRadar();try{renderDiary()}catch(e){}})}
@@ -1279,6 +1280,9 @@ function fltCount(){return Object.keys(state.flt).filter(k=>state.flt[k]).length
 function renderFilters(){const n=fltCount();$('fltSum').textContent=n?`Filtri (${n} attiv${n===1?'o':'i'})`:'Filtri';
   document.querySelectorAll('[data-flt]').forEach(e=>{e.value=state.flt[e.dataset.flt]||''});
   $('fltPre').innerHTML=FLT_PRE.map((p,i)=>`<button data-fpre="${i}" class="${Object.keys(p[1]).length===n&&Object.keys(p[1]).every(k=>state.flt[k]===p[1][k])?'on':''}">${esc(p[0])}</button>`).join('')}
+/* acquistabili su Trade Republic: segno messo dallo scanner (elenco ufficiale). Senza il segno su nessun titolo il filtro non esiste */
+function trReady(){return state.items.some(x=>x.tr)}
+state.trOnly=lsGet('ar_tr',true)!==false;
 function renderRadar(){
   try{renderHighlights()}catch(e){}
   const SECS=['Tutti','Segnali','Precoci',...CLS_ORDER.slice(1).filter(c=>state.items.some(i=>i.s==='ETF'&&acOf(i)===c)).map(c=>'cls:'+c),...SEC_ORDER.filter(x=>x!=='ETF'&&state.items.some(i=>i.s===x))];
@@ -1291,6 +1295,7 @@ function renderRadar(){
   else if(String(state.sector).startsWith('cls:'))L=L.filter(x=>acOf(x)===state.sector.slice(4));
   else if(state.sector!=='Tutti')L=L.filter(x=>x.s===state.sector);
   if(fltCount()){const f=state.flt;L=L.filter(x=>fltOk(x,f))}
+  const hasTr=trReady(),nT=L.length;if(hasTr&&state.trOnly&&!q)L=L.filter(x=>x.tr);const tb=$('trOnly');tb.hidden=!hasTr||!!q;if(hasTr){tb.setAttribute('aria-pressed',String(state.trOnly));tb.innerHTML=`<i aria-hidden="true"></i><span>Solo titoli su Trade Republic</span><span class="note">${state.trOnly&&nT>L.length?(nT-L.length)+' nascosti':''}</span>`}
   const key={score:x=>x.sc.total,rs:x=>x.rs||0,ins:x=>(x.x.ins&&x.x.ins.v)||0}[state.sort];const rk=x=>{if(!q)return 0;const t=x.t.toLowerCase(),b=t.split('.')[0],nm=String(x.n||'').toLowerCase();return t===q||b===q?0:b.startsWith(q)?1:t.includes(q)?2:nm.startsWith(q)||nm.includes(' '+q)?3:4};
   const EN=x=>x.sc.signal==='ENTRA'?1:0,FU=x=>x.fund||x.s==='ETF'?1:0;L.sort((a,b)=>rk(a)-rk(b)||key(b)-key(a)||b.sc.total-a.sc.total||EN(b)-EN(a)||FU(b)-FU(a)||(b.rs||0)-(a.rs||0));
   const ent=state.items.filter(x=>x.sc.signal==='ENTRA').length,pre=state.items.filter(EARLY).length,st=state.data.stats;
@@ -1311,7 +1316,7 @@ function miniChart(c,cls,n){const a=(c||[]).slice(-(n||60));if(a.length<2)return
 /* parole che descrivono, non ordini: i valori interni (ENTRA, WATCH, NEUTRO, EVITA) non cambiano */
 const SIG_LBL={ENTRA:'DA VALUTARE',WATCH:'DA SEGUIRE',EVITA:'TREND GIÙ'};function sigLbl(s){return SIG_LBL[s]||String(s||'')}
 function newSigSet(){const g=state.sig,o=new Set();if(g&&Array.isArray(g.log)&&g.log.length){const D=g.log.reduce((m,e)=>e&&typeof e.d==='string'&&e.d>m?e.d:m,'');if(D&&(Date.now()-Date.parse(D+'T12:00:00'))/864e5<=4)g.log.forEach(e=>{if(e&&e.d===D&&typeof e.t==='string')o.add(e.t)})}return o}
-function renderHighlights(){const el=$('hlCard');if(!el)return;const L=state.items.filter(x=>x&&x.sc&&x.s!=='ETF'&&Array.isArray(x.c||x.spark)&&(x.c||x.spark).length>=2);
+function renderHighlights(){const el=$('hlCard');if(!el)return;const tr=trReady()&&state.trOnly,L=state.items.filter(x=>x&&x.sc&&x.s!=='ETF'&&(!tr||x.tr)&&Array.isArray(x.c||x.spark)&&(x.c||x.spark).length>=2);
   let H=L.filter(x=>x.sc.signal==='ENTRA').sort((a,b)=>b.sc.total-a.sc.total).slice(0,6);
   if(H.length<4)H=H.concat(L.filter(x=>!H.includes(x)&&x.sc.signal==='WATCH').sort((a,b)=>b.sc.total-a.sc.total).slice(0,4-H.length));
   if(!H.length){el.innerHTML='';return}
@@ -1381,7 +1386,7 @@ function eurLine(x){const f=state.data&&state.data.fx;if(!f||!x||!x.m)return'';c
   if(!(r>0.5&&r<2)||!(px>0)||!/^[A-Z]{1,5}$/.test(x.t||'')||!/^\d{4}-\d{2}-\d{2}$/.test(f.d||''))return'';
   return`In euro circa <b class="num">${nfmt(px/r,2)} €</b> <span class="note">(cambio ${nfmt(r,4)} del ${esc(f.d.slice(8,10)+'/'+f.d.slice(5,7))})</span>`}
 /* MERCATO APERTO/CHIUSO: orari ordinari per borsa, festivi non considerati */
-var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.(PA|AS)$/,'Europe/Paris',540,1050,'Parigi'],[/\.L$/,'Europe/London',480,990,'Londra'],[/\.BR$/,'Europe/Brussels',540,1050,'Bruxelles'],[/\.ST$/,'Europe/Stockholm',540,1050,'Stoccolma'],[/\.HE$/,'Europe/Helsinki',600,1110,'Helsinki'],[/\.SW$/,'Europe/Zurich',540,1050,'Zurigo'],[/\.MC$/,'Europe/Madrid',540,1050,'Madrid'],[/\.CO$/,'Europe/Copenhagen',540,1020,'Copenaghen']];
+var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.(PA|AS)$/,'Europe/Paris',540,1050,'Parigi'],[/\.L$/,'Europe/London',480,990,'Londra'],[/\.BR$/,'Europe/Brussels',540,1050,'Bruxelles'],[/\.ST$/,'Europe/Stockholm',540,1050,'Stoccolma'],[/\.HE$/,'Europe/Helsinki',600,1110,'Helsinki'],[/\.SW$/,'Europe/Zurich',540,1050,'Zurigo'],[/\.MC$/,'Europe/Madrid',540,1050,'Madrid'],[/\.CO$/,'Europe/Copenhagen',540,1020,'Copenaghen'],[/\.OL$/,'Europe/Oslo',540,980,'Oslo'],[/\.VI$/,'Europe/Vienna',540,1050,'Vienna'],[/\.LS$/,'Europe/Lisbon',480,990,'Lisbona'],[/\.WA$/,'Europe/Warsaw',540,1020,'Varsavia'],[/\.T$/,'Asia/Tokyo',540,930,'Tokyo'],[/\.HK$/,'Asia/Hong_Kong',570,960,'Hong Kong'],[/\.AX$/,'Australia/Sydney',600,960,'Sydney'],[/\.TO$/,'America/Toronto',570,960,'Toronto']];
 /* creare un formattatore costa molto sul telefono: se ne fa uno per tipo e si riusa */
 var DTF={};function dtf(l,o){const k=l+JSON.stringify(o||0);return DTF[k]||(DTF[k]=new Intl.DateTimeFormat(l,o))}
 function mktRule(t){t=String(t||'');for(const r of MKT_RULES)if(r[0].test(t))return r;return null}
@@ -1437,7 +1442,7 @@ function pxNow(x){const t=x.t,m=x.m||{},st=mktStatus(t),lq=liveQuote(t),as=/^\d{
   if(st&&!st.open&&as&&q&&q.p>0&&q.pc>0&&q.at){const ms=Date.parse(q.at),d=ms?mktDay(t,ms):'';if(d&&Date.now()-ms<4*864e5&&(d>as||(d===as&&up&&up<ms)))return{p:+q.p,chg:(q.p/q.pc-1)*100,k:'last',lab:'ultimo prezzo del '+dm(d)}}
   if(st&&st.open&&as&&as===mktDay(t,Date.now()))return{p:m.price,chg:m.chg1d,k:'scan',lab:up?'scansione delle '+hhmm(new Date(up).toISOString()):'prezzo di oggi, non definitivo'};
   return{p:m.price,chg:m.chg1d,k:st&&st.open&&as?'old':'close',lab:as?'chiusura del '+dm(as):''}}
-function curOf(t){const m={MI:'€',DE:'€',PA:'€',AS:'€',BR:'€',MC:'€',HE:'€',SW:'CHF',ST:'SEK',CO:'DKK',L:'pence'}[(String(t).match(/\.([A-Z]{1,2})$/)||[])[1]];return m||(/^[A-Z]{1,5}$|-USD$/.test(t)?'$':'')}
+function curOf(t){const m={MI:'€',DE:'€',PA:'€',AS:'€',BR:'€',MC:'€',HE:'€',SW:'CHF',ST:'SEK',CO:'DKK',L:'pence',OL:'NOK',VI:'€',LS:'€',IR:'€',AT:'€',WA:'PLN',T:'¥',HK:'HK$',AX:'A$',TO:'C$',V:'C$',SI:'S$',MX:'MXN',JO:'cent ZAR',TA:'agorot'}[(String(t).match(/\.([A-Z]{1,2})$/)||[])[1]];return m||(/^[A-Z]{1,5}$|-USD$/.test(t)?'$':'')}
 function chgTxt(o){const d=o.p-o.p/(1+o.chg/100);return isFinite(d)?(d>=0?'+':'−')+f2(Math.abs(d))+' ('+sgn(o.chg)+')':sgn(o.chg)}
 /* scambi fuori orario (prima dell'apertura e dopo la chiusura USA): prezzo a parte, non tocca segnali, risultati e avvisi */
 function ahOf(t){const q=state.quotes&&state.quotes.q&&state.quotes.q[t],a=q&&q.ah,st=mktStatus(t),ms=a?Date.parse(a.at):0;if(!a||!(+a.p>0)||!(+q.p>0)||!st||st.open||!(ms>Date.parse(q.at))||Date.now()-ms>4*864e5)return null;
@@ -1606,7 +1611,8 @@ function idBlock(x){const isin=ISIN_RE.test(x.isin||'')?x.isin:'',etf=x.s==='ETF
   const cost=etf?costBlock(x):'';
   const note=etf?(isin?'':'<p class="note">ISIN non indicato: cercalo sulla scheda del fondo.</p>')+'<p class="note" style="margin-top:6px">Per gli ETF il KID è obbligatorio: leggilo prima di comprare (costi, rischio, orizzonte).</p>'
     :(isin?'<p class="note" style="margin-top:6px">Prima di confermare l\'ordine controlla nell\'app del broker che il nome dell\'azienda coincida con questo titolo.</p>':'<p class="note">ISIN non ancora disponibile per questo titolo: nella tua app cerca il ticker e controlla che il nome dell\'azienda coincida.</p>')+'<p class="note" style="margin-top:6px">Le azioni non hanno il KID (vale per ETF e fondi): le informazioni stanno nel bilancio e nel sito dell\'azienda.</p>';
-  return`<h3>Identificativi per il tuo broker</h3><div class="card">${row}${link}${note}</div>${cost}`}
+  const tr=trReady()?`<p style="margin:8px 0 0;font-size:14px">${x.tr?'<b class="good">✓ Si trova su Trade Republic</b>, secondo il loro elenco ufficiale. Il prezzo lì può essere un po\' diverso da quello di borsa.':'<b>Non risulta su Trade Republic</b> nell\'elenco ufficiale: può darsi che lì ci sia con un\'altra quotazione.'}</p>`:'';
+  return`<h3>Identificativi per il tuo broker</h3><div class="card">${row}${tr}${link}${note}</div>${cost}`}
 
 /* ---- Confronto fra due ETF ---- */
 function cmpList(){return state.items.filter(x=>x&&x.s==='ETF'&&(x.dom==='IE'||x.dom==='LU')&&x.m&&x.m.price>0).sort((a,b)=>String(a.n).localeCompare(String(b.n),'it'))}
@@ -1640,6 +1646,11 @@ function csvCell(v){let t=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t
 function exportCsv(){const H=['Titolo','Quantità','Ingresso','Stop','Target','Stato','Aperta il','Chiusa il','Prezzo di uscita','Dopo una perdita','Nota'],iso=d=>d?String(d).slice(0,10):'';
   const rows=state.journal.filter(j=>j&&typeof j==='object').map(j=>[j.t,j.shares,j.entry,j.stop,j.target||'',j.status==='open'?'aperta':'chiusa',iso(j.openedAt),iso(j.closedAt),j.exit==null?'':j.exit,j.cool?'sì':'no',j.note||'']);
   downloadText('tradingradar-diario-'+stamp()+'.csv','\ufeff'+[H,...rows].map(r=>r.map(csvCell).join(';')).join('\r\n'),'text/csv')}
+/* TRADE REPUBLIC: elenco ufficiale italiano (ISIN, nome, tipo, codice di borsa, scambi in milioni di $). Documento privato e pesante: si legge una volta sola, quando cerchi */
+async function loadTrade(){if(state.trade!==undefined)return;if(!Cloud.on()){state.trade=[];return}state.trade=null;try{const r=await fetch(Cloud.u('?select=data&col=eq.extras&id=eq.trade'),{headers:Cloud.h()});if(!r.ok)throw 0;const d=((await r.json())[0]||{}).data||{};
+  state.trade=Array.isArray(d.i)?d.i.filter(a=>Array.isArray(a)&&ISIN_RE.test(a[0])).map(a=>[a[0],String(a[1]||''),a[2]==='E'?'E':'A',TK_OK.test(a[3]||'')?a[3]:'',num(a[4])||0]):[];state.tradeAt=String(d.at||'').slice(0,10)}catch(e){state.trade=[];state.tradeErr=true}renderIdx()}
+function tradeMatches(){const q=state.q.trim().toLowerCase();if(q.length<2||!Array.isArray(state.trade))return[];const W=q.split(/\s+/),have=new Set([...state.items.map(i=>i.t),...idxMatches().map(a=>a[0])]),L=state.trade.filter(a=>!(a[3]&&have.has(a[3]))&&(a[0].toLowerCase()===q||a[3].toLowerCase().split('.')[0]===q||W.every(w=>a[1].toLowerCase().includes(w))));
+  const k=a=>{const n=a[1].toLowerCase();return a[3].toLowerCase().split('.')[0]===q||n===q?0:n.startsWith(q)?1:(' '+n).includes(' '+q)?2:3};return L.sort((a,b)=>k(a)-k(b)||b[4]-a[4]||a[1].length-b[1].length).slice(0,12)}
 /* Ricerca estesa: l'elenco mostra i migliori titoli, ma l'indice contiene tutti quelli analizzati */
 const TK_OK=/^[A-Z0-9.^=\-]{1,12}$/;
 async function loadIndex(){if(state.index!==undefined)return;state.index=null;try{const r=await fetch('data/index.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();
@@ -1648,10 +1659,11 @@ function idxMatches(){const q=state.q.trim().toLowerCase();if(q.length<2||!Array
   return state.index.filter(a=>!have.has(a[0])&&(a[0].toLowerCase().includes(q)||a[1].toLowerCase().includes(q))).sort((a,b)=>{const ea=+(a[0].toLowerCase()===q||a[0].toLowerCase().startsWith(q)),eb=+(b[0].toLowerCase()===q||b[0].toLowerCase().startsWith(q));return eb-ea||(b[3]||0)-(a[3]||0)}).slice(0,8)}
 function renderIdx(){const el=$('idxBox');if(!el)return;const q=state.q.trim();if(q.length<2){el.innerHTML='';return}
   if(state.index===undefined){loadIndex();return}
-  const M=idxMatches(),listEmpty=!$('radarList').querySelector('.item');
-  if(!M.length){el.innerHTML=listEmpty?`<div class="note" style="margin:8px 2px">${state.index===null?'Sto cercando fra tutti i titoli analizzati…':state.indexErr?'Non riesco a leggere l\'elenco completo dei titoli. Riprova fra poco.':'Nessun titolo con questo nome tra quelli analizzati. Se è quotato in una borsa che non seguiamo (per esempio Londra o l\'Asia) non c\'è.'}</div>`:'';return}
+  if(state.trade===undefined)loadTrade();
+  const M=idxMatches(),TR=tradeMatches(),listEmpty=!$('radarList').querySelector('.item');
+  if(!M.length&&!TR.length){el.innerHTML=listEmpty?`<div class="note" style="margin:8px 2px">${state.index===null||state.trade===null?'Sto cercando fra tutti i titoli…':state.indexErr?'Non riesco a leggere l\'elenco completo dei titoli. Riprova fra poco.':'Nessun titolo con questo nome, né tra quelli analizzati né nell\'elenco di Trade Republic. Prova con l\'ISIN o con una parola sola.'}</div>`:'';return}
   const fol=new Set(state.watch.map(w=>w.t));
-  el.innerHTML=`<div class="hlh"><b>Altri titoli analizzati</b><span class="note">prezzi dell'ultima scansione</span></div>${M.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[0])}</div><div class="nm note">${esc(a[1])}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${f2(a[4])}</div><div class="num ${a[5]>=0?'good':'bad'}" style="font-size:12.5px">${sgn(a[5])}</div></div><button class="btn ghost sm" data-idx-follow="${esc(a[0])}" ${fol.has(a[0])?'disabled':''}>${fol.has(a[0])?'Seguito':'Segui'}</button></div>`).join('')}<p class="note" style="margin:0 2px">Punteggio e grafico completo compaiono dopo la prossima scansione: tocca Segui e il titolo viene aggiunto alla watchlist (entro un paio d'ore).</p>`}
+  el.innerHTML=(M.length?`<div class="hlh"><b>Altri titoli analizzati</b><span class="note">prezzi dell'ultima scansione</span></div>${M.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[0])}</div><div class="nm note">${esc(a[1])}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${f2(a[4])}</div><div class="num ${a[5]>=0?'good':'bad'}" style="font-size:12.5px">${sgn(a[5])}</div></div><button class="btn ghost sm" data-idx-follow="${esc(a[0])}" ${fol.has(a[0])?'disabled':''}>${fol.has(a[0])?'Seguito':'Segui'}</button></div>`).join('')}<p class="note" style="margin:0 2px">Punteggio e grafico completo compaiono dopo la prossima scansione: tocca Segui e il titolo viene aggiunto alla watchlist (entro un paio d'ore).</p>`:'')+(TR.length?`<div class="hlh" style="margin-top:10px"><b>Su Trade Republic</b><span class="note">elenco ufficiale${/^\d{4}-\d{2}-\d{2}$/.test(state.tradeAt||'')?' del '+state.tradeAt.slice(8,10)+'/'+state.tradeAt.slice(5,7):''}</span></div>${TR.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[3]||a[1])}</div><div class="nm note">${a[3]?esc(a[1])+' · ':''}${a[2]==='E'?'ETF o simile · ':''}${esc(a[0])}</div></div>${a[3]?`<button class="btn ghost sm" data-idx-follow="${esc(a[3])}" ${fol.has(a[3])?'disabled':''}>${fol.has(a[3])?'Seguito':'Segui'}</button>`:'<span class="note" style="flex:none">senza prezzi</span>'}</div>`).join('')}<p class="note" style="margin:0 2px">Con Segui il titolo entra nella watchlist e viene analizzato alla prossima scansione. «Senza prezzi» vuol dire che si può comprare su Trade Republic, ma le nostre fonti gratuite non lo quotano.</p>`:'')}
 function followFromSearch(t){if(!TK_OK.test(t)||state.watch.some(w=>w.t===t))return;const w={t,note:'Dalla ricerca',target:0,addedAt:new Date().toISOString()};state.watch.push(w);dbSet('watch/'+safeId(t),w);persist();renderIdx();renderDiary()}
 /* ---- Grafico interattivo: trascina il dito per leggere data e prezzo, scegli il periodo, medie, volumi, schermo intero ---- */
 function ichClean(o){const r=o&&ICH_R.some(a=>a[0]===o.r)?o.r:'3M';return{r,sma:!(o&&o.sma===false),st:!(o&&o.st===false),rsi:!(o&&o.rsi===false),est:!!(o&&o.est===true),ersi:!!(o&&o.ersi===true),vol:!!(o&&o.vol===true)}}   // le medie sono accese di default
@@ -1870,7 +1882,7 @@ function bfUrl(x){const id=bfId();if(!id||!x)return'';let k='';
 document.addEventListener('load',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.classList.contains('avl'))i.style.opacity='1'},true);
 document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&i.classList.contains('avl'))i.remove()},true);
 /* GRAFICO LIVE: pagina di TradingView in un riquadro, solo quando tocchi. Simbolo ricostruito dal ticker e controllato; borse non note: solo link */
-const TV_EX={MI:'MIL',DE:'XETR',PA:'EURONEXT',AS:'EURONEXT',L:'LSE'};
+const TV_EX={MI:'MIL',DE:'XETR',PA:'EURONEXT',AS:'EURONEXT',L:'LSE',T:'TSE',AX:'ASX',TO:'TSX',WA:'GPW'};
 function tvSymbol(t){t=String(t||'').toUpperCase();if(!/^[A-Z0-9][A-Z0-9.-]{0,14}$/.test(t))return null;
   const m=t.match(/^([A-Z0-9-]{1,12})\.([A-Z]{1,2})$/);
   if(m)return TV_EX[m[2]]?TV_EX[m[2]]+':'+m[1].replace(/-/g,'.'):null;
@@ -2695,6 +2707,7 @@ document.addEventListener('click',e=>{
   if(g('[data-cfg-off]')){Push.via();Cloud.cfg=null;lsSet('ar_cloud',null);outbox=[];lsSet('ar_outbox',[]);sync.state='off';paintSync();return openSettings('sync')}
   if(el=g('.tabbar button'))return goTab(el.dataset.tab);
   if(el=g('[data-fpre]')){const pr=FLT_PRE[+el.dataset.fpre];if(pr){const same=Object.keys(pr[1]).length===fltCount()&&Object.keys(pr[1]).every(k=>state.flt[k]===pr[1][k]);state.flt=same?{}:Object.assign({},pr[1]);state.shown=40;renderRadar()}return}
+  if(g('#trOnly')){state.trOnly=!state.trOnly;lsSet('ar_tr',state.trOnly);state.shown=40;return renderRadar()}
   if(g('#fltReset')){state.flt={};state.shown=40;return renderRadar()}
   if(el=g('[data-sec]')){state.sector=el.dataset.sec;state.shown=40;return renderRadar()}
   if(g('#moreBtn')){state.shown+=40;return renderRadar()}

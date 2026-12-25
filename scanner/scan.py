@@ -411,6 +411,49 @@ def parse_nasdaq_traded(text):
 CORE = set()    # ticker dell'universo prima delle liste extra (serve per il controllo di sicurezza sui dati scaricati)
 EXTRA = set()   # titoli aggiunti solo perché sono nella tua watchlist: restano privati (mai in market.json)
 
+# ---- Trade Republic: elenco ufficiale tradotto in codici di borsa da scanner/trade.py (documento privato extras/trade) ----
+TRADE = {}        # codice -> (isin, nome, tipo A/E, milioni di $ al giorno)
+TRADE_NEW = set() # azioni entrate solo grazie a questo elenco: fuori dalla prova dal vivo dei segnali, che resta sullo stesso insieme di titoli
+TRADE_ETF = set() # ETF entrati grazie a questo elenco
+TRADE_BORSE = {"T", "HK", "AX", "TO", "OL", "WA", "VI", "LS", "ST", "CO", "HE", "MC", "PA", "DE", "MI", "AS", "BR", "SW", "L"}
+TRADE_AZ_VOL, TRADE_ETF_VOL, TRADE_ETF_MAX = 5, .3, 150
+LEVA = re.compile(r"\b(lev(erage[d]?)?|[2345]x|x[2345]|short(?!.?(dur|term|mat))|inverse|ultra|daily|bear|bull)\b|-[123]x", re.I)
+
+def classe_etf(n):
+    """Classe di un ETF dal nome; None se è a leva o inverso (non si aggiunge)."""
+    if LEVA.search(n): return None
+    for rx, c in ((r"\b(overnight|money market|cash|estr|smart ?overnight)\b|€str", "Monetario"), (r"bitcoin|ethereum|crypto|solana|ripple|xrp|cardano|litecoin|polkadot", "Cripto"), (r"\b(bond|bonds|govt|government|treasur\w*|corp|corporate|aggregate|high yield|inflation|tips|gilt|btp|bund|t-?bills?|coco|floating|credit|ibonds|debt|yr|maturity)\b", "Obbligazioni"),
+                  (r"\b(gold|silver|platinum|palladium|commodit\w*|copper|oil|brent|wti|natural gas|metals)\b(?!.*(miner|producer|equit))", "Materie prime"), (r"\b(reit|real estate|property)\b", "Immobiliare"), (r"lifestrategy|multi-?asset|portfolio", "Bilanciati")):
+        if re.search(rx, n, re.I): return c
+    return "ETF azionari"
+
+def load_trade(doc=None):
+    """Legge l'elenco una volta per scansione. Se manca, tutto resta come prima."""
+    TRADE.clear()
+    if doc is None:
+        orig = os.environ.get("ROOM_CODE", "")
+        try:
+            if rooms(): os.environ["ROOM_CODE"] = rooms()[0]
+            doc = cloud_get("extras", "trade") or {}
+        finally: os.environ["ROOM_CODE"] = orig
+    for a in doc.get("i") or []:
+        try: i, n, k, t, v = a
+        except (TypeError, ValueError): continue
+        if t and isinwd.isin_ok(i) and (t not in TRADE or v > TRADE[t][3]): TRADE[t] = (i, str(n)[:60], k, float(v or 0))
+    if TRADE: print(f"[trade] {len(doc.get('i') or [])} strumenti, {len(TRADE)} con codice di borsa, elenco del {str(doc.get('at'))[:10]}", file=sys.stderr)
+    return len(TRADE)
+
+def add_trade(add, uni):
+    TRADE_NEW.clear(); TRADE_ETF.clear()
+    for t, (i, n, k, v) in sorted(TRADE.items(), key=lambda x: -x[1][3]):
+        suf = t.rsplit(".", 1)[1] if "." in t else "US"
+        if t in uni or suf not in TRADE_BORSE: continue
+        if k == "A" and v >= TRADE_AZ_VOL:
+            add(t, n, "Milano" if suf == "MI" else "Altro" if suf in ("T", "HK", "AX", "TO") else "Europa"); TRADE_NEW.add(t)
+        elif k == "E" and suf == "MI" and v >= TRADE_ETF_VOL and len(TRADE_ETF) < TRADE_ETF_MAX and (c := classe_etf(n)):
+            add(t, n, "ETF"); TRADE_ETF.add(t); ETF_CLASS[t] = c; ETF_META[t] = {"isin": i, "dom": i[:2], **({"pol": "acc"} if re.search(r"\(acc|\bacc\b", n, re.I) else {"pol": "dist"} if re.search(r"\bdist\b", n, re.I) else {})}
+    if TRADE: print(f"[trade] aggiunti {len(TRADE_NEW)} azioni e {len(TRADE_ETF)} ETF; già presenti {sum(1 for t in uni if t in TRADE)}", file=sys.stderr)
+
 def build_universe(watch):
     uni = {}; EXTRA.clear()
     def add(t, n, s):
@@ -441,11 +484,13 @@ def build_universe(watch):
                 print(f"[universo] {src}: {len(rows)} (nuovi {len(uni) - before})", file=sys.stderr)
             except Exception as e:
                 print(f"[universo] {src} non disponibile: {e}", file=sys.stderr)
+    add_trade(add, uni)
     for w in watch:
         t = str(w.get("t", "")).strip().upper()
         if t and len(t) <= 12 and all(ch.isalnum() or ch in ".-=^" for ch in t):
             if t not in uni: EXTRA.add(t)
-            add(t, t, "Altro")
+            tr = TRADE.get(t); add(t, tr[1] if tr else t, "ETF" if tr and tr[2] == "E" else "Altro")
+            if tr and tr[2] == "E" and t not in ETF_CLASS: ETF_CLASS[t] = classe_etf(tr[1]) or "ETF azionari"; ETF_META.setdefault(t, {"isin": tr[0], "dom": tr[0][:2]})
     return list(uni.values())
 
 # ---------- dati ----------
@@ -454,6 +499,7 @@ STALE_DAYS = 7   # ultimo dato più vecchio di così: lo strumento è fermo o no
 NUOVE_VOL = 50e6   # scambi medi al giorno (20 sedute) da cui una società appena quotata entra anche con poca storia
 def storia_minima(t, sub):
     if t in PINNED or t in NOTI: return 16
+    if t in EXTRA: return 40   # lo segui tu: si analizza anche con poca storia, con avviso
     if not re.fullmatch(r"[A-Z]{1,5}|[A-Z0-9-]+\.[A-Z]{1,2}", t) or t in ETF_T or len(sub) < 40: return 210
     return 40 if float((sub["Close"].tail(20) * sub["Volume"].tail(20)).mean()) >= NUOVE_VOL and not t.endswith(".L") else 210
 
@@ -489,7 +535,7 @@ def series_from_df(df, tickers):
                 if t in PINNED: print(f"[prezzi] {t}: solo {len(sub)} sedute con dati completi, non analizzato", file=sys.stderr)
                 continue
             sub = sub.tail(260)
-            if t not in ETF_T and (float(sub["Close"].iloc[-1]) < MIN_PRICE or
+            if t not in ETF_T and t not in TRADE_ETF and t not in EXTRA and (float(sub["Close"].iloc[-1]) < MIN_PRICE or
                                    float((sub["Close"].tail(20) * sub["Volume"].tail(20)).mean()) < MIN_DOLLAR_VOL): continue   # scarta subito i titoli illiquidi: meno memoria
             nd = 4 if float(sub["Close"].iloc[-1]) < 5 else 2      # sotto i 5 $ servono più decimali (cripto e titoli a prezzo basso)
             r2 = lambda s: [round(float(x), nd) for x in s]
@@ -769,7 +815,7 @@ def analyse(series, uni, prev, watch, insiders, args):
         if t not in meta or t == "^VIX": continue
         n, sec = meta[t]
         c = s["c"]
-        if sec != "ETF" and (c[-1] < MIN_PRICE or sum(a*b for a, b in zip(c[-20:], s["v"][-20:])) / 20 < MIN_DOLLAR_VOL): continue
+        if sec != "ETF" and t not in EXTRA and (c[-1] < MIN_PRICE or sum(a*b for a, b in zip(c[-20:], s["v"][-20:])) / 20 < MIN_DOLLAR_VOL): continue
         if len(c) < 16: continue   # meno di 16 sedute: RSI e volatilità a 14 giorni non hanno senso
         m = metrics(s)
         if m["sma200"] <= 0 or not math.isfinite(m["rsi"]): continue
@@ -849,9 +895,9 @@ def data_attesa(t, ref):
 def pack(rows, watch_t):
     """Abbina serie complete solo ai titoli più interessanti: tiene il file leggero."""
     ranked = sorted(rows.values(), key=lambda r: -r["sc"]["total"])
-    full = {r["t"] for r in ranked[:80]} | {r["t"] for r in rows.values() if r["s"] == "ETF" or r["t"] in watch_t or r["t"] in PINNED}
-    keep = [r for r in ranked if r["t"] in full or (r["m"]["price"] > r["m"]["sma200"] and r.get("rs", 0) >= 60) or r["x"] or r["t"] in NOTI or r["t"] in MIB]
-    keep = keep[:420] + [r for r in keep[420:] if r["t"] in full or r["t"] in NOTI or r["t"] in MIB]   # oltre 420 solo le serie complete (nessun doppione)
+    full = {r["t"] for r in ranked[:80]} | {r["t"] for r in rows.values() if r["t"] in ETF_T or r["t"] in watch_t or r["t"] in PINNED}
+    keep = [r for r in ranked if r["t"] in full or (r["m"]["price"] > r["m"]["sma200"] and r.get("rs", 0) >= 60) or r["x"] or r["s"] == "ETF" or r["t"] in NOTI or r["t"] in MIB]
+    keep = keep[:420] + [r for r in keep[420:] if r["t"] in full or r["s"] == "ETF" or r["t"] in NOTI or r["t"] in MIB]   # oltre 420 solo le serie complete (nessun doppione)
     out = []
     from collections import Counter
     last_dates = Counter(r["ser"]["d"][-1] for r in rows.values() if not r["t"].endswith("-USD") and r["ser"].get("d"))
@@ -896,7 +942,7 @@ def base_all(rows, d, h, now=None):
     """Com'è andato, nelle h sedute dopo il giorno d, il titolo mediano fra TUTTE le azioni analizzate; e, a parte, chi quel giorno era sopra o sotto la media a 200."""
     A, up, dn = [], [], []
     for t, r in rows.items():
-        if r.get("s") == "ETF" or t.endswith("-USD"): continue
+        if r.get("s") == "ETF" or t.endswith("-USD") or t in TRADE_NEW: continue
         s = r["ser"]
         try: i = s["d"].index(d, max(0, len(s["d"]) - h - 25))
         except ValueError:
@@ -923,7 +969,7 @@ def signals_update(doc, rows, regime=None, now=None):
     sp_idx = {d: i for i, d in enumerate(spy["d"])} if spy else {}
     n_spy = len(spy["c"]) - (0 if spy and bar_complete("SPY", spy["d"][-1], now) else 1) if spy else 0
     for t, r in rows.items():
-        if r.get("sc", {}).get("signal") != "ENTRA": continue
+        if r.get("sc", {}).get("signal") != "ENTRA" or t in TRADE_NEW: continue
         ser = r["ser"]; d = ser["d"][-1]
         if not bar_complete(t, d, now): continue          # barra di oggi ancora in corso: il segnale si registra a seduta finita
         if last.get(t) == d: continue
@@ -1073,10 +1119,10 @@ def digest(items, prev_items, watch, market, prev_market):
     return "\n\n".join(head + body)
 
 # ---------- controllo rapido (ogni 15 minuti): solo watchlist e posizioni aperte ----------
-SESS = [(re.compile(r"^[A-Z]{1,5}$"), 570, 960), (re.compile(r"\.(MI|DE|PA|AS|BR|ST|SW|MC)$"), 540, 1050), (re.compile(r"\.CO$"), 540, 1020), (re.compile(r"\.HE$"), 600, 1110), (re.compile(r"\.L$"), 480, 990)]   # ore di borsa ordinarie, nel fuso della borsa
+SESS = [(re.compile(r"^[A-Z]{1,5}$"), 570, 960), (re.compile(r"\.(MI|DE|PA|AS|BR|ST|SW|MC|VI)$"), 540, 1050), (re.compile(r"\.OL$"), 540, 980), (re.compile(r"\.(WA)$"), 540, 1020), (re.compile(r"\.LS$"), 480, 990), (re.compile(r"\.T$"), 540, 930), (re.compile(r"\.HK$"), 570, 960), (re.compile(r"\.AX$"), 600, 960), (re.compile(r"\.TO$"), 570, 960), (re.compile(r"\.CO$"), 540, 1020), (re.compile(r"\.HE$"), 600, 1110), (re.compile(r"\.L$"), 480, 990)]   # ore di borsa ordinarie, nel fuso della borsa
 SESS_TZ = [(re.compile(r"^[A-Z]{1,5}$"), "America/New_York"), (re.compile(r"\.MI$"), "Europe/Rome"), (re.compile(r"\.DE$"), "Europe/Berlin"), (re.compile(r"\.(PA|AS|BR)$"), "Europe/Paris"),
            (re.compile(r"\.ST$"), "Europe/Stockholm"), (re.compile(r"\.SW$"), "Europe/Zurich"), (re.compile(r"\.MC$"), "Europe/Madrid"), (re.compile(r"\.CO$"), "Europe/Copenhagen"),
-           (re.compile(r"\.HE$"), "Europe/Helsinki"), (re.compile(r"\.L$"), "Europe/London")]
+           (re.compile(r"\.HE$"), "Europe/Helsinki"), (re.compile(r"\.OL$"), "Europe/Oslo"), (re.compile(r"\.WA$"), "Europe/Warsaw"), (re.compile(r"\.VI$"), "Europe/Vienna"), (re.compile(r"\.LS$"), "Europe/Lisbon"), (re.compile(r"\.T$"), "Asia/Tokyo"), (re.compile(r"\.HK$"), "Asia/Hong_Kong"), (re.compile(r"\.AX$"), "Australia/Sydney"), (re.compile(r"\.TO$"), "America/Toronto"), (re.compile(r"\.L$"), "Europe/London")]
 BAR_GRACE_MIN = 15   # dopo la chiusura si aspetta un po': la barra del giorno è definitiva solo allora
 
 def bar_complete(t, d, now=None):
@@ -1515,6 +1561,7 @@ def main():
     global SEC, SEC_T0
     SEC = secmod.crea(os.getenv("SEC_USER_AGENT", "")); SEC_T0 = time.time()
     print("[sec] bilanci ufficiali SEC attivi (Yahoo come ripiego)" if SEC else "[sec] SEC_USER_AGENT non impostato: bilanci da Yahoo", file=sys.stderr)
+    load_trade()
     uni = build_universe(watch_x)
     print(f"[universo] {len(uni)} titoli", file=sys.stderr)
     series = download_all([t for t, _, _ in uni] + ["^VIX"])
@@ -1573,6 +1620,7 @@ def main():
     print(f"[isin] azioni con scheda completa: {n_ok}/{n_tot} con ISIN; richieste nuove {new}; in attesa di riprova {len(miss)}", file=sys.stderr)
     for L in (items_all, items, priv):
         for it in L:
+            if it["t"] in TRADE: it["tr"] = 1; it.setdefault("isin", TRADE[it["t"]][0])
             if it["t"] in cache and "isin" not in it: it["isin"] = cache[it["t"]]
     today = datetime.now(timezone.utc).date(); exits = {}
     for lst in per_j:
