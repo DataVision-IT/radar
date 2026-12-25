@@ -393,7 +393,7 @@ Una routine semplice, che tiene insieme tutto.
 - **Regime di mercato** in cima al Radar. Se è **Ribassista**: le regole del piano dicono di evitare nuovi ingressi. Se è **Cauto**: valuta di dimezzare il rischio per trade.
 - Nel **Diario** i prezzi di watchlist e posizioni si aggiornano ogni 15 minuti circa (c'è scritto quanti minuti fa). Se uno stop o un target viene toccato arriva l'avviso su Telegram e compare il segno rosso o verde sulla posizione.
 - Tocca **Precoci**: sono titoli con forza relativa alta e almeno uno tra base stretta, RS sui massimi o acquisti degli insider. Mettili in watchlist: sono quelli da seguire prima che partano.
-- Tocca **Segnali** e cerca **ENTRA**. Apri la scheda, guarda se compare **Conti tra X giorni** (meglio aspettare dopo il bilancio), leggi le notizie su un sito serio e poi **Calcola la posizione**.
+- Tocca **Segnali** e cerca **DA VALUTARE**. Apri la scheda, guarda se compare **Conti tra X giorni** (meglio aspettare dopo il bilancio), leggi le notizie su un sito serio e poi **Calcola la posizione**.
 - Prima di dare l'ordine al broker, nel **Diario** scrivi tesi e stop-loss e premi **Registra operazione**: niente stop scritto, niente ingresso. Dopo una perdita chiusa l'app ti ricorda di aspettare 24 ore.
 
 ### 7.1 bis Oggi, riepilogo delle 8 e prova di stress
@@ -803,3 +803,9 @@ In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancan
 Nella scheda del titolo, sotto livelli e uscita: **obiettivo degli analisti** (minimo, medio, massimo) confrontato con il prezzo di adesso, **giudizi**, **prossimi conti** e **quanto può costare** su 1.000 € (giornata normale e calo peggiore dell'ultimo anno). Avvisa se gli analisti dicono compra ma il prezzo ha già superato il loro obiettivo, e se tra loro c'è poco accordo. Fonte: Yahoo (`scanner/analisti.py`, fino a 15 titoli per giro, una lettura al giorno) per titoli seguiti o aperti di recente; Finnhub dal telefono per gli USA. Dati privati, non entrano nel punteggio. Prova: `tests/prova_analisti.py`.
 
 **Data attesa e asta di chiusura (25/12/2026).** L'avviso «ultimo prezzo del…» confronta la data del titolo con l'ultima seduta attesa per la sua borsa (`data_attesa`): Milano e Francoforte chiuse il 24 dicembre non sono un dato in ritardo. Per le borse europee i primi 10 minuti dopo l'orario sono l'asta di chiusura: è il prezzo ufficiale, non un «Fuori orario».
+
+**Etichette descrittive (25/12/2026).** Nell'app: DA VALUTARE (interno `ENTRA`), DA SEGUIRE (`WATCH`), NEUTRO, TREND GIÙ (`EVITA`). Descrivono la situazione, non dicono cosa fare: i segnali non hanno ancora dimostrato di battere una scelta a caso. Dati, regole, filtri e test usano i nomi interni, che restano gli stessi anche nelle sezioni più vecchie di questa guida.
+
+**Scala del grafico (25/12/2026).** Comanda il prezzo: medie e linea di protezione allargano la scala al massimo del 30% per parte, il resto esce dal riquadro e la legenda scrive il valore con «più in alto» o «più in basso».
+
+**Mezze giornate USA (25/12/2026).** Il 24 dicembre, il giorno dopo il Ringraziamento e la vigilia del 4 luglio New York chiude alle 13 (`usa_mezza_giornata`): dopo quell'ora è «Dopo la chiusura». La percentuale fuori orario è calcolata sul prezzo mostrato in alto.

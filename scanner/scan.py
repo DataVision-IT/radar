@@ -1073,6 +1073,10 @@ def session_rule(t):
         if rx.search(str(t)): return a, b
     return None
 
+def usa_mezza_giornata(d):
+    """Wall Street chiude alle 13: vigilia di Natale, giorno dopo il Ringraziamento, vigilia del 4 luglio (se da lunedì a giovedì)."""
+    return (d.month, d.day) in ((12, 24), (7, 3)) and d.weekday() < 4 or d.month == 11 and d.weekday() == 4 and 23 <= d.day <= 29
+
 def quotes_from_df(df, tickers):
     """Ultimo prezzo (solo seduta ordinaria) e chiusura precedente, da barre di pochi minuti. In piu: le barre dell'ultima seduta (i) e l'ultimo prezzo fuori orario (ah)."""
     import pandas as pd
@@ -1085,9 +1089,10 @@ def quotes_from_df(df, tickers):
             # scaricando insieme Milano e New York l'indice ha un fuso solo: l'orario di seduta va letto nel fuso del titolo
             if tz and getattr(sub.index, "tz", None) is not None: sub = sub.copy(); sub.index = sub.index.tz_convert(tz)
             if rule is not None and getattr(sub.index, "tz", None) is not None:
-                mins = [d.hour * 60 + d.minute for d in sub.index]
                 if str(tz).startswith("Europe/"): rule = (rule[0], rule[1] + 10)   # l'asta di chiusura arriva subito dopo l'orario ed è il prezzo ufficiale, non un fuori orario
-                reg = sub[[rule[0] <= m < rule[1] for m in mins]]
+                usa = tz == "America/New_York"
+                dentro = lambda d: rule[0] <= d.hour * 60 + d.minute < (780 if usa and usa_mezza_giornata(d.date()) else rule[1])
+                reg = sub[[dentro(d) for d in sub.index]]
             else:
                 rule = None; reg = sub
             if reg.empty: reg = sub; rule = None
@@ -1102,7 +1107,7 @@ def quotes_from_df(df, tickers):
                 q["i"] = {"d": str(last_day), "t": [int(day.index[j].timestamp()) for j in keep], "c": [round(float(day["Close"].iloc[j]), 2) for j in keep]}
             if rule is not None:
                 ext = sub[[d > reg.index[-1] for d in sub.index]]
-                ext = ext[[not (rule[0] <= d.hour * 60 + d.minute < rule[1]) for d in ext.index]]
+                ext = ext[[not dentro(d) for d in ext.index]]
                 if len(ext):
                     m = ext.index[-1].hour * 60 + ext.index[-1].minute
                     q["ah"] = {"p": round(float(ext["Close"].iloc[-1]), 2), "at": ext.index[-1].isoformat(), "k": "pre" if m < rule[0] else "post"}

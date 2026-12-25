@@ -15,6 +15,9 @@ q = S.quotes_from_df(df(['2026-12-22 17:15', '2026-12-23 17:00', '2026-12-23 17:
 chk(q['p'] == 44.63 and 'ah' not in q and q['pc'] == 44.4, "Milano: l'asta delle 17:30 è il prezzo ufficiale %s" % q)
 q = S.quotes_from_df(df(['2026-12-22 15:45', '2026-12-23 15:45', '2026-12-23 16:00', '2026-12-23 18:00'], 'America/New_York', [10., 11., 11.1, 11.5]), ['NVDA'])['NVDA']
 chk(q['p'] == 11 and q['ah']['p'] == 11.5, 'New York: il dopo borsa resta a parte')
+q = S.quotes_from_df(df(['2026-12-23 15:45', '2026-12-24 12:45', '2026-12-24 13:15', '2026-12-24 15:45', '2026-12-24 16:55'], 'America/New_York', [10., 11., 10.9, 10.7, 10.8]), ['NVDA'])['NVDA']
+chk(q['p'] == 11 and q['ah']['p'] == 10.8, 'vigilia di Natale: New York chiude alle 13, dopo è fuori orario %s' % q)
+chk([S.usa_mezza_giornata(date(*d)) for d in ((2026, 12, 24), (2027, 12, 24), (2026, 11, 27), (2026, 11, 20), (2028, 7, 3), (2026, 7, 3), (2026, 12, 23))] == [True, False, True, False, True, False, False], 'mezze giornate USA')
 H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT); H.func.log_message = lambda *a, **k: None
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8951), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
@@ -35,5 +38,11 @@ with sync_playwright() as p:
     if len(sys.argv) > 1: ev("$('sheetBody').parentElement.scrollTop=0"); pg.screenshot(path=sys.argv[1])
     pg.click('#ichHost [data-ich-rsi]'); chk('Slancio' in ev(sv) and ev("lsGet('ar_ich2',{}).ersi===true&&lsGet('ar_ich2',{}).rsi===true"), 'si accendono con un tocco e se lo ricorda')
     ev("closeSheet?closeSheet():0") if ev("typeof closeSheet==='function'") else None; ev("openSheet('ZZZ')"); pg.wait_for_timeout(400); chk('Slancio' in ev(sv) and ev("!!$('grBox')&&!$('grLg')&&document.querySelectorAll('#shVer').length===1"), 'titolo singolo: tutto come prima')
+    # prezzo molto sotto le medie: comanda il prezzo
+    z = ev("(()=>{const x=state.items.find(i=>i.t==='ZZZ');x.c=x.c.map((_,i)=>i<220?190-(i%7):150-(i-220)*.5+4*Math.sin(i/2));x.h=x.c.map(v=>v+2);x.l=x.c.map(v=>v-2);x.m.price=x.c[259];x.m.sma200=183;state.ich.r='1M';openSheet('ZZZ');const s=document.querySelector('#ichHost svg.ichsvg'),p=[...s.querySelectorAll('path')].find(e=>e.getAttribute('stroke-width')==='1.9').getBBox();return[p.height,$('ichHost').querySelector('[data-sma=\"200\"]').textContent,s.querySelectorAll('g[clip-path]').length]})()")
+    chk(z[0] > 95 and 'più in alto' in z[1] and z[2] == 1, 'la linea del prezzo non resta schiacciata %s' % z)
+    if len(sys.argv) > 1: pg.wait_for_timeout(300); pg.screenshot(path=sys.argv[1].replace('.png', '2.png'))
+    r = ev("(()=>{const x=state.items.find(i=>i.t==='ZZZ'),t0=new Date(Date.now()-864e5).toISOString().slice(0,10);x.t='NVDA';x.asof=t0;x.m.price=100;state.items=state.items.filter(i=>i===x||i.t!=='NVDA');state.quotes={q:{NVDA:{p:98,pc:97,at:t0+'T18:00:00Z',ah:{p:101,at:t0+'T21:55:00Z',k:'post'}}}};state.data.updated=new Date().toISOString();const a=ahOf('NVDA');return a?[pxNow(x).p,a.chg]:mktStatus('NVDA')})()")
+    chk(isinstance(r, dict) or abs(r[1] - (101 / r[0] - 1) * 100) < .01, 'fuori orario: percentuale sul prezzo mostrato in alto %s' % r)
     chk(not er, 'nessun errore %s' % er[:2]); b.close()
 print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)
