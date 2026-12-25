@@ -37,6 +37,9 @@ PIN_NAMES = {"DIA.MI": "Diasorin", "RACE.MI": "Ferrari", "LDO.MI": "Leonardo", "
 # Grandi nomi che le persone cercano per prima cosa: restano sempre nei dati, anche quando il mercato è debole e il punteggio basso
 BIG = {"NVDA", "MSFT", "AMZN", "AAPL", "GOOGL", "META", "TSLA", "AVGO", "NFLX", "AMD", "ORCL", "JPM", "V", "MA", "LLY", "WMT", "COST", "BRK-B",
        "XOM", "UNH", "PLTR", "CRM", "ADBE", "INTC", "QCOM", "DIS", "BA", "MU", "KO", "PEP", "ASML.AS", "SAP.DE", "MC.PA", "SIE.DE"}
+# Nomi noti che restano sempre in elenco (senza serie completa) anche quando il punteggio è basso; il FTSE MIB si aggiunge da solo in build_universe
+NOTI = set("SPCX TSM SKHY CBRS BABA ARM UBER COIN PYPL NKE MCD JNJ ABBV PG HD BAC GS CVX CAT SPOT SONY TM NOVO-B.CO RHM.DE AIR.PA OR.PA RMS.PA ALV.DE SHEL.L".split())
+MIB = set()
 PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VWCE.MI"} | BIG | {"ANT"}
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
@@ -158,13 +161,21 @@ ETFS += [("VWRL.MI","Vanguard FTSE All-World (dist)"),("VUAA.MI","Vanguard S&P 5
 # ETF UCITS aggiunti il 17/12/2026: ISIN, TER e codice di Milano letti sulle schede justETF (copia archiviata di ottobre 2026)
 ETFS += [("CSNDX.MI","iShares Nasdaq-100 (acc)"),("IEAC.MI","iShares Core EUR Corporate Bond (dist)"),("IBGS.MI","iShares Euro Govt Bond 1-3 anni (dist)"),
          ("BTP10.MI","Amundi BTP Government Bond 10 anni (acc)"),("FMI.MI","Amundi Italy MIB ESG (acc)"),("SMART.MI","Amundi Smart Overnight Return (monetario, acc)")]
+# ETF UCITS aggiunti il 25/12/2026 per tema, fattore e area: ISIN e TER da justETF, VanEck e BlackRock, codice di Milano verificato su Yahoo
+ETFS += [("SMH.MI","VanEck Semiconductor (acc)"),("DFNS.MI","VanEck Defense, difesa (acc)"),("XAIX.MI","Xtrackers AI & Big Data (acc)"),("NUCL.MI","VanEck Uranium and Nuclear (acc)"),
+         ("XDWH.MI","Xtrackers MSCI World Health Care (acc)"),("MEUD.MI","Amundi Core Stoxx Europe 600 (acc)"),("XDEW.MI","Xtrackers S&P 500 Equal Weight (acc)"),
+         ("IWMO.MI","iShares MSCI World Momentum (acc)"),("IWQU.MI","iShares MSCI World Quality (acc)"),("AGGH.MI","iShares Global Aggregate Bond, EUR hedged (acc)"),
+         ("IBCI.MI","iShares Euro Inflation Linked Govt Bond (acc)")]
+for _t, _i, _c in (("SMH.MI","IE00BMC38736",.35),("DFNS.MI","IE000YYE6WK5",.55),("XAIX.MI","IE00BGV5VN51",.35),("NUCL.MI","IE000M7V94E1",.55),("XDWH.MI","IE00BM67HK77",.25),
+                   ("MEUD.MI","LU0908500753",.07),("XDEW.MI","IE00BLNMYC90",.15),("IWMO.MI","IE00BP3QZ825",.25),("IWQU.MI","IE00BP3QZ601",.25),("AGGH.MI","IE00BDBRDM35",.10),("IBCI.MI","IE00B0M62X26",.09)):
+    ETF_META[_t] = {"isin": _i, "dom": _i[:2], "ter": _c, "pol": "acc"}
 # cripto-attività: prezzi in dollari da Yahoo, mercato aperto 7 giorni su 7; non hanno ISIN né KID (si comprano su un exchange, non dalla banca)
 ETFS += [("BTC-USD","Bitcoin"),("ETH-USD","Ethereum"),("SOL-USD","Solana"),("XRP-USD","XRP"),("BNB-USD","BNB"),("ADA-USD","Cardano"),("DOGE-USD","Dogecoin"),("AVAX-USD","Avalanche"),("LINK-USD","Chainlink"),("DOT-USD","Polkadot"),("LTC-USD","Litecoin")]
 for _t,_ in ETFS[-11:]: ETF_META[_t] = {"dom": "CRYPTO"}
 # classe di attivo: serve al Panorama (cosa è forte adesso) e al filtro dell'app; le azioni singole sono "Azioni"
 ETF_CLASS = {}
-for _c, _l in (("ETF azionari", "SPY QQQ IWM SMH XBI XLK XLV XLE XLF EEM SWDA.MI CSSPX.MI EIMI.MI VWCE.MI VWRL.MI VUAA.MI VUSA.MI VHVE.MI VNRA.MI VEUR.MI VFEA.MI VJPN.MI VAPX.MI VHYL.MI VUKE.MI CSNDX.MI FMI.MI"),
-               ("Obbligazioni", "TLT IEF SHY AGG LQD HYG TIP IEAC.MI IBGS.MI BTP10.MI SEGA.MI VAGF.MI VGEA.MI VECA.MI VUCE.MI VDTA.MI VDEA.MI"),
+for _c, _l in (("ETF azionari", "SPY QQQ IWM SMH XBI XLK XLV XLE XLF EEM SWDA.MI CSSPX.MI EIMI.MI VWCE.MI VWRL.MI VUAA.MI VUSA.MI VHVE.MI VNRA.MI VEUR.MI VFEA.MI VJPN.MI VAPX.MI VHYL.MI VUKE.MI CSNDX.MI FMI.MI SMH.MI DFNS.MI XAIX.MI NUCL.MI XDWH.MI MEUD.MI XDEW.MI IWMO.MI IWQU.MI"),
+               ("Obbligazioni", "TLT IEF SHY AGG LQD HYG TIP IEAC.MI IBGS.MI BTP10.MI SEGA.MI VAGF.MI VGEA.MI VECA.MI VUCE.MI VDTA.MI VDEA.MI AGGH.MI IBCI.MI"),
                ("Materie prime", "GLD SLV DBC USO SGLN.MI"),
                ("Immobiliare", "VNQ IWDP.MI"),
                ("Bilanciati", "VNGA40.MI VNGA60.MI VNGA80.MI"),
@@ -379,6 +390,9 @@ def wiki_table(url, symcols=("Symbol", "Ticker", "Ticker symbol"), min_rows=50, 
     print(f"[universo] nessuna tabella adatta in {url}: " + " | ".join(f"{len(t)}x{[str(c)[:18] for c in t.columns][:5]}" for t in tables if len(t) > 15)[:600], file=sys.stderr)
     return []
 
+ADR = re.compile(r"\s*\(?\s*(?:(?:un)?sponsored\s+)?american depositary (?:shares?|receipts?).*$", re.I)
+# già presenti con la quotazione europea: due volte la stessa società confonde
+DOPPIONI = set("SHEL BP UL GSK HLN LYG NWG VOD RELX NGG RTO IHG WPP AZN HSBC BCS SNY NOK ERIC NVO NVS SAP FMS GRFS TS PSO SNN BTI DEO RIO BBVA SAN TEF PHG ING BUD E".split())
 def parse_nasdaq_traded(text):
     """Tutte le azioni quotate negli USA (Nasdaq, NYSE, NYSE American): niente ETF, test, warrant, diritti, unit, privilegiate, SPAC."""
     out = []
@@ -386,6 +400,10 @@ def parse_nasdaq_traded(text):
         sym = (row.get("Symbol") or "").strip(); name = (row.get("Security Name") or "").strip()
         if not sym or sym.startswith("File Creation") or "$" in sym or "^" in sym: continue
         if row.get("ETF") == "Y" or row.get("Test Issue") == "Y" or row.get("Financial Status") not in ("N", "", None): continue
+        adr = ADR.search(name)
+        if adr and not re.search(r"preferred|preference|warrant|right to", name, re.I):   # società estere quotate a New York (ADS): si tengono
+            if yahoo_sym(sym) in DOPPIONI: continue
+            name = re.sub(r"[\s,\-–]+$", "", name[:adr.start()])
         if SKIP_NAME.search(name) or len(sym) > 5 and "." not in sym: continue
         out.append((yahoo_sym(sym), name.split(" - ")[0][:60], "Altro"))
     return out
@@ -418,6 +436,7 @@ def build_universe(watch):
         for src, fn in extra:
             try:
                 rows = fn(); before = len(uni)
+                if src == "FTSE MIB": MIB.clear(); MIB.update(t for t, _, _ in rows)
                 for t, n, sec in rows: add(t, n, "Milano" if t.endswith(".MI") else ("Europa" if "." in t else sec))
                 print(f"[universo] {src}: {len(rows)} (nuovi {len(uni) - before})", file=sys.stderr)
             except Exception as e:
@@ -431,6 +450,12 @@ def build_universe(watch):
 
 # ---------- dati ----------
 STALE_DAYS = 7   # ultimo dato più vecchio di così: lo strumento è fermo o non aggiornato, meglio non mostrarlo come attuale
+
+NUOVE_VOL = 50e6   # scambi medi al giorno (20 sedute) da cui una società appena quotata entra anche con poca storia
+def storia_minima(t, sub):
+    if t in PINNED or t in NOTI: return 16
+    if not re.fullmatch(r"[A-Z]{1,5}|[A-Z0-9-]+\.[A-Z]{1,2}", t) or t in ETF_T or len(sub) < 40: return 210
+    return 40 if float((sub["Close"].tail(20) * sub["Volume"].tail(20)).mean()) >= NUOVE_VOL and not t.endswith(".L") else 210
 
 def data_quality(t, s, today=None):
     """Controlli di coerenza sui prezzi scaricati (fonte gratuita e non ufficiale).
@@ -460,7 +485,7 @@ def series_from_df(df, tickers):
             sub = df[t] if multi else df
             sub = sub.dropna(subset=["Open", "Close", "High", "Low"])          # senza il volume la seduta resta: buttarla falsava la variazione del giorno
             sub = sub.assign(Volume=sub["Volume"].fillna(0))
-            if len(sub) < (16 if t in PINNED else 210):   # solo i titoli fissati (es. quotazioni recenti) si accettano con poca storia
+            if len(sub) < storia_minima(t, sub):   # quotazioni recenti: bastano pochi mesi se sono molto scambiate, con avviso e senza segnali
                 if t in PINNED: print(f"[prezzi] {t}: solo {len(sub)} sedute con dati completi, non analizzato", file=sys.stderr)
                 continue
             sub = sub.tail(260)
@@ -825,8 +850,8 @@ def pack(rows, watch_t):
     """Abbina serie complete solo ai titoli più interessanti: tiene il file leggero."""
     ranked = sorted(rows.values(), key=lambda r: -r["sc"]["total"])
     full = {r["t"] for r in ranked[:80]} | {r["t"] for r in rows.values() if r["s"] == "ETF" or r["t"] in watch_t or r["t"] in PINNED}
-    keep = [r for r in ranked if r["t"] in full or (r["m"]["price"] > r["m"]["sma200"] and r.get("rs", 0) >= 60) or r["x"]]
-    keep = keep[:420] + [r for r in keep[420:] if r["t"] in full]   # oltre 420 solo le serie complete (nessun doppione)
+    keep = [r for r in ranked if r["t"] in full or (r["m"]["price"] > r["m"]["sma200"] and r.get("rs", 0) >= 60) or r["x"] or r["t"] in NOTI or r["t"] in MIB]
+    keep = keep[:420] + [r for r in keep[420:] if r["t"] in full or r["t"] in NOTI or r["t"] in MIB]   # oltre 420 solo le serie complete (nessun doppione)
     out = []
     from collections import Counter
     last_dates = Counter(r["ser"]["d"][-1] for r in rows.values() if not r["t"].endswith("-USD") and r["ser"].get("d"))
