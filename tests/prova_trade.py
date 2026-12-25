@@ -24,6 +24,7 @@ gir = {'n': 0}
 def lento(b):
     gir['n'] += 1; k = ['A.T'] if gir['n'] > 1 else []; return pd.concat({c: pd.DataFrame({x: [1000.] * 20 for x in k}, index=d) for c in ('Close', 'Volume')}, axis=1) if k else pd.DataFrame()
 v = T.scambi(['A.T', 'B'], lento, lambda: gir['n'] == 1, attesa=0, pausa=0); chk(v == {'A.T': 0.01, 'B': -1} and gir['n'] == 2, 'fonte che chiede di rallentare: si riprova, senza segnare titoli buoni come senza prezzi %s' % v)
+import logging; sp = T.Spia(); lg = logging.getLogger('yfinance'); lg.addHandler(sp); lg.error("['X']: YFRateLimitError('Too Many Requests')"); chk(sp.scattata() and not sp.scattata(), 'si accorge del limite di richieste'); lg.error('possibly delisted'); chk(not sp.scattata(), 'e non lo confonde con altri errori'); lg.removeHandler(sp)
 v = T.scambi(['A.T'], lambda b: None, attesa=0, pausa=0); chk(v == {}, 'fonte ferma: il codice resta da leggere')
 chk(S.load_trade({'at': 'x', 'i': [['US67066G1040', 'NVIDIA', 'A', 'NVDA', 20000]]}) == 0, 'elenco costruito a metà: ignorato')
 doc = {'v': 2, 'at': '2026-12-25T15:00:00+00:00', 'i': [['US67066G1040', 'NVIDIA', 'A', 'NVDA', 20000], ['JP3435000009', 'Sony', 'A', '6758.T', 150], ['JP3633400001', 'Toyota', 'A', '7203.T', 1], ['IE00B4L5Y983', 'iShares Core MSCI World USD (Acc)', 'E', 'SWDA.MI', 60], ['IE00B579F325', 'Invesco Physical Gold', 'E', 'SGLD.MI', 9],

@@ -2,7 +2,7 @@
 Elenco: https://assets.traderepublic.com/assets/files/IT/Instrument_Universe_IT_en.pdf (ISIN e nome). ISIN -> codice: OpenFIGI, servizio aperto.
 Il risultato è un documento privato su Supabase (extras/trade): righe [isin, nome, tipo A azione / E altro, codice Yahoo o "", scambi medi al giorno in milioni di dollari].
 Gira una volta alla settimana e traduce solo gli ISIN nuovi. Prima volta: circa un'ora."""
-import io, json, re, sys, time, urllib.request, urllib.error
+import io, json, logging, re, sys, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 
 URL = "https://assets.traderepublic.com/assets/files/IT/Instrument_Universe_IT_en.pdf"
@@ -107,6 +107,12 @@ def scambi(tick, scarica, limitato=lambda: False, gia=None, max_s=5400, pausa=2.
         else: fermo = 0; time.sleep(pausa)
     return out
 
+class Spia(logging.Handler):
+    """yfinance non solleva l'errore di «troppe richieste», lo scrive soltanto nel registro: qui si ascolta."""
+    def __init__(self): super().__init__(logging.WARNING); self.su = False
+    def emit(self, r): self.su = self.su or bool(re.search(r"RateLimit|Too Many", r.getMessage()))
+    def scattata(self): v, self.su = self.su, False; return v
+
 def scegli(cand, vol):
     ok = [c for c in cand if vol.get(c, -1) >= 0]
     if not ok: return "", 0
@@ -131,7 +137,7 @@ def main():
     if mancano: Q.update(figi(mancano, salva=salva)); salva({})
     nostri = {t for t, _, _ in S.build_universe([])}; cand = {x[0]: candidati(x[0], x[2], Q.get(x[0], []), nostri) for x in L}
     scarica = lambda b: yf.download(b, period="1mo", progress=False, auto_adjust=True, group_by="column", threads=8)
-    limitato = lambda: any("RateLimit" in str(e) or "Too Many" in str(e) for e in dict(yf.shared._ERRORS).values())
+    spia = Spia(); logging.getLogger("yfinance").addHandler(spia); limitato = spia.scattata
     t0 = time.time(); resto = lambda: max(60, 6600 - (time.time() - t0))
     giro1 = [c[0] for c in cand.values() if c]; V = scambi(giro1, scarica, limitato, V, resto(), salva=salva_v)
     giro2 = [y for c in cand.values() if len(c) > 1 and V.get(c[0], 0) < 5 for y in c[1:3]]; V = scambi(giro2, scarica, limitato, V, resto(), salva=salva_v); salva_v(V)
