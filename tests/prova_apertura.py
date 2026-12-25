@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.wait_for_function("state.items.some(i=>i.n==='Versione nuova')", timeout=20000); pg.wait_for_timeout(1500); r = pg.evaluate("[$('srcTxt').textContent,$('todayCard').textContent]")
     chk(r[0].startswith('Live'), 'arriva la nuova e la sostituisce (%s)' % r[0]); chk('Wall Street sale' in r[1] and '*' not in r[1] and 'Controllo' not in r[1], 'notizie arrivate, senza asterisco')
     S['lento'] = 0; pg.evaluate("()=>{state.watch=[{t:state.items[0].t,target:5,dir:'down',addedAt:'2026-12-16T10:00:00Z',note:'nota'}];renderDiary()}"); w = pg.evaluate("$('watchList').textContent")
-    chk('Avviso se scende a 5,00 · nota · dal 16/12' in w, 'watchlist compatta (%s)' % w[:120])
+    chk('Avviso se scende a 5,00 · nota · seguito dal 16/12' in w, 'watchlist compatta (%s)' % w[:120])
     pg.evaluate("document.querySelector('#srcTxt').textContent='Dati vecchi · 23/12, 20:53'"); g = pg.evaluate("[$('cfgBtn').getBoundingClientRect().right,innerWidth]"); chk(g[0] <= g[1] - 10, 'ingranaggio dentro lo schermo %s' % g)
     chk(pg.evaluate("[nfmt(1234.5),eur(-5000).replace(/\\s/g,' '),nfmt(-1.5)]") == ['1.234,50', '−5.000,00 €', '−1,50'], 'numeri: punto delle migliaia e segno meno')
     # borse chiuse prima delle feste: la prossima apertura si calcolava per ogni titolo e bloccava il telefono per 7-9 secondi
