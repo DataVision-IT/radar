@@ -226,6 +226,40 @@ def score(it, m):
     elif total >= 55: signal = "WATCH"
     return dict(total=total, signal=signal, breakout=breakout, pullback=pullback)
 
+# Rischio di un calo oltre il 10% nelle 20 sedute dopo, volte su 100, per oscillazione media (ATR 14 in % del prezzo): studio di dicembre 2026 su 20 anni, vedi GUIDA. La stessa tabella è in index.html (RISK)
+RISK = {"US": ((1.5, 2, 2.5, 3, 4, 5.5), (5, 9, 14, 19, 26, 36, 52)), "MI": ((1.5, 2, 2.5, 3, 4, 5.5), (7, 11, 16, 22, 28, 37, 48)),
+        "ETF": ((.75, 1, 1.25, 1.5, 2, 2.5, 3), (1, 3, 4, 7, 10, 13, 18, 32))}
+def risk_pct(t, s, a):
+    if str(t).endswith("-USD") or s == "CRYPTO" or not a > 0: return None
+    B, P = RISK["ETF" if s == "ETF" else "MI" if str(t).endswith(".MI") else "US"]
+    return P[sum(1 for b in B if a >= b)]
+
+def supertrend(h, l, c, n=10, k=3):
+    """Linea di protezione (uguale a protSerie dell'app): 1 prezzo sopra, -1 sotto, 0 storia insufficiente."""
+    D = [0] * len(c); a = fu = fl = None; d = 1
+    for i in range(1, len(c)):
+        tr = max(h[i] - l[i], abs(h[i] - c[i-1]), abs(l[i] - c[i-1])); a = tr if a is None else a + (tr - a) / n
+        if i < n: continue
+        m = (h[i] + l[i]) / 2; U, L, p = m + k*a, m - k*a, c[i-1]
+        fu = U if fu is None or U < fu or p > fu else fu; fl = L if fl is None or L > fl or p < fl else fl
+        if d > 0 and c[i] < fl: d = -1
+        elif d < 0 and c[i] > fu: d = 1
+        D[i] = d
+    return D
+
+def andamento(t, ser, now=None):
+    """Andamento sulle sole sedute chiuse: k 0 in salita (sopra linea e media 200), 1 incerto, 2 in discesa (sotto tutte e due); d da quando; a oscillazione in %."""
+    c, h, l, ds = ser["c"], ser["h"], ser["l"], ser["d"]; n = len(c)
+    if n and not bar_complete(t, str(ds[-1])[:10], now): n -= 1
+    if n < 215: return None
+    c, h, l = c[:n], h[:n], l[:n]; D = supertrend(h, l, c); K = []; s = sum(c[:200])
+    for i in range(199, n):
+        if i > 199: s += c[i] - c[i-200]
+        su = c[i] > s / 200; K.append(0 if su and D[i] > 0 else 2 if not su and D[i] < 0 else 1)
+    j = len(K) - 1
+    while j > 0 and K[j-1] == K[-1]: j -= 1
+    return {"k": K[-1], "d": str(ds[199 + j])[:10] if j else None, "a": round(atr(h, l, c) / c[-1] * 100, 2)}
+
 def base_flag(c, m):
     w = c[-20:]
     return m["price"] > m["sma50"] > m["sma200"] and (max(w) - min(w)) / m["price"] <= 0.08 and m["price"] >= 0.92 * m["high52"]
@@ -790,6 +824,8 @@ def pack(rows, watch_t):
         if r["t"] in ETF_CLASS: it["ac"] = ETF_CLASS[r["t"]]
         s = r["ser"]
         it["asof"] = s["d"][-1]
+        an = andamento(r["t"], s)
+        if an: it["an"] = an
         dq = list(s.get("dq") or [])
         if ref and not r["t"].endswith("-USD") and s["d"][-1] < ref:
             dq.insert(0, f"ultimo prezzo del {s['d'][-1][8:10]}/{s['d'][-1][5:7]}, mentre le altre quotazioni sono del {ref[8:10]}/{ref[5:7]}: titolo poco scambiato o dato in ritardo, il prezzo può non essere aggiornato")
@@ -1151,6 +1187,25 @@ def load_events():
         return [e for e in d.get("events", []) if isinstance(e, dict) and e.get("d") and e.get("t")]
     except (OSError, ValueError): return []
 
+def trend_alerts(rows, tickers, state, now=None):
+    """Un titolo seguito passa da salita a discesa (o viceversa), oppure comincia a oscillare molto di più. Solo azioni, solo a seduta chiusa; la prima volta si prende nota e basta."""
+    old = state.get("and") if isinstance(state.get("and"), dict) else {}; new, msgs = {}, []; n = lambda v, k=1: f"{v:.{k}f}".replace(".", ",")
+    for t in tickers:
+        r = rows.get(t); an = andamento(t, r["ser"], now) if r and r.get("s") != "ETF" else None
+        if not an:
+            if t in old: new[t] = old[t]
+            continue
+        o = old.get(t) if isinstance(old.get(t), dict) else None; k, a = an["k"], an["a"]; ner = a >= 3 or bool(o and o.get("n") and a >= 2.7)
+        if o and k != 1 and o.get("k") in (0, 2) and o["k"] != k:
+            msgs.append(f"{t} passa in salita: ha chiuso sopra la linea di protezione e sopra la media a 200 giorni." if k == 0 else f"{t} passa in discesa: ha chiuso sotto la linea di protezione e sotto la media a 200 giorni.")
+        p, q = risk_pct(t, r["s"], a), risk_pct(t, r["s"], (o or {}).get("a") or 0)
+        if o and ner and not o.get("n") and p and q and p > q:
+            msgs.append(f"{t} si muove di più: oscilla del {n(a)}% a seduta. Con questa oscillazione i cali oltre il 10% in un mese sono capitati {p} volte su 100, prima eravamo a {q}.")
+        new[t] = {"k": k if k != 1 or not o else o.get("k", 1), "n": ner, "a": a}
+    state["and"] = new
+    if msgs: msgs.append("Descrive quello che è successo, non prevede dove andrà il prezzo.")
+    return msgs
+
 def event_alerts(events, state, today):
     """Avviso il giorno prima di un evento macro (il venerdì per quelli del lunedì). Una sola volta per evento."""
     sent = state.setdefault("sent", {}); msgs = []
@@ -1486,15 +1541,21 @@ def main():
         except Exception as ex:
             print(f"[calendario] saltato: {type(ex).__name__}", file=sys.stderr)
     if cloud_ready() and (watch_t or cal): cloud_put("extras", "latest", {"updated": datetime.now(timezone.utc).isoformat(), "items": priv, "exits": exits, "cal": cal})
-    exit_msgs, orig = [], os.environ.get("ROOM_CODE", "")
+    exit_msgs, and_msgs, orig = [], [], os.environ.get("ROOM_CODE", "")
     try:
         for room, lst in zip(rooms(), per_j):
             os.environ["ROOM_CODE"] = room
             st = cloud_get("alerts", "state") or {}
-            exit_msgs += exit_alerts(exits, lst, st, today); exit_msgs += event_alerts(load_events(), st, today); cloud_put("alerts", "state", st)
+            exit_msgs += exit_alerts(exits, lst, st, today); exit_msgs += event_alerts(load_events(), st, today)
+            try:   # titoli seguiti e portafoglio di prova; le posizioni aperte hanno già i loro avvisi di uscita
+                mie = {str(j.get("t", "")).upper() for j in lst}
+                and_msgs += trend_alerts(rows, sorted(({str(w["t"]).upper() for w in load_watch_one()} | {str(p.get("t", "")).upper() for p in (cloud_get("settings", "plan") or {}).get("paper") or [] if isinstance(p, dict)}) - mie), st)
+            except Exception as ex: print(f"[andamento] saltato: {type(ex).__name__}", file=sys.stderr)
+            cloud_put("alerts", "state", st)
     finally:
         os.environ["ROOM_CODE"] = orig
     if exit_msgs: telegram("TradingRadar: verifica uscite\n\n" + "\n\n".join(exit_msgs)); notifica("\n\n".join(exit_msgs), "uscite")
+    if and_msgs: telegram("TradingRadar: andamento dei titoli che segui\n\n" + "\n\n".join(and_msgs)); notifica("\n\n".join(and_msgs), "andamento")
     OUT.parent.mkdir(exist_ok=True)
     btp_update()
     try: (OUT.parent / "events.json").write_text((Path(__file__).parent / "events.json").read_text(encoding="utf-8"), encoding="utf-8")

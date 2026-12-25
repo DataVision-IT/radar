@@ -67,7 +67,7 @@ def spedisci(k, d, msg):
 def taglia(s, n):
     s = s.strip(); return s if len(s) <= n else s[:n].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
 
-TITOLI = {"uscite": "Da controllare oggi", "novita": "Novità dal Radar", "mattina": "Il riepilogo delle 8"}
+TITOLI = {"uscite": "Da controllare oggi", "novita": "Novità dal Radar", "mattina": "Il riepilogo delle 8", "andamento": "Andamento dei tuoi titoli"}
 TK = r"(\^?[A-Z0-9][A-Z0-9.\-]{0,11})"
 def messaggi(testo, tipo):
     """Dal testo degli avvisi alle notifiche: una per evento per stop, target e livelli; una sola, accorciata, per i riepiloghi."""
@@ -87,7 +87,7 @@ def messaggi(testo, tipo):
     return out
 
 def scelti(msgs, off):
-    """Toglie i tipi spenti nell'app: pos, liv, uscite, novita, mattina."""
+    """Toglie i tipi spenti nell'app: pos, liv, andamento, uscite, novita, mattina."""
     off = {str(x) for x in off} if isinstance(off, list) else set()
     return [{k: v for k, v in m.items() if k != "c"} for m in msgs if m.get("c") not in off]
 
