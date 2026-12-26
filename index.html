@@ -1222,7 +1222,7 @@ const dayDiff=iso=>{const d=new Date();d.setHours(12,0,0,0);return Math.round((n
 const EARLY=x=>{const t=x.x||{};return(x.rs||0)>=70&&(t.base||t.rsLead||t.vcp||t.ins)&&x.m.price>x.m.sma200};
 function renderBt(){const b=state.bt,el=$('btCard');if(!el)return;if(!b||!b.setups||!b.setups.all||!b.setups.all.tot){el.innerHTML='';return}
   /* il metro è comprare un titolo qualsiasi lo stesso giorno: un R positivo da solo non dice niente, in questi anni lo aveva anche il caso */
-  const S=b.setups,A=S.all.tot,a0=num(A.avgR),v2=b.v===2,nn=v=>{v=num(v);return v!==v?'–':nfmt(v,0)},sg=(v,d,u='')=>{v=num(v);return v!==v?'–':(v>0?'+':v<0?'−':'')+nfmt(Math.abs(v),d)+u},
+  const S=b.setups,A=S.all.tot,a0=num(A.avgR),v2=b.v>=3,nn=v=>{v=num(v);return v!==v?'–':nfmt(v,0)},sg=(v,d,u='')=>{v=num(v);return v!==v?'–':(v>0?'+':v<0?'−':'')+nfmt(Math.abs(v),d)+u},
     df=(v,w)=>{const x=num(v)-num(w);return x!==x?null:Math.round(x*100)/100},cl=x=>x==null||Math.abs(x)<.05?'':x>0?'good':'bad',keys=['breakout','pullback','base','rs80','rsbase'].filter(k=>S[k]&&S[k].tot),
     anni=k=>{const y=S[k].yr,z=S.all.yr;if(!y||!z)return'';const L=Object.keys(y).filter(q=>num(z[q])===num(z[q])&&num(y[q])===num(y[q]));const w=L.filter(q=>num(y[q])>num(z[q])).length;return L.length>1?` · meglio ${w} ${w===1?'anno':'anni'} su ${L.length}`:''},
     row=k=>{const t=S[k].tot,all=k==='all',x=all?null:df(t.avgR,a0);if(num(t.win)!==num(t.win))return`<tr><td>${esc(S[k].label)}</td><td colspan="4" class="note">pochi casi (${nn(t.n)})</td></tr>`;
@@ -1237,7 +1237,7 @@ function renderBt(){const b=state.bt,el=$('btCard');if(!el)return;if(!b||!b.setu
   <details style="margin-top:12px"><summary class="note" style="cursor:pointer">Come si legge</summary><ul class="note" style="margin:8px 0 0;padding-left:18px;line-height:1.55">
   <li><b>R</b>: guadagno medio, contando come 1 la cifra rischiata. +0,17 vuol dire 17 € ogni 100 € rischiati, prima dei costi.</li>
   <li><b>Sul caso</b>: quanto R in più o in meno rispetto a un titolo qualsiasi comprato negli stessi giorni. È la colonna che conta. Sotto 0,05 è "pari": può essere fortuna.</li>
-  ${v2?'<li><b>S&amp;P</b>: differenza dall\'indice americano negli stessi giorni, nel caso tipico. Può essere negativa anche con R positivo: molte operazioni perdono poco, e poche guadagnano molto.</li>':''}
+  ${v2?'<li><b>S&amp;P</b>: differenza media dall\'indice americano negli stessi giorni, prima dei costi. Sotto zero vuol dire che un ETF sull\'indice, tenuto negli stessi giorni, ha reso di più.</li>':''}
   <li>${nn(b.tickers)} titoli, ${nn(b.obs)} osservazioni. Entrata il giorno dopo, stop a 2 ATR, target a 2 R, uscita al massimo dopo ${nn(b.horizon)} sedute.</li></ul></details>
   <details style="margin-top:8px"><summary class="note" style="cursor:pointer">R medio per fase di mercato</summary><div style="overflow:auto"><table class="bt"><tr><th>Figura</th><th>Rialzo</th><th>Cauto</th><th>Ribasso</th></tr>${['all',...keys].map(k=>`<tr><td>${k==='all'?'<b>Un titolo a caso</b>':esc(S[k].label)}</td>${regRow(k)}</tr>`).join('')}</table></div><p class="note" style="margin:6px 0 0">Verde o rosso: meglio o peggio del titolo a caso nella stessa fase.</p></details>
   <p class="note" style="margin-top:10px">I risultati veri sarebbero più bassi: ci sono solo titoli ancora oggi negli indici (i falliti mancano), niente costi e tasse, solo la parte tecnica.</p></details>`}

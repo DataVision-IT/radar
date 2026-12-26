@@ -439,7 +439,7 @@ Come passi da un titolo del Radar a un ordine nell'app della tua banca, e cosa p
 
 ### 8.3 Il simulatore del Satellite
 
-Nel Piano trovi **Simulazione del Satellite**. Rimescola migliaia di volte i risultati dei segnali (dal backtest settimanale, oppure uno scenario che scrivi tu) per mostrare un caso tipico, uno brutto, uno buono, il calo massimo e le serie di perdite. Cambia i **costi a operazione**: con importi piccoli le commissioni possono bastare da sole a rendere il piano in perdita. Non è una previsione: il backtest non include fallimenti, costi reali e tasse.
+Nel Piano trovi **Simulazione del Satellite**. Rimescola migliaia di volte i risultati dei segnali (dal backtest settimanale, oppure uno scenario che scrivi tu) per mostrare un media, uno brutto, uno buono, il calo massimo e le serie di perdite. Cambia i **costi a operazione**: con importi piccoli le commissioni possono bastare da sole a rendere il piano in perdita. Non è una previsione: il backtest non include fallimenti, costi reali e tasse.
 
 ### 8.4 Quanti titoli guarda lo scanner
 
@@ -859,6 +859,6 @@ Indirizzo: quello del sito con `prova/` in fondo. Si ricava da sola a ogni pubbl
 - **Porta:** sul sito, un telefono senza il collegamento privato vede solo il rimando alla versione di prova (`CHIUSA`). I file dei dati restano raggiungibili da chi ne conosce l'indirizzo: per chiuderli davvero serve spostare l'edizione pubblica in un archivio separato.
 - Prova automatica: `tests/prova_porta.py`.
 
-**Storico dei segnali, corretto il 26/12/2026.** La colonna "Extra" confrontava operazioni chiuse anche dopo pochi giorni con l'S&P 500 tenuto sempre 60 sedute: era sbagliata. Ora l'indice si misura negli stessi giorni dell'operazione (`spy_stesso_periodo`). Se il prezzo apre sotto lo stop si conta la perdita vera, anche oltre 1 R. La colonna che conta è "Sul caso": quanto R in più di un titolo qualsiasi comprato negli stessi giorni; sotto 0,05 è "pari". Sotto la tabella il vantaggio è tradotto in euro con le regole del Piano e messo contro i costi. Prova: `tests/prova_storico.py`.
+**Storico dei segnali, corretto il 26/12/2026.** La colonna "Extra" confrontava operazioni chiuse anche dopo pochi giorni con l'S&P 500 tenuto sempre 60 sedute: era sbagliata. Ora l'indice si misura negli stessi giorni dell'operazione (`spy_stesso_periodo`). Se il prezzo apre sotto lo stop si conta la perdita vera, anche oltre 1 R. La colonna che conta è "Sul caso": quanto R in più di un titolo qualsiasi comprato negli stessi giorni; sotto 0,05 è "pari". Sotto la tabella il vantaggio è tradotto in euro con le regole del Piano e messo contro i costi. Prova: `tests/prova_storico.py`. La colonna S&P è una media (prima era il valore di mezzo, sempre negativo quando gli stop sono più del 50%). Un anno con pochi giorni non conta come anno.
 
 **In evidenza, 26/12/2026.** Con i bilanci letti i DA VALUTARE sono passati da 6 a 68. Il titolo della sezione dice quanti passano il primo filtro; ogni riquadro mostra "Occhio" se la società vende in perdita, ha ricavi in calo, i conti entro 14 giorni, la data dei conti da verificare o oscillazioni sopra il 5% al giorno (`deboli`). Più di 20 segnali lo stesso giorno non sono "Nuovi". La regola del segnale non è cambiata: prima di cambiarla va provata sullo storico.

@@ -32,7 +32,7 @@ with sync_playwright() as p:
     chk('bollo' in tx('btpOut').lower() and 'Netto dopo il bollo' in tx('btpOut') and 'Bollo, ogni anno' in tx('kOut'), 'bollo nei due calcolatori'); chk(ev("document.documentElement.scrollWidth<=innerWidth"), 'ci sta su 360 px')
     # Per te oggi
     ev("""(()=>{const w=t=>({t,note:'',target:0,addedAt:'2026-12-20'});state.watch=['BUONA.MI','GIU.MI','VWCE.MI','XEON.MI','NUOVA.MI'].map(w);state.news={updated:'2',t:{'BUONA.MI':{c48:1,c7:1,n:[{h:'Buona taglia le stime sugli utili',u:'https://news.google.com/a',s:'Ansa',at:new Date(Date.now()-5*36e5).toISOString()}]}}};goTab('radar');renderToday()})()"""); t = tx('todayCard')
-    chk('nell\'ultima seduta' in t and '3 in salita' in t and '1 in calo' in t and '1 fermi' in t, 'Per te oggi: com\'è andata ai titoli seguiti'); chk('Altri 4 titoli che segui sono tranquilli' in t and 'GIU, VWCE, XEON, NUOVA' in t, 'e dice chi non ha novità')
+    chk('nell\'ultima seduta' in t and '3 in salita' in t and '1 in calo' in t and '1 fermo' in t, 'Per te oggi: com\'è andata ai titoli seguiti'); chk('Altri 4 titoli che segui sono tranquilli' in t and 'GIU, VWCE, XEON, NUOVA' in t, 'e dice chi non ha novità')
     ev("state.news={updated:'3',t:{}};renderToday()"); chk('Nessuna novità sui tuoi 5 titoli' in tx('todayCard'), 'nessuna notizia: lo dice'); pg.screenshot(path='/tmp/ck3.png'); ev("state.watch=[];renderToday()"); chk('tranquilli' not in tx('todayCard') and 'Niente di urgente' in tx('todayCard'), 'nessun titolo seguito: come prima')
     chk(not er, 'nessun errore %s' % er[:3]); b.close()
 print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)
