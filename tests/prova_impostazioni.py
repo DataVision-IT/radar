@@ -9,7 +9,7 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8947), h); threading.Thread(
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 360, 'height': 780}, device_scale_factor=1.5); er = []; pg.on('pageerror', lambda e: er.append(str(e)))
     pg.goto('http://127.0.0.1:8947/index.html?nointro'); pg.wait_for_timeout(1500); ev = pg.evaluate; pg.click('#cfgBtn'); pg.wait_for_timeout(300)
-    chk(ev("document.querySelectorAll('.setr').length===Object.keys(SET).filter(k=>k!=='fb').length&&!document.querySelector('[data-set=fb]')&&!$('sheetBody').querySelector('input,select,details')"), 'elenco con tutte le voci, niente già aperto')
+    chk(ev("document.querySelectorAll('.setr').length===Object.keys(SET).filter(k=>k!=='fb'&&k!=='esempio').length&&!document.querySelector('[data-set=fb],[data-set=esempio]')&&!$('sheetBody').querySelector('input,select,details')"), 'elenco con tutte le voci, niente già aperto')
     chk(ev("[...document.querySelectorAll('.setr')].every(e=>e.querySelector('svg')&&e.querySelector('.sett .note').textContent.length>3&&e.getBoundingClientRect().height>=56)"), 'ogni riga ha icona e stato, e si tocca bene')
     if len(sys.argv) > 1: pg.screenshot(path=sys.argv[1] + '-lista.png')
     ids = {'push': '#pushBox', 'pin': '#pinNew', 'intro': '#introV', 'sync': '#cfgUrl', 'fh': '#fhK', 'loghi': '#bfId', 'merc': '.card', 'dati': '[data-wipe]', 'avv': '.card', 'legal': '[data-legal-back]'}
