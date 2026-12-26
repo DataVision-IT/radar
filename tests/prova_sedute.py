@@ -60,7 +60,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(3500); tx = ev("$('sheetBody').textContent")
     chk('+1,50 (+1,01%)' in ev("$('shChg').textContent") and '$' in tx, 'intestazione: variazione in valore, in percentuale e valuta (%s)' % ev("$('shChg').textContent"))
     chk('minimo e massimo di oggi' in tx and '146,10' in tx and '151,20' in tx and '52 settimane' in tx, 'minimo e massimo di oggi e 52 settimane')
-    chk('2,13 mila miliardi' in tx or '2,12 mila miliardi' in tx, 'capitalizzazione'); chk('seconda notizia' in tx and 'Cattiva' not in tx and not ev("window.__pwn") and ev("document.querySelectorAll('#shNews img').length") == 0, 'notizie mostrate, link e testi ostili neutralizzati')
+    chk('2.125 miliardi $' in tx, 'capitalizzazione'); chk('seconda notizia' in tx and 'Cattiva' not in tx and not ev("window.__pwn") and ev("document.querySelectorAll('#shNews img').length") == 0, 'notizie mostrate, link e testi ostili neutralizzati')
     chk(ev("(()=>{const g=document.querySelector('#ichHost .ich')._g;return g.v[g.n-1]})()") == 150, 'grafico: arriva al prezzo in alto')
     ev("__w.onmessage({data:JSON.stringify({type:'trade',data:[{s:'ANT',p:151.5,t:Date.now()}]})})"); pg.wait_for_timeout(1300)
     chk(ev("(()=>{const g=document.querySelector('#ichHost .ich')._g;return g.v[g.n-1]})()") == 151.5 and '151,50' in ev("$('shRg').textContent") and ev("$('shEco').classList.contains('eco-u')&&document.querySelectorAll('#ichHost .ecor').length===2"), 'nuovo scambio in salita: grafico e massimo si aggiornano, eco verde accanto al prezzo e sul grafico')

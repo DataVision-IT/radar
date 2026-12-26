@@ -28,6 +28,7 @@ with sync_playwright() as p:
     chk('Wall Street in calo' in t and 'Bce lascia' in t and 'su tutto il mercato' in t and 'prezzo da prima' not in t, 'ETF: notizie di mercato')
     ev("openSheet('XEON.MI')"); chk('TREND' not in ev("$('sheetBody').querySelector('.badge').textContent"), 'monetario: resta come prima')
     ev("state.bt=null;openSheet('SWDA.MI')"); t = ev("$('etfBox').textContent"); chk('prossima sincronizzazione' in t and 'NaN' not in t and 'undefined' not in t, 'senza test storico: nessun numero inventato')
+    ev("mktStatus=()=>({open:true,name:'USA'})")   # prezzo di 6 minuti fa: borsa aperta, in qualunque giorno giri la prova
     ev("openSheet('NVDA')"); pg.wait_for_timeout(1200); t = ev("$('sheetBody').textContent"); ev("$('valBox').scrollIntoView()"); pg.wait_for_timeout(150); pg.screenshot(path='/tmp/ev2.png')
     chk('Termometro del prezzo' in t and 'Meno caro del suo solito' in t and '30,2' in t and 'crescono del 65%' in t, 'termometro: confronto con la sua storia'); chk('37 compra, 8 tieni, 1 vendi' in t and '−3 compra' in t, 'analisti e variazione nel mese')
     chk('prezzo da prima della notizia −4,40%' in t and 'Giudizio sul credito' in t, "effetto dalla vigilia della notizia (%s)" % t[t.find('prezzo da prima'):][:45])
