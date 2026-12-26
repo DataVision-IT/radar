@@ -1092,6 +1092,21 @@ def fx_eurusd():
         print(f"[cambio] non letto: {type(ex).__name__}: {ex}", file=sys.stderr); return None
 
 
+FX_ALTRE = ("GBP", "CHF", "SEK", "DKK", "NOK", "PLN", "JPY", "HKD", "AUD", "CAD", "SGD", "MXN")
+
+def fx_altre():
+    """Gli altri cambi, 1 euro = X. Servono al calcolatore per i titoli non in dollari. Se manca qualcosa l'app chiede il cambio."""
+    try:
+        import yfinance as yf
+        df = yf.download([f"EUR{k}=X" for k in FX_ALTRE], period="10d", interval="1d", auto_adjust=True, progress=False)["Close"]; out = {}
+        for k in FX_ALTRE:
+            col = df[f"EUR{k}=X"].dropna() if f"EUR{k}=X" in df else []
+            if len(col) and 0.1 < float(col.iloc[-1]) < 1000: out[k] = round(float(col.iloc[-1]), 5)
+        return out
+    except Exception as ex:
+        print(f"[cambio] altre valute non lette: {type(ex).__name__}", file=sys.stderr); return {}
+
+
 def digest(items, prev_items, watch, market, prev_market):
     prev = {i["t"]: i for i in prev_items}; targets = {str(w["t"]).upper(): (float(w.get("target") or 0), "down" if w.get("dir") == "down" else "up") for w in watch}
     sec = {"entra": [], "early": [], "ins": [], "tgt": [], "etf": []}
@@ -1667,7 +1682,8 @@ def main():
         nh, nb = candles_write(rows); print(f"[candele] {nh} figure oggi, {nb} titoli con candele", file=sys.stderr)
     except Exception as ex: print(f"[candele] non scritto: {type(ex).__name__}: {ex}", file=sys.stderr)
     fx = fx_eurusd()
-    if fx: print(f"[cambio] 1 euro = {fx['usd']} dollari ({fx['d']})", file=sys.stderr)
+    if fx: print(f"[cambio] 1 euro = {fx['usd']} dollari ({fx['d']})", file=sys.stderr); fx["r"] = fx_altre()
+    if fx: print(f"[cambio] altre valute: {len(fx['r'])} su {len(FX_ALTRE)}", file=sys.stderr)
     else: fx = (prev_doc.get("fx") if isinstance(prev_doc, dict) else None) or None
     OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
                                "stats": {"universe": len(uni), "scanned": len(rows)}, "salute": SALUTE, "isinMiss": miss, "fx": fx, "items": items}, separators=(",", ":")))
@@ -1678,10 +1694,24 @@ def main():
 
 CANDLES = ROOT / "data" / "candles.json"
 
-def candles_write(rows):
+def quasi_fermo(r):
+    """Fondi monetari e simili: il prezzo sale piano ogni giorno, le candele non dicono niente."""
+    if ETF_CLASS.get(r["t"]) == "Monetario": return True
+    m = r.get("m") or {}; p, a = m.get("price") or 0, m.get("atr")
+    return r.get("s") == "ETF" and p > 0 and a is not None and a / p < 0.0015
+
+def riga_chiusa(r, now=None):
+    """La stessa riga senza la candela di oggi se non è ancora finita (borsa aperta, cripto)."""
+    s = r["ser"]
+    if not s.get("d") or bar_complete(r["t"], s["d"][-1], now): return r
+    n = len(s["d"]); s2 = {k: (v[:-1] if isinstance(v, list) and len(v) == n else v) for k, v in s.items()}; c = s2["c"]
+    if len(c) < 2: return None
+    return {**r, "ser": s2, "m": {**r["m"], "chg1d": (c[-1] / c[-2] - 1) * 100 if c[-2] else 0}}
+
+def candles_write(rows, now=None):
     """Candele giornaliere per la schermata Candele: figure di oggi, ultime 60 candele dei titoli utili, statistiche e casi per l'allenamento.
     Nulla che dipenda dalla tua watchlist privata: i titoli EXTRA restano fuori."""
-    pub = {t: r for t, r in rows.items() if t not in EXTRA}
+    pub = {t: r for t, r in ((t, riga_chiusa(r, now)) for t, r in rows.items() if t not in EXTRA and not quasi_fermo(r)) if r}
     mine = lambda r: r["t"] in PINNED or r["s"] == "ETF"
     hits = candelemod.hits_today(pub, mine, 70)
     ranked = sorted(pub.values(), key=lambda r: -r["sc"]["total"])

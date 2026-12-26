@@ -43,4 +43,20 @@ b=C.bars_of(S['T1'],60);assert len(b['o'])==60
 x={'c':[1]*100,'h':[1]*100,'l':[1]*100,'v':[1]*100,'d':['x']*100};assert C.scan_series(x)==[];C.build_stats([x])
 # un caso del quiz: coerenza
 k=q[0];assert len(k['o'])==len(k['h'])==len(k['l'])==len(k['c'])==40
+# 3) scrittura: niente fondi monetari, niente candela non ancora chiusa
+import scan, datetime as dt, tempfile, pathlib
+U=lambda d,h:dt.datetime(2026,12,d,h,20,tzinfo=dt.timezone.utc)
+def star(days):   # 30 candele piatte e in salita, l'ultima e' una stella cadente
+    n=len(days);c=[100+i*.5 for i in range(n)];o=[x-.3 for x in c];h=[x+.3 for x in c];l=[x-.6 for x in c];h[-1]=c[-1]+4;o[-1]=c[-1]-.05;l[-1]=c[-1]-.1
+    return {'o':o,'h':h,'l':l,'c':c,'v':[1e6]*n,'d':days}
+days=lambda last,n=60:[(dt.date.fromisoformat(last)-dt.timedelta(days=n-1-i)).isoformat() for i in range(n)]
+row=lambda t,s,last,atr=2:{'t':t,'n':t,'s':s,'sc':{'total':50},'m':{'price':129.5,'atr':atr,'chg1d':9},'ser':star(days(last))}
+scan.ETF_CLASS['YCSH.MI']='Monetario'
+R={r['t']:r for r in (row('YCSH.MI','ETF','2026-12-23'),row('CORTO.MI','ETF','2026-12-23',.05),row('SWDA.MI','ETF','2026-12-23'),row('NVDA','Tech','2026-12-24'),row('BTC-USD','Cripto','2026-12-26'))}
+scan.CANDLES=pathlib.Path(tempfile.mkdtemp())/'c.json';scan.candles_write(R,U(26,10));D=json.loads(scan.CANDLES.read_text())
+T={h['t']:h['d'] for h in D['hits']};print(T);assert 'YCSH.MI' not in T and 'CORTO.MI' not in T and 'YCSH.MI' not in D['bars'] and all(q['t'] not in ('YCSH.MI','CORTO.MI') for q in D['quiz'])
+assert T.get('SWDA.MI')=='2026-12-23' and T.get('NVDA')=='2026-12-24'
+assert 'BTC-USD' not in T and D['bars']['BTC-USD']['d'][-1]=='2026-12-25' if 'BTC-USD' in D['bars'] else True      # la stella era sulla candela ancora aperta
+x=scan.riga_chiusa(R['BTC-USD'],U(26,10));assert x['ser']['d'][-1]=='2026-12-25' and len({len(v) for v in x['ser'].values()})==1 and abs(x['m']['chg1d']-(x['ser']['c'][-1]/x['ser']['c'][-2]-1)*100)<1e-9 and len(R['BTC-USD']['ser']['d'])==60
+y=row('NVDA','Tech','2026-12-28');assert scan.riga_chiusa(y,U(28,16))['ser']['d'][-1]=='2026-12-27' and scan.riga_chiusa(y,U(28,22)) is y   # a borsa aperta la candela di oggi non conta
 print('OK')

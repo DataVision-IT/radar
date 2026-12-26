@@ -744,7 +744,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
       <div><label for="cSat">Tetto Satellite (% capitale)</label><input id="cSat" type="number" inputmode="decimal" value="10"></div>
       <div><label for="cFx">Cambio (1 € = X valuta titolo)</label><input id="cFx" type="number" inputmode="decimal" step="any" value="1"></div>
     </div>
-    <p class="note" style="margin-top:8px">Per titoli in dollari inserisci il cambio EUR/USD del momento; per titoli in euro lascia 1.</p>
+    <div class="note" id="cFxNote" style="margin-top:8px">Per titoli in dollari inserisci il cambio EUR/USD del momento; per titoli in euro lascia 1.</div>
   </div>
   <div id="calcOut"></div>
   <div class="card" id="costCard">
@@ -1396,6 +1396,15 @@ function asofLine(x){const a=x&&x.asof;if(!/^\d{4}-\d{2}-\d{2}$/.test(a||''))ret
 function eurLine(x){const f=state.data&&state.data.fx;if(!f||!x||!x.m)return'';const r=Number(f.usd),lq=liveQuote(x.t),px=Number(lq?lq.p:x.m.price);
   if(!(r>0.5&&r<2)||!(px>0)||!/^[A-Z]{1,5}$/.test(x.t||'')||!/^\d{4}-\d{2}-\d{2}$/.test(f.d||''))return'';
   return`In euro circa <b class="num">${nfmt(px/r,2)} €</b> <span class="note">(cambio ${nfmt(r,4)} del ${esc(f.d.slice(8,10)+'/'+f.d.slice(5,7))})</span>`}
+/* quanti euro vale la valuta del titolo: 1 € = v. null = cambio non disponibile, da chiedere */
+const FX_CUR={'$':'USD','pence':'GBP','CHF':'CHF','SEK':'SEK','DKK':'DKK','NOK':'NOK','PLN':'PLN','¥':'JPY','HK$':'HKD','A$':'AUD','C$':'CAD','S$':'SGD','MXN':'MXN'};
+function fxFor(t){const c=curOf(t);if(c==='€')return{v:1,c};const f=state.data&&state.data.fx,k=FX_CUR[c];if(!f||!k||!/^\d{4}-\d{2}-\d{2}$/.test(f.d||''))return null;
+  const v=Number(k==='USD'?f.usd:f.r&&typeof f.r==='object'?f.r[k]:NaN)*(c==='pence'?100:1);return v>.05&&v<1e5?{v:+v.toPrecision(6),c,d:f.d.slice(8,10)+'/'+f.d.slice(5,7)}:null}
+/* sotto il campo del cambio: da dove viene il numero, e i tasti per metterlo con un tocco */
+function fxNote(){const e=$('cFxNote');if(!e)return;const t=state.calcT,F=t?fxFor(t):null,u=fxFor('AAPL'),v=+$('cFx').value,B=(n,l)=>`<button type="button" class="btn sm ghost" data-fx="${n}">${l}</button>`;
+  const w=!t?'Il prezzo del titolo è in euro? Lascia 1. È in dollari? Tocca il cambio.':!F?`<b style="color:var(--wn)">${esc(t)} è in ${esc(curOf(t)||'un\'altra valuta')}:</b> non ho il cambio, scrivilo tu.`:F.v===1?`${esc(t)} è in euro: il cambio è 1.`:Math.abs(v-F.v)<1e-9?`${esc(t)} è in ${F.c==='$'?'dollari':esc(F.c)}: cambio del ${F.d}, messo dall'app.`:`<b style="color:var(--wn)">${esc(t)} è in ${F.c==='$'?'dollari':esc(F.c)}</b>, ma il cambio scritto non è quello del ${F.d}.`;
+  const b=t?(F&&Math.abs(v-F.v)>1e-9?B(F.v,`Usa ${nfmt(F.v,4)} (${F.d||'euro'})`):''):(v!==1?B(1,'In euro: 1'):'')+(u&&Math.abs(v-u.v)>1e-9?B(u.v,`In dollari: ${nfmt(u.v,4)} (${u.d})`):'');
+  e.innerHTML=w+(b?`<span class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${b}</span>`:'')}
 /* MERCATO APERTO/CHIUSO: orari ordinari per borsa, festivi non considerati */
 var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.(PA|AS)$/,'Europe/Paris',540,1050,'Parigi'],[/\.L$/,'Europe/London',480,990,'Londra'],[/\.BR$/,'Europe/Brussels',540,1050,'Bruxelles'],[/\.ST$/,'Europe/Stockholm',540,1050,'Stoccolma'],[/\.HE$/,'Europe/Helsinki',600,1110,'Helsinki'],[/\.SW$/,'Europe/Zurich',540,1050,'Zurigo'],[/\.MC$/,'Europe/Madrid',540,1050,'Madrid'],[/\.CO$/,'Europe/Copenhagen',540,1020,'Copenaghen'],[/\.OL$/,'Europe/Oslo',540,980,'Oslo'],[/\.VI$/,'Europe/Vienna',540,1050,'Vienna'],[/\.LS$/,'Europe/Lisbon',480,990,'Lisbona'],[/\.WA$/,'Europe/Warsaw',540,1020,'Varsavia'],[/\.T$/,'Asia/Tokyo',540,930,'Tokyo'],[/\.HK$/,'Asia/Hong_Kong',570,960,'Hong Kong'],[/\.AX$/,'Australia/Sydney',600,960,'Sydney'],[/\.TO$/,'America/Toronto',570,960,'Toronto']];
 /* creare un formattatore costa molto sul telefono: se ne fa uno per tipo e si riusa */
@@ -2238,25 +2247,27 @@ function renderCosti(){const el=$('kOut');if(!el)return;
   <div class="kv num"><span>Con i guadagni ipotizzati</span><span></span><span>Guadagno lordo</span><span>${eur(r.E.gross+r.A.gross)}</span><span>Costi</span><span class="bad">−${eur(r.round)}</span><span>Tasse</span><span class="bad">−${eur(r.E.tax+r.A.tax)}</span><span><b>Netto in tasca</b></span><span class="${r.net>=0?'good':'bad'}"><b>${r.net>=0?'+':'−'}${eur(Math.abs(r.net))} (${r.net>=0?'+':'−'}${f2(Math.abs(r.netPct))}%)</b></span></div>
   <div class="card" style="margin-top:10px;font-size:14px">Per chiudere a <b>+5% netto</b> serve un rialzo medio lordo del <b>${f2(r.need5)}%</b>; per <b>+10% netto</b> del <b>${f2(r.need10)}%</b>.</div>${r.needG!=null?`<div class="card" style="margin-top:10px;font-size:14px">Per il <b>tuo obiettivo</b> di +${f2(r.goal)}% netto${r.years?` in ${f2(r.years)} ${r.years===1?'anno':'anni'} (circa ${f2(r.annual)}% netto all'anno)`:''} serve un rialzo lordo medio del <b>${f2(r.needG)}%</b>.</div>`:''}`}
 function renderCalc(){
-  const cap=+$('cCap').value,rk=+$('cRisk').value,en=+$('cEntry').value,st=+$('cStop').value,tg=+$('cTarget').value,sat=+$('cSat').value,fx=+$('cFx').value||1;
-  const out=$('calcOut');
+  const cap=+$('cCap').value,rk=+$('cRisk').value,en=+$('cEntry').value,st=+$('cStop').value,tg=+$('cTarget').value,sat=+$('cSat').value,fx=+$('cFx').value;
+  const out=$('calcOut');fxNote();
   if(!(cap>0&&rk>0&&en>0&&st>0)){out.innerHTML='<div class="empty">Inserisci ingresso e stop-loss per calcolare la dimensione della posizione.</div>';return}
+  if(!(fx>0)){out.innerHTML='<div class="card warn"><b>Manca il cambio.</b> Senza, il numero di azioni sarebbe sbagliato: scrivi quanto vale 1 € nella valuta del titolo.</div>';return}
   if(st>=en){out.innerHTML='<div class="card bad"><b>Lo stop-loss deve stare sotto il prezzo d\'ingresso</b> (operazioni long).</div>';return}
   const budget=cap*rk/100,perShare=(en-st),rawSh=Math.floor(budget*fx/perShare),satCap=cap*sat/100,shSat=Math.floor(satCap*fx/en),sh=Math.max(0,Math.min(rawSh,shSat));
-  const cost=sh*en/fx,realRisk=sh*perShare/fx,fee=(Math.max(3.5,cost*.0024)+3)*2;
+  const cost=sh*en/fx,realRisk=sh*perShare/fx,kv=id=>Math.max(0,+$(id).value||0),fee=2*(kv('kFix')+cost*(kv('kPct')+(fx!==1?kv('kFx'):0))/100);   // stessi costi della scheda qui sotto
   const rr=tg>en?Math.round((tg-en)/perShare*100)/100:null,reward=tg>en?sh*(tg-en)/fx:null;
-  const flags=[];
+  const flags=[],sx=state.calcT&&state.items.find(i=>i.t===state.calcT),sg=sx&&sx.sc&&sx.sc.signal;
+  if(sg&&sg!=='ENTRA'&&sx.s!=='ETF')flags.push(['warn',`${esc(state.calcT)} è ${sg==='EVITA'?'in TREND GIÙ':sg==='WATCH'?'solo DA SEGUIRE':'NEUTRO'}: per l'app non è il momento di entrare. Questo calcolo dice quanto rischieresti, non di comprare.`]);
   if(rk>1.5)flags.push(['bad',`Rischio ${f2(rk)}% oltre il massimo tollerato (1-1,5%).`]);
   if(rr!==null&&rr<2)flags.push(['bad',`R:R 1:${f2(rr)} sotto il minimo 1:2: il trade non vale il rischio.`]);
   if(rr===null)flags.push(['warn','Inserisci un target sopra l\'ingresso per vedere il rapporto rischio/rendimento.']);
   if(rawSh>shSat)flags.push(['warn',`Il rischio consentirebbe ${rawSh} azioni, ma il tetto Satellite (${eur(satCap)}) ne limita l'acquisto a ${shSat}.`]);
   if(sh===0)flags.push(['bad','Con questi limiti non entra neanche 1 azione: scegli uno stop più vicino o rinuncia.']);
-  if(realRisk>0&&fee/realRisk>.1)flags.push(['warn',`Le commissioni stimate (${eur(fee)} andata e ritorno) pesano il ${Math.round(fee/realRisk*100)}% del rischio.`]);
-  out.innerHTML=`<div class="card"><div class="note">Quantità consigliata</div><div class="big num">${sh} <span style="font-size:15px;font-weight:600;color:var(--mu)">azioni</span></div>
+  if(realRisk>0&&fee/realRisk>.1)flags.push(['warn',`I costi scritti qui sotto (${eur(fee)} tra comprare e vendere) pesano il ${Math.round(fee/realRisk*100)}% del rischio.`]);
+  out.innerHTML=`<div class="card"><div class="note">Quantità massima con le tue regole</div><div class="big num">${sh} <span style="font-size:15px;font-weight:600;color:var(--mu)">azioni</span></div>
   <div class="kv num" style="margin-top:12px"><span>Controvalore</span><span>${eur(cost)} (${f2(cost/cap*100)}% del capitale)</span><span>Rischio reale se scatta lo stop</span><span class="bad">−${eur(realRisk)}</span><span>Distanza stop</span><span>${sgn(-perShare/en*100)}</span>${rr!==null?`<span>Guadagno al target</span><span class="good">+${eur(reward)}</span><span>Rapporto R:R</span><span class="${rr>=2?'good':'bad'}">1 : ${f2(rr)}</span>`:''}<span>Budget di rischio (${f2(rk)}%)</span><span>${eur(budget)}</span></div></div>
   ${sh>0?`<button class="btn" style="width:100%;margin:8px 0" data-copy="${esc(`${state.calcT||'TITOLO'}${state.calcIsin?' ('+state.calcIsin+')':''} · Acquisto ${sh} azioni · ordine LIMITE a ${f2(en)} · stop-loss ${f2(st)}${tg>en?' · target '+f2(tg):''} · rischio massimo ${eur(realRisk)}`)}">Copia scheda ordine</button><p class="note" style="margin:0 0 8px">Da incollare nelle note: l'ordine lo inserisci tu nell'app della banca, con ordine limite e stop già pensati.</p>`:''}
   ${flags.map(f=>`<div class="card ${f[0]}" style="font-size:14px">${f[1]}</div>`).join('')}
-  ${flags.every(f=>f[0]==='warn'&&!f[1].includes('Inserisci'))&&sh>0&&rr!==null?'<div class="card good" style="font-size:14px"><b>Parametri nelle regole.</b> Ora scrivi lo stop nel Diario prima di inviare l\'ordine.</div>':''}`}
+  ${(!sg||sg==='ENTRA'||sx.s==='ETF')&&flags.every(f=>f[0]==='warn'&&!f[1].includes('Inserisci'))&&sh>0&&rr!==null?'<div class="card good" style="font-size:14px"><b>Parametri nelle regole.</b> Ora scrivi lo stop nel Diario prima di inviare l\'ordine.</div>':''}`}
 
 /* ============ SIMULATORE ============ */
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -2580,9 +2591,9 @@ function renderCandles(){const el=$('cdBox');if(!el)return;const v=state.cdView|
 function cdMine(h){return h.keep||state.watch.some(w=>w&&w.t===h.t)||state.journal.some(j=>j&&j.t===h.t&&j.status==='open')}
 function cdFiltered(){const F=state.cdF||'all',L=state.cd.hits;
   return L.filter(h=>F==='all'||(F==='up'&&CD_PAT[h.p].d>0)||(F==='dn'&&CD_PAT[h.p].d<0)||(F==='neu'&&CD_PAT[h.p].d===0)||(F==='ctx'&&h.x>=2)||(F==='mine'&&cdMine(h)))}
-function cdToday(){const c=state.cd,L=c.hits,up=L.filter(h=>CD_PAT[h.p].d>0).length,dn=L.filter(h=>CD_PAT[h.p].d<0).length,ne=L.length-up-dn,cx=L.filter(h=>h.x>=2).length,last=L.length?L.reduce((a,h)=>h.d>a?h.d:a,''):'';
+function cdToday(){const c=state.cd,L=c.hits,up=L.filter(h=>CD_PAT[h.p].d>0).length,dn=L.filter(h=>CD_PAT[h.p].d<0).length,ne=L.length-up-dn,cx=L.filter(h=>h.x>=2).length,last=L.length?L.reduce((a,h)=>h.d>a?h.d:a,''):'',cry=h=>/-USD$/.test(h.t),mx=a=>a.reduce((q,h)=>h.d>q?h.d:q,''),dB=mx(L.filter(h=>!cry(h))),dC=mx(L.filter(cry));
   const F=state.cdF||'all',fl=[['all','Tutte'],['up','Rialzo'],['dn','Ribasso'],['neu','Indecisione'],['ctx','Contesto forte'],['mine','Miei e ETF']];
-  return`<div class="card"><div class="note">Ultime candele chiuse${last?' al <b>'+esc(cdD(last))+'</b>':''}. Dati giornalieri, aggiornati a ogni scansione: non è un grafico in tempo reale.</div>
+  return`<div class="card"><div class="note">Ultime candele chiuse${last?' al <b>'+esc(cdD(dB||dC))+'</b>':''}${dB&&dC&&dB!==dC?' (cripto '+esc(cdD(dC))+')':''}. Dati giornalieri, aggiornati a ogni scansione: non è un grafico in tempo reale.</div>
     <div class="cdsum"><div><b class="good">${up}</b><span>figure rialziste</span></div><div><b class="bad">${dn}</b><span>figure ribassiste</span></div><div><b>${ne}</b><span>neutre</span></div><div><b class="warn">${cx}</b><span>con contesto forte</span></div></div>
     <p class="note" style="margin-top:8px">La figura da sola vale poco. Il contesto forte vuol dire almeno 2 di questi 3: movimento precedente opposto, vicino ai minimi o massimi di 20 sedute, volume sopra la media.</p></div>
     <div class="srow"><input id="cdSearch" type="search" placeholder="Cerca un titolo per vedere le sue candele" autocomplete="off" aria-label="Cerca titolo" value="${esc(state.cdS||'')}"><span></span></div>
@@ -2681,7 +2692,7 @@ var TAB_ORDER=['radar','candles','plan','calc','diary'];
     sx=t.clientX;sy=t.clientY;st=Date.now();ok=true},{passive:true});
   document.addEventListener('touchend',function(e){if(!ok)return;ok=false;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,body=document.getElementById('sheetBody');
     if(Date.now()-st>800||dy<110||dy<1.8*Math.abs(dx)||(body&&body.scrollTop>1))return;closeSheet()},{passive:true})})();
-function goTab(t,dir){document.querySelectorAll('.tab').forEach(e=>{e.classList.remove('sw-n','sw-p');e.classList.toggle('on',e.id==='t-'+t);if(dir&&e.id==='t-'+t)e.classList.add(dir>0?'sw-n':'sw-p')});document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));window.scrollTo(0,0);if(t==='candles')cdOpen()}
+function goTab(t,dir){if(t==='calc')renderCalc();document.querySelectorAll('.tab').forEach(e=>{e.classList.remove('sw-n','sw-p');e.classList.toggle('on',e.id==='t-'+t);if(dir&&e.id==='t-'+t)e.classList.add(dir>0?'sw-n':'sw-p')});document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));window.scrollTo(0,0);if(t==='candles')cdOpen()}
 async function tryPin(){const pin=$('pinIn').value.trim(),m=$('pinMsg');if(!pin)return;$('pinGo').disabled=true;
   try{const r=await Lock.check(pin);if(r.ok)Lock.hide();else{m.className='note bad';m.textContent=r.wait?'PIN errato. Riprova tra '+r.wait+' secondi.':'PIN errato.';$('pinIn').value=''}}finally{$('pinGo').disabled=false}}
 $('pinGo').addEventListener('click',tryPin);$('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')tryPin()});
@@ -2729,8 +2740,9 @@ document.addEventListener('click',e=>{
   if(g('[data-close]')||e.target===$('sheet'))return closeSheet();
   if(el=g('.item[data-t]'))return openSheet(el.dataset.t);
   if((el=g('[data-today-t]'))&&!g('[data-wdel]')&&!g('[data-copy]'))return openSheet(el.dataset.todayT);
+  if(el=g('[data-fx]')){$('cFx').value=el.dataset.fx;return renderCalc()}
   if(el=g('[data-calc]')){const x=state.items.find(i=>i.t===el.dataset.calc),m=x.m,r=2*m.atr;
-    $('cEntry').value=m.price.toFixed(2);$('cStop').value=(m.price-r).toFixed(2);$('cTarget').value=(m.price+2*r).toFixed(2);$('cFx').value=x.t.endsWith('.MI')?1:$('cFx').value;state.calcT=x.t;state.calcIsin=ISIN_RE.test(x.isin||'')?x.isin:'';closeSheet();renderCalc();return goTab('calc')}
+    $('cEntry').value=m.price.toFixed(2);$('cStop').value=(m.price-r).toFixed(2);$('cTarget').value=(m.price+2*r).toFixed(2);{const F=fxFor(x.t);$('cFx').value=F?F.v:''}state.calcT=x.t;state.calcIsin=ISIN_RE.test(x.isin||'')?x.isin:'';closeSheet();renderCalc();return goTab('calc')}
   if(el=g('[data-copy]')){const b=el,txt=b.dataset.copy,old=b.dataset.old||b.textContent;b.dataset.old=old;const done=()=>{b.textContent='Copiato';setTimeout(()=>b.textContent=old,1500)};
     try{navigator.clipboard.writeText(txt).then(done,()=>{b.textContent='Non riuscito'})}catch(e){b.textContent='Non riuscito'};return}
   if(el=g('[data-watch]')){const t=el.dataset.watch;if(!state.watch.some(w=>w.t===t)){const w={t,note:'',target:0,addedAt:new Date().toISOString()};state.watch.push(w);persist();dbSet('watch/'+safeId(t),w);renderDiary()}return openSheet(t)}
@@ -2751,6 +2763,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.datas
 $('sortSel').addEventListener('change',()=>{state.sort=$('sortSel').value;state.shown=40;renderRadar()});
 ['cCap','cRisk','cEntry','cStop','cTarget','cSat','cFx'].forEach(id=>$(id).addEventListener('input',renderCalc));
 ['kEtf','kAz','kFix','kPct','kFx','kGE','kGA','kTax'].forEach(id=>$(id).addEventListener('input',renderCosti));
+['kFix','kPct','kFx'].forEach(id=>$(id).addEventListener('input',renderCalc));
 ['pYears','pGoal','pBroker','pFix','pPct','pFx','pTax'].forEach(id=>$(id).addEventListener('input',()=>profRead(true)));
 $('bFee').addEventListener('input',()=>{$('bFee').dataset.manual='1'});
 ['bPrice','bCpn','bMat','bNom','bFee'].forEach(id=>$(id).addEventListener('input',renderBtp));
