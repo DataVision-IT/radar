@@ -69,6 +69,7 @@ jobs:
       - run: python tests/prova_neutra.py
       - run: python tests/prova_controllo.py
       - run: python tests/prova_pubblica.py
+      - run: python tests/prova_porta.py
       - run: python tests/prova_andamento.py
       - run: python tests/prova_scheda_etf.py
       - run: python tests/prova_titoli.py

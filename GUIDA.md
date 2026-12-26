@@ -848,3 +848,13 @@ Indirizzo: quello del sito con `prova/` in fondo. Si ricava da sola a ogni pubbl
 - Prova automatica: `tests/prova_pubblica.py`.
 
 **Elenco del Radar, 26/12/2026.** Il bordo a sinistra ha lo stesso colore dell'etichetta (trend lungo, non la giornata). L'interruttore "Solo titoli su Trade Republic" sta dentro Filtri e c'è solo se nel Piano il broker è Trade Republic (`brTR()`): con un altro broker non nasconde niente. Per gli ETF le targhette sono tre: costo, proventi, distanza dal massimo.
+
+## Attendibilità, controllo del 26/12/2026
+
+- **Prezzi:** 14 azioni di Milano su 14 uguali a Borsa Italiana (al massimo 0,08%), 40 americane su 40 con Twelve Data. Simulatore controllato con la formula esatta: differenze sotto mezzo punto.
+- **Difetto trovato:** 460 azioni su 483 erano senza bilanci e quasi nessuna aveva la data dei conti. Yahoo chiude quelle pagine (HTTP 401) dopo migliaia di prezzi scaricati. Ora `scanner/aziende.py` le legge **per prime**, prima dei prezzi; se poi mancano si usano i prospetti contabili (`da_prospetti`).
+- **Punteggio:** chi non ha bilanci prende metà dei 40 punti, quindi al massimo 80. Prima il punteggio veniva riportato a 100 e i titoli senza bilanci finivano in cima.
+- **Se la fonte tace, l'app lo dice:** avviso in cima al Radar oltre il 50% di dati mancanti, riga "Data dei prossimi conti non letta" nella scheda, luce gialla nel Controllo.
+- Bilanci appena arrivati non fanno partire un avviso di segnale nuovo. La lettura fatta solo perché segui un titolo non compare nel file pubblico.
+- **Porta:** sul sito, un telefono senza il collegamento privato vede solo il rimando alla versione di prova (`CHIUSA`). I file dei dati restano raggiungibili da chi ne conosce l'indirizzo: per chiuderli davvero serve spostare l'edizione pubblica in un archivio separato.
+- Prova automatica: `tests/prova_porta.py`.

@@ -54,6 +54,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 /* apertura morbida dove il browser la sa fare */
 @supports (interpolate-size:allow-keywords){:root{interpolate-size:allow-keywords}.fold::details-content{height:0;overflow:clip;transition:height .28s ease,content-visibility .28s allow-discrete}.fold[open]::details-content{height:auto}}
 .fold>summary .note b{white-space:nowrap}
+#porta{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;padding:24px}#porta[hidden]{display:none}#porta .box{max-width:340px;text-align:center}
 .esb{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:8px 8px 8px 14px;border-radius:12px;border:1px solid var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--s1));font-size:13.5px;line-height:1.35}.esb span{flex:1}
 .gl{appearance:none;width:32px;height:32px;margin:-9px -6px -9px 0;padding:0;border:0;background:none;vertical-align:middle;cursor:pointer}.gl::before{content:'?';display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--mu);color:var(--mu);font:600 11px system-ui}.gl[aria-expanded=true]::before{background:var(--ac);border-color:var(--ac);color:var(--onac)}.glt{grid-column:1/-1;margin:8px 0 0;padding:10px 12px;border-left:3px solid var(--ac);border-radius:0 10px 10px 0;background:var(--s2);font-size:13.5px;line-height:1.45}
 .stp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.stp button,.qk button{min-height:36px;border-radius:10px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font:600 13.5px system-ui;cursor:pointer;transition:transform .1s,background .15s}.stp button{font-size:19px;line-height:1}.stp button:active,.qk button:active{transform:scale(.94);background:color-mix(in srgb,var(--ac) 25%,var(--s2))}.grid2:has(>div>.stp),.grid3:has(>div>.stp){align-items:start}.qk{display:flex;gap:6px;margin-top:6px}@media(max-width:300px){.qk{flex-wrap:wrap}.qk button{flex:1 1 40%}}.qk button{flex:1;padding:0 4px;white-space:nowrap}
@@ -916,6 +917,8 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Dettaglio titolo"><div id="sheetBody"></div></div>
 
 <button type="button" class="btn ghost solo-pub" id="fbGo" data-set-open="fb" style="width:100%;margin:14px 0 0">Versione di prova: dimmi cosa ne pensi</button>
+<div id="porta" hidden role="dialog" aria-modal="true" aria-label="App privata"><div class="box"><h2 style="margin:0 0 8px">Questa copia è privata</h2><p class="note" style="margin:0 0 16px">È l'app personale di chi l'ha creata. Se ti hanno dato un link da provare, la versione giusta è questa:</p>
+<a class="btn" href="prova/" style="display:block;text-align:center;text-decoration:none">Apri la versione di prova</a><button type="button" class="btn ghost" id="portaMia" style="width:100%;margin-top:10px">È la mia: collegala</button></div></div>
 <nav class="tabbar" aria-label="Sezioni"><div>
   <button class="on no-pub" data-tab="radar"><svg viewBox="0 0 24 24"><path d="M6 20v-5M12 20V9M18 20V4"/><path d="M4 20h16"/></svg>Radar</button>
   <button class="no-pub" data-tab="candles"><svg viewBox="0 0 24 24"><path d="M7 3v3M7 14v4M17 5v3M17 17v3"/><rect x="5" y="6" width="4" height="8" rx="1"/><rect x="15" y="8" width="4" height="9" rx="1"/></svg>Candele</button>
@@ -944,7 +947,8 @@ function score(it,m){const cl=(x,a,b)=>Math.min(b,Math.max(a,x));
   let setup=0;if(breakout||pullback)setup=20;else if(up&&m.rsi>=40&&m.rsi<=60&&Math.abs(dist)<=6)setup=6;
   const mom=m.rsi>=40&&m.rsi<=65?10:(m.rsi>65&&m.rsi<=75?5:(m.rsi>=30&&m.rsi<40?3:0));
   let fund=null;if(it.fund)fund=cl(it.fund.rev/30,0,1)*18+cl((it.fund.gm-30)/40,0,1)*12+(it.fund.cash?10:0);
-  const tech=trend+setup+mom,total=Math.round(fund===null?tech/60*100:fund+tech);
+  const tech=trend+setup+mom,total=Math.round(fund!==null?fund+tech:it.s==='ETF'||it.s==='x'?tech/60*100:tech+20);   // senza bilanci: metà dei 40 punti, al massimo 80
+  
   let signal='NEUTRO';if(!up)signal='EVITA';else if(pullback&&total>=70&&(fund!==null||it.s==='ETF'))signal='ENTRA';else if(total>=55)signal='WATCH';
   return{total,fund,trend,setup,mom,breakout,pullback,signal,dist}}
 function baseFlag(c,m){const w=c.slice(-20);return m.price>m.sma50&&m.sma50>m.sma200&&(Math.max(...w)-Math.min(...w))/m.price<=.08&&m.price>=.92*m.high52}
@@ -1176,7 +1180,12 @@ const DF=['market','events','btp','signals'].map(k=>'data/'+k+'.json'),DOK=d=>!!
 var LATE=null;
 async function cacheJ(u){try{const r=window.caches&&await caches.match(u,{ignoreVary:true});return r&&r.ok?await r.json():null}catch(e){return null}}
 /* apertura (first): la rete ha 250 ms, poi si entra con l'ultima analisi salvata e quella nuova prende il suo posto appena arriva */
+/* PORTA: sul sito, un telefono senza il collegamento privato non vede segnali e non scarica i dati */
+const CHIUSA=!PUB&&/\.github\.io$/.test(window.PROVA_HOST||location.hostname)&&!Cloud.on()&&!state.pendingCfg;
+if(CHIUSA)$('porta').hidden=false;
+$('portaMia').addEventListener('click',()=>{$('porta').hidden=true;openSettings('sync')});
 async function loadData(first){
+  if(CHIUSA){state.data={source:'chiusa',updated:new Date().toISOString(),items:[]};state.items=[];return}
   if(PUB){state.data={source:'pub',updated:new Date().toISOString(),items:[]};state.items=[];state.market=null;return}
   const net=Promise.all(DF.map(u=>getJ(u).catch(()=>null)));let R=null;
   if(first===true){R=await Promise.race([net,new Promise(r=>setTimeout(r,250,null))]);
@@ -1483,6 +1492,8 @@ function dataHealth(now){now=now||new Date();const d=state.data||{},h=d.salute&&
   const f=dtf('en-GB',{timeZone:'Europe/Rome',weekday:'short',hour:'2-digit',hour12:false}).formatToParts(now),wd=f.find(p=>p.type==='weekday').value,hr=+f.find(p=>p.type==='hour').value,lav=!/Sat|Sun/.test(wd),ore=t=>Math.floor((ms-t)/36e5);
   if(lav&&hr>=10&&hr<22?ms-up>5*36e5:ms-up>80*36e5)L.push('<b>Analisi ferma da '+ore(up)+' ore.</b> Punteggi e segnali non sono aggiornati.');
   if(N(h.miss)&&N(h.tot)&&h.tot>50&&h.miss/h.tot>.02)L.push('<b>Manca una chiusura recente per '+nfmt(h.miss,0)+' titoli su '+nfmt(h.tot,0)+'.</b> Variazioni, punteggi e segnali di oggi possono essere sbagliati: meglio non basarci una scelta.');
+  if(N(h.an)&&h.an>50&&N(h.bm)&&h.bm/h.an>.5)L.push('<b>Bilanci mancanti per '+nfmt(h.bm,0)+' azioni su '+nfmt(h.an,0)+'.</b> I segnali su queste azioni non possono scattare.');
+  if(N(h.an)&&h.an>50&&N(h.cm)&&h.cm/h.an>.5)L.push('<b>Date dei conti non lette per '+nfmt(h.cm,0)+' azioni su '+nfmt(h.an,0)+'.</b> Prima di comprare controlla tu quando escono i prossimi conti.');
   if(N(h.vn)&&N(h.vd)&&h.vd>=2&&h.vd/Math.max(1,h.vn)>=.05)L.push('<b>Due fonti non concordano su '+h.vd+' prezzi.</b> Controlla il prezzo dal tuo broker.');
   if(Cloud.on()){const q=Date.parse((state.quotes&&state.quotes.updated)||''),open=['ENI.MI','AAPL'].filter(t=>{const a=mktStatus(t,now),b=mktStatus(t,new Date(ms-35*6e4));return a&&a.open&&b&&b.open});
     if(q&&open.length&&ms-q>35*6e4)L.push('<b>Prezzi recenti fermi da '+(ms-q<72e5?Math.round((ms-q)/6e4)+' minuti':ore(q)+' ore')+'.</b> Guarda quelli del broker.');
@@ -1558,10 +1569,13 @@ function newsOf(x){const N=state.news&&state.news.t&&state.news.t[x.t],F=INFO[x.
   if(N&&Array.isArray(N.n))N.n.forEach(a=>a&&add(a.h,a.u,a.s,a.at,true));if(Array.isArray(F))F.forEach(a=>a&&add(a.h,a.u,a.s,a.at,false));
   return out.sort((a,b)=>b.ms-a.ms)}
 /* livello: 0 niente di particolare, 1 qualcosa in ballo, 2 può muoversi molto. Il 2 serve solo con un fatto misurabile: movimento doppio del normale, conti entro 3 giorni, o notizia pesante con molte più notizie del solito */
+/* la data dei conti è stata cercata davvero (anche se non ce n'è una vicina)? In demo non si controlla */
+function contiLetti(x){return !!(x.cal||anOf(x.t).er||!state.data||state.data.source==='demo')}
 function moveRisk(x){const m=x.m||{},o=pxNow(x),L=newsOf(x),R=[],now=Date.now(),etf=x.s==='ETF',N=state.news&&state.news.t&&state.news.t[x.t];let lv=0;const put=(l,h)=>{lv=Math.max(lv,l);R.push([l,h])};
   const norm=m.atr>0&&m.price>0?m.atr/m.price*100:0,k=norm&&(o.k==='live'||o.k==='rec'||o.k==='last')?Math.abs(o.chg)/norm:0;
   if(k>=1.3)put(k>=2?2:1,`<b>${o.k==='last'?'Nell\'ultima seduta si è mosso':'Oggi si muove'} del ${sgn(o.chg)}</b>, ${nfmt(k,1)} volte il suo movimento medio di un giorno (${f2(norm)}%). Il mercato sta reagendo a qualcosa.`);
   const e0=(etf?'':anOf(x.t).er)||x.x&&x.x.er||'',er=e0?dayDiff(e0):null;if(!etf&&er!=null&&er>=0&&er<=14)put(er<=3?2:1,`<b>Conti ${er===0?'oggi':er===1?'domani':'tra '+esc(er)+' giorni'}</b>: il prezzo può saltare in entrambe le direzioni, anche oltre lo stop.`);
+  if(!etf&&!e0&&!contiLetti(x))put(0,'<b>Data dei prossimi conti non letta.</b> Non so dirti se sono vicini: controllala sul sito della società o dal broker.');
   const rec=L.filter(a=>now-a.ms<=72*36e5),c48=N&&Number(N.c48)||0,c7=N&&typeof N.c7==='number'?N.c7:null,surge=c7!=null&&c48>=6&&c48/2>=2*Math.max(1,(c7-c48)/5),cats=[];
   if(!etf)rec.filter(a=>a.w===2).forEach(a=>{if(!cats.some(c=>c.cat===a.cat))cats.push(a)});
   cats.slice(0,3).forEach(a=>put(surge?2:1,`<b>${esc(a.cat)}</b>${a.rum?' (indiscrezione, non confermata)':''}: ${esc(a.why)}.`));
@@ -2005,7 +2019,7 @@ function openSheet(t){
   <button class="btn ghost sm" type="button" data-paper="${esc(x.t)}" style="margin:10px 0">Aggiungi al portafoglio di prova (1.000 €)</button>
   ${x.s!=='ETF'?pacBlock(x)+classNote(x):''}
   <h3>Come si forma lo score</h3>
-  ${s.fund!=null?bar('Fondamentali (crescita, margini, cassa)',s.fund,40):'<p class="note">'+(x.s==='ETF'?'ETF: nessun fondamentale, ':'Fondamentali non disponibili: ')+'lo score usa solo la parte tecnica riscalata a 100.</p>'}
+  ${s.fund!=null?bar('Fondamentali (crescita, margini, cassa)',s.fund,40):'<p class="note">'+(x.s==='ETF'?'ETF: nessun fondamentale, ':'Bilanci non disponibili: ')+(x.s==='ETF'?'lo score usa solo la parte tecnica, riportata a 100.':'al loro posto conta metà dei punti (20 su 40), quindi lo score non supera 80 e il segnale non può scattare.')+'</p>'}
   ${bar('Trend (prezzo vs SMA50/200)',s.trend,30)}${bar('Setup d\'ingresso',s.setup,20)}${bar('Momentum (RSI)',s.mom,10)}
   <h3>Indicatori</h3>
   <div class="card kv num"><span>RSI (14)</span><span>${f2(m.rsi)}</span><span>SMA 20 / 50 / 200</span><span>${f2(m.sma20)} / ${f2(m.sma50)} / ${f2(m.sma200)}</span><span>Distanza da SMA50</span><span>${sgn(s.dist)}</span><span>Volume vs media 20gg</span><span>×${f2(m.volRatio)}</span><span>Distanza da max 52 sett.</span><span>${sgn((m.price/m.high52-1)*100)}</span>${x.fund?`<span>Ricavi YoY</span><span>${x.fund.rev>=0?'+':'−'}${f2(Math.abs(x.fund.rev))}%</span><span>Margine lordo</span><span>${f2(x.fund.gm)}%</span><span>Cassa &gt; debiti</span><span>${x.fund.cash?'Sì':'No'}</span>`:''}</div>
@@ -2588,7 +2602,7 @@ function saveCfg(){const url=$('cfgUrl').value.trim(),key=$('cfgKey').value.trim
   if(key.length<20)return bad('Chiave anon mancante o troppo corta.');
   if(room.length<20||/\s/.test(room))return bad('Il codice personale deve avere almeno 20 caratteri, senza spazi: usa Genera.');
   Cloud.cfg={url:url.replace(/\/+$/,''),key,room};lsSet('ar_cloud',Cloud.cfg);state.pendingCfg=null;lastSig='';cloudMigrate();sync.state='off';paintSync();
-  m.className='note';m.textContent='Collego e carico i dati di questo telefono…';flush().then(pull).then(()=>{openSettings('sync');$('cfgMsg').textContent=sync.state==='ok'?'Collegato e sincronizzato.':'Non riesco a raggiungere Supabase: controlla URL e chiave, e di aver eseguito setup.sql.';$('cfgMsg').className='note '+(sync.state==='ok'?'good':'bad')});}
+  m.className='note';m.textContent='Collego e carico i dati di questo telefono…';flush().then(pull).then(()=>{openSettings('sync');$('cfgMsg').textContent=sync.state==='ok'?'Collegato e sincronizzato.':'Non riesco a raggiungere Supabase: controlla URL e chiave, e di aver eseguito setup.sql.';$('cfgMsg').className='note '+(sync.state==='ok'?'good':'bad');if(CHIUSA&&sync.state==='ok')location.reload()});}
 async function inviteCfg(){if(!Cloud.on())return;const link=location.href.split('#')[0]+'#cfg='+enc(btoa(JSON.stringify(Cloud.cfg))),m=$('cfgMsg');
   let ok=false;try{await navigator.clipboard.writeText(link);ok=true}catch(e){}
   m.className='note';m.textContent=ok?'Link copiato. Aprilo sull\'altro tuo dispositivo e non condividerlo: contiene la chiave e il codice personale.':'Copia questo link e aprilo sull\'altro tuo dispositivo, senza condividerlo: '+link}
@@ -2878,6 +2892,7 @@ function chkCalc(c,x){const p=state.plan,cap=Math.max(0,+p.capital||0),etf=x.s==
     else if(sg==='EVITA'){lv=2;t='Il trend è in discesa';d='Il prezzo è sotto la media a 200 giorni: la regola dell\'app è non comprare sperando nel rimbalzo.'}
     else if(sg!=='ENTRA'){lv=1;t='Il segnale non è completo';d='Per l\'app non è ancora un titolo da valutare: manca qualcosa tra trend, prezzo e bilanci.'}
     else if(bear){lv=1;t='Il mercato è ribassista';d='Il segnale c\'è, ma con la borsa in discesa molti titoli scendono lo stesso.'}
+    if(!etf&&lv===0&&!mr.R.some(z=>/Conti/.test(z[1]))&&!contiLetti(x)){lv=1;t='Data dei conti da controllare';d='Il segnale c\'è, ma non ho potuto leggere quando escono i prossimi conti: guardalo prima di comprare.'}
     if(mr.lv&&lv<2){lv=Math.max(lv,mr.lv);if(lv===mr.lv&&t==='Nessun ostacolo in vista'||mr.lv===2)t=mr.lv===2?'Può muoversi molto a breve':'C\'è qualcosa in ballo'}
     R.push(['Momento',lv,t,'',d+(mr.lv&&why?' '+why:'')])}
   return R}
@@ -3110,7 +3125,7 @@ if(PUB){
 quickInit();glosInit();document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-gl]');if(t){e.preventDefault();glos(t)}});syncPlanInputs();renderPlan();renderSim();renderCalc();renderCosti();profFill();renderBtp();renderBtpDiary();renderPaper();renderDiary();
 /* la sincronizzazione col cloud parte a intro finita: il suo rendering pesante non deve bloccare l'animazione */
 /* prima si scaricano i file (leggero), poi parte il disegno, e i titoli si preparano a disegno finito: sul telefono quel lavoro dura più di un secondo e bloccava il raggio */
-if(!PUB){['market','events','btp','signals'].forEach(k=>preJ('data/'+k+'.json'));preCloud()}
+if(!PUB&&!CHIUSA){['market','events','btp','signals'].forEach(k=>preJ('data/'+k+'.json'));preCloud()}
 if($('intro'))requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(introGo,40)));
 var BT={};window.introStill.then(()=>{BT.a=performance.now();return loadData(true)}).then(()=>{renderDiary();BT.b=performance.now();requestAnimationFrame(()=>requestAnimationFrame(introEnd));window.introDone.then(()=>{BT.c=performance.now();if(PUB)return;initDb();lateData();if(DA_NOTIFICA)apriDa(DA_NOTIFICA);if(state.pendingCfg)openSettings('sync')})});
 </script>

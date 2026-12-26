@@ -24,6 +24,7 @@ import isinwd
 import gem as gemmod
 import notizie
 import analisti
+import aziende as aziendemod
 import anni
 import notifiche
 
@@ -44,6 +45,7 @@ PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VW
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
 FUND_MAX_AGE = timedelta(hours=20)
+FUND_KEEP = timedelta(days=12)       # se la fonte non risponde i bilanci già letti restano validi per qualche giorno
 FUND_MAX_AGE_SEC = timedelta(days=3)   # i bilanci della SEC cambiano al massimo ogni trimestre: niente ricarico a ogni giro
 UA_WEB = "Mozilla/5.0 (TradingRadar)"
 SP500_CSV = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv"
@@ -229,7 +231,8 @@ def score(it, m):
     f = it.get("fund")
     fund = None if not f else cl(f["rev"]/30, 0, 1)*18 + cl((f["gm"]-30)/40, 0, 1)*12 + (10 if f["cash"] else 0)
     tech = trend + setup + mom
-    total = math.floor((tech/60*100 if fund is None else fund + tech) + 0.5)
+    # senza bilanci non si regala il punteggio pieno: metà dei 40 punti, quindi al massimo 80. Gli ETF (e le prove su prezzi, "x") contano solo la parte tecnica
+    total = math.floor((fund + tech if fund is not None else tech/60*100 if it.get("s") in ("ETF", "x") else tech + 20) + 0.5)
     # dal 22/12/2026 il breakout da solo vale ATTENDI: nel test su 4 anni non ha reso più della media (vedi GUIDA, 7.1 septetricies)
     signal = "NEUTRO"
     if not up: signal = "EVITA"
@@ -548,6 +551,7 @@ def series_from_df(df, tickers):
             if not ok:
                 print(f"[qualità] {t} scartato: {flags[0]}", file=sys.stderr); continue
             if flags: ser["dq"] = flags
+            ser["h"] = [max(a) for a in zip(ser["h"], ser["o"], ser["c"])]; ser["l"] = [min(a) for a in zip(ser["l"], ser["o"], ser["c"])]   # a volte la chiusura esce di poco dal minimo-massimo dato dalla fonte
             out[t] = ser
         except Exception as e:
             if t in PINNED: print(f"[prezzi] {t}: scartato per errore ({type(e).__name__})", file=sys.stderr)
@@ -669,23 +673,27 @@ def get_fund(ticker):
                     print(f"[sec] limite o blocco (HTTP {e.code}): per gli altri titoli si usa Yahoo", file=sys.stderr); SEC = None
             except Exception as e:
                 print(f"[sec] {ticker}: {type(e).__name__}", file=sys.stderr)
-    try:
-        import yfinance as yf
-        info = yf.Ticker(ticker).info
-        rev, gm = info.get("revenueGrowth"), info.get("grossMargins")
-        cash, debt = info.get("totalCash") or 0, info.get("totalDebt") or 0
-        if rev is not None and gm is not None:
-            return {"rev": round(rev*100, 1), "gm": round(gm*100, 1), "cash": bool(cash > debt), "src": "yahoo"}
+    a = AZ.get(ticker)
+    if a and a.get("fund"): return a["fund"]
+    try: return aziendemod.prospetti(ticker)
     except Exception as e:
-        print(f"[warn] fondamentali {ticker}: {e}", file=sys.stderr)
+        print(f"[warn] bilanci {ticker}: {type(e).__name__}", file=sys.stderr)
     return None
 
+AZ = {}      # ticker -> bilanci, date e nome letti a inizio analisi (aziende.py)
+CALOK = set()   # titoli di cui il calendario dei conti è stato letto davvero: senza, l'app dice che non lo sa
 EXDIV = {}   # ticker -> data di stacco del dividendo, riempito da next_earnings (stessa richiesta al calendario)
 
 def next_earnings(ticker, days=45):
+    a = AZ.get(ticker)
+    if a and a.get("cal"):
+        CALOK.add(ticker)
+        if a.get("ex"): EXDIV[ticker] = a["ex"]
+        return a.get("er")
     try:
         import yfinance as yf
         cal = yf.Ticker(ticker).calendar
+        if isinstance(cal, dict) and cal: CALOK.add(ticker)
         today = datetime.now(timezone.utc).date()
         def pick(key):
             raw = cal.get(key) if isinstance(cal, dict) else None
@@ -831,7 +839,7 @@ def analyse(series, uni, prev, watch, insiders, args):
     # candidati ai fondamentali: in trend e con buon punteggio tecnico
     pre = {t: score({"s": rows[t]["s"]}, rows[t]["m"]) for t in rows}
     watch_t = {str(w["t"]).upper() for w in watch}
-    cand = sorted([t for t in stocks if rows[t]["m"]["price"] > rows[t]["m"]["sma200"] and pre[t]["total"] >= 55], key=lambda t: -pre[t]["total"])[:CANDIDATES_MAX]
+    cand = sorted([t for t in stocks if rows[t]["m"]["price"] > rows[t]["m"]["sma200"] and pre[t]["total"] >= 53], key=lambda t: -pre[t]["total"])[:CANDIDATES_MAX]
     cand = list(dict.fromkeys(cand + [t for t in watch_t if t in rows and rows[t]["s"] != "ETF"]))
     now = datetime.now(timezone.utc)
     for t in cand:
@@ -844,6 +852,14 @@ def analyse(series, uni, prev, watch, insiders, args):
             f = args["get_fund"](t)
             if f: rows[t]["fund"], rows[t]["fundAt"] = f, now.isoformat()
             elif old: rows[t]["fund"], rows[t]["fundAt"] = old.get("fund"), old.get("fundAt")
+    for t in stocks:   # non solo i candidati: chi è già stato letto non perde i bilanci
+        if rows[t].get("fund"): continue
+        o, a = prev.get(t) or {}, AZ.get(t) or {}
+        if a.get("fund"): rows[t]["fund"], rows[t]["fundAt"] = a["fund"], now.isoformat()
+        elif o.get("fund") and o.get("fundAt") and now - datetime.fromisoformat(o["fundAt"]) < FUND_KEEP: rows[t]["fund"], rows[t]["fundAt"] = o["fund"], o["fundAt"]
+    for t in stocks:
+        nm = (AZ.get(t) or {}).get("n") or (prev.get(t) or {}).get("n")
+        if nm and nm != t and rows[t]["n"] in ("", None, t): rows[t]["n"] = nm
     from collections import Counter
     cf = Counter(((rows[t]["fund"] or {}).get("src") or "yahoo (vecchio)") if rows[t].get("fund") else "nessuno" for t in cand if t in rows)
     print(f"[fondamentali] {len(cand)} candidati: " + ", ".join(f"{k} {v}" for k, v in sorted(cf.items())), file=sys.stderr)
@@ -860,11 +876,21 @@ def analyse(series, uni, prev, watch, insiders, args):
         r["x"] = x
     # conti in arrivo: solo per i migliori
     top = sorted(rows.values(), key=lambda r: -r["sc"]["total"])[:60]
-    for r in top:
-        if r["s"] != "ETF" and (r["sc"]["signal"] in ("ENTRA", "WATCH") or r["t"] in watch_t):
-            er = args["next_earnings"](r["t"])
-            if er: r["x"]["er"] = er
-            if EXDIV.get(r["t"]): r["x"]["ex"] = EXDIV[r["t"]]
+    da_leggere = {r["t"] for r in top if r["s"] != "ETF" and (r["sc"]["signal"] in ("ENTRA", "WATCH") or r["t"] in watch_t)}
+    oggi_s = now.date().isoformat()
+    for t in stocks:
+        r, o = rows[t], prev.get(t) or {}
+        if t not in da_leggere and t not in AZ:   # letto da poco: vale la lettura di prima
+            if o.get("cal"):
+                r["cal"] = o["cal"]
+                for k in ("er", "ex"):
+                    if str((o.get("x") or {}).get(k) or "") >= oggi_s: r["x"][k] = o["x"][k]
+            continue
+        if t not in AZ and o.get("cal") and now - datetime.fromisoformat(o["cal"]) < timedelta(hours=20): er, ex, letto = (o.get("x") or {}).get("er"), (o.get("x") or {}).get("ex"), o["cal"]
+        else: er = args["next_earnings"](t); ex = EXDIV.get(t); letto = now.isoformat(timespec="seconds") if t in CALOK else None
+        if er and er >= oggi_s: r["x"]["er"] = er
+        if ex and ex >= oggi_s: r["x"]["ex"] = ex
+        if letto: r["cal"] = letto
     n_up200 = sum(1 for t in stocks if rows[t]["m"]["price"] > rows[t]["m"]["sma200"])
     n_up50 = sum(1 for t in stocks if rows[t]["m"]["price"] > rows[t]["m"]["sma50"])
     highs = sum(1 for t in stocks if rows[t]["m"]["price"] >= 0.98 * rows[t]["m"]["high52"])
@@ -908,6 +934,7 @@ def pack(rows, watch_t):
     for r in keep:
         it = {"t": r["t"], "n": PIN_NAMES.get(r["t"]) or (gemmod.MI_NAME.get(r["t"][:-3]) if r["t"].endswith(".MI") and r["n"] in ("", None, r["t"]) else None) or r["n"], "s": r["s"], "fund": r["fund"], "m": {k: round(v, 4) for k, v in r["m"].items()}}
         if r.get("fundAt"): it["fundAt"] = r["fundAt"]
+        if r.get("cal"): it["cal"] = r["cal"]
         if "rs" in r: it["rs"] = r["rs"]
         if r["x"]: it["x"] = r["x"]
         if r["t"] in ETF_META: it.update(ETF_META[r["t"]])
@@ -978,7 +1005,7 @@ def signals_update(doc, rows, regime=None, now=None):
         if last.get(t) == d: continue
         if t in last and (datetime.fromisoformat(d) - datetime.fromisoformat(last[t])).days < SIG_PAUSE_DAYS: continue
         m = r["m"]
-        e = {"t": t, "d": d, "p": round(m["price"], 4), "sc": r["sc"]["total"], "ac": _sig_class(r), "rg": regime or "", "r": round(2 * m["atr"] / m["price"], 4), "v": SIG_RULE, "res": {}}
+        e = {"t": t, "d": d, "p": round(m["price"], 4), "sc": r["sc"]["total"], "ac": _sig_class(r), "rg": regime or "", "r": round(2 * m["atr"] / m["price"], 4), "v": SIG_RULE, "f": str((r.get("fund") or {}).get("src") or "")[:1], "res": {}}
         log.append(e); last[t] = d
     cut = (datetime.now(timezone.utc).date() - timedelta(days=SIG_KEEP_DAYS)).isoformat()
     log = [e for e in log if e["d"] >= cut][-4000:]
@@ -1113,7 +1140,7 @@ def digest(items, prev_items, watch, market, prev_market):
     for it in items:
         m, old = it["m"], prev.get(it["t"]); t = it["t"]
         sc = score(it, m)
-        was = score(old, old["m"])["signal"] if old and old.get("m") else None
+        was = score({**old, "fund": old.get("fund") or it.get("fund")}, old["m"])["signal"] if old and old.get("m") else None   # se sono arrivati solo i bilanci non è una novità
         er = it.get("x", {}).get("er")
         suffix = f" · conti il {er[8:10]}/{er[5:7]}" if er else ""
         if sc["signal"] == "ENTRA" and was != "ENTRA":
@@ -1582,6 +1609,10 @@ def main():
     load_trade()
     uni = build_universe(watch_x)
     print(f"[universo] {len(uni)} titoli", file=sys.stderr)
+    try:   # prima dei prezzi: dopo, Yahoo non risponde più su bilanci e date dei conti
+        priv_t = {str(w["t"]).upper() for w in watch_x} | {str(t).upper() for lst in each_room(paper_tickers) for t in lst}
+        AZ.update(aziendemod.prepara(prev, sorted(t for t in priv_t if TICKER_RE.fullmatch(t) and not CAL_SKIP.search(t) and t not in ETF_META and t not in ETF_T)))
+    except Exception as e: print(f"[aziende] saltato: {type(e).__name__}", file=sys.stderr)
     series = download_all([t for t, _, _ in uni] + ["^VIX"])
     core = CORE or {t for t, _, _ in uni}   # senza liste extra vale l'intero universo
     got_core = sum(1 for t in series if t in core)
@@ -1608,6 +1639,11 @@ def main():
     watch_t = {str(w["t"]).upper() for w in watch_x}
     items_all = pack(rows, watch_t)
     items = [i for i in pack(rows, set()) if i["t"] not in EXTRA]          # pubblico: nulla che riveli la tua watchlist
+    for i in items:   # letto solo perché lo segui tu: nel file pubblico non deve vedersi
+        if (AZ.get(i["t"]) or {}).get("priv"):
+            i.pop("cal", None); i.get("x", {}).pop("er", None); i.get("x", {}).pop("ex", None)
+    az_p = [i for i in items if i["s"] != "ETF"]; SALUTE.update(an=len(az_p), bm=sum(1 for i in az_p if not i.get("fund")), cm=sum(1 for i in az_p if not i.get("cal")))
+    print(f"[aziende] pubblicate {len(az_p)} azioni: {SALUTE['bm']} senza bilanci, {SALUTE['cm']} senza data dei conti verificata", file=sys.stderr)
     priv = [i for i in items_all if i["t"] in watch_t]                     # privato: solo su Supabase, nella tua stanza
     old_priv = ((cloud_get("extras", "latest") or {}).get("items") or []) if cloud_ready() else []
     cache = {i["t"]: i["isin"] for i in prev_doc.get("items", []) + old_priv if isin_ok(i.get("isin"))}
