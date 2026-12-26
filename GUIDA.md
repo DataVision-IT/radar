@@ -871,3 +871,12 @@ Indirizzo: quello del sito con `prova/` in fondo. Si ricava da sola a ogni pubbl
 4. Ogni errore nuovo trovato da chiunque diventa un controllo in più in `tests/prova_coerenza.py`.
 
 **Prova dal vivo.** Una sola misura in tutta la sezione, la media (prima la tabella in alto usava la mediana e il testo sotto la media: −2,67 e −2,2 per la stessa cosa). L'indice si misura sulle stesse date del titolo, non sullo stesso numero di sedute, perché le Borse hanno feste diverse. Per un giudizio servono 20 giorni diversi di segnali (prima 5, troppo pochi).
+
+**Correzioni del 26/12/2026, sera.**
+
+- **Notizie di omonimi.** Per i nomi che sono anche altro (Leonardo, Ferrari, Generali, Apple, Lazio...) valgono solo i titoli che parlano di affari, o di una fonte finanziaria; se il nome è attaccato a un cognome si parla di una persona e si scarta. Se un nome mai visto dà meno di un titolo su tre che parla di affari, il filtro si accende da solo (`AMBIGUI`, `PERSONE`, `AFFARI`, `persona`). Una sola parola del nome non basta più senza contesto. Scartati anche certificati e pagine fisse. Provato su 119 società vere.
+- **Candele.** Sotto 0,6 volte l'oscillazione media niente figure (gli ETF poco scambiati ne disegnavano per caso). Martello solo dopo un ribasso, stella cadente solo dopo un rialzo. Nomi tagliati a parola intera.
+- **Grafico intero per tutti.** I titoli fuori dai primi avevano solo 60 giorni. Ora la storia sta in `data/s/TICKER.json` e si scarica aprendo la scheda.
+- **Borse.** Amsterdam non si chiama più Parigi. Le feste di 16 Borse, dai calendari Euronext e Cboe Europe, sono uguali nell'app e nel programma (`MKT_DAYS`, `CHIUSO`): prima il 25 dicembre contava come giorno di borsa.
+- **Calcio.** Juventus, Lazio, Manchester United, Borussia Dortmund, Ajax e Celtic sono nell'elenco, con un avviso. Il "balzo del lunedì" si vede in Italia (Lazio 1,6% contro 0,9% degli altri giorni, Juventus 0,8 contro 0,6), quasi per niente altrove.
+- **Il giro notturno era cieco.** Da quando la copia personale ha la porta, il controllo si fermava lì e diceva che andava tutto bene. Ora entra, apre **tutti** i titoli e se non ne trova dà errore. Conta anche grafici corti, prezzi indietro e nomi tagliati.

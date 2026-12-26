@@ -6,6 +6,7 @@ name: TradingRadar controllo rapido
 on:
   schedule:
     - cron: "*/15 7-21 * * 1-5"
+    - cron: "19 7-22/3 * * 0,6"       # fine settimana: un giro ogni tre ore, soprattutto per le notizie
   push:            # codice nuovo: prende il posto del giro in coda, che userebbe quello vecchio
     branches: [main]
     paths: ["scanner/**", ".github/workflows/quick.yml"]

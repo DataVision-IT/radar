@@ -14,7 +14,7 @@ GUARDA = """()=>{const T=document.body.innerText,W=innerWidth,o=[];const box=doc
  for(const e of box.querySelectorAll('*')){const r=e.getBoundingClientRect();if(!r.width||!r.height||r.right<=W+1)continue;let p=e,sc=false;while((p=p.parentElement)&&p!==document.body){const s=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(s.overflowX)&&p!==box){sc=true;break}}if(!sc){o.push((e.className&&e.className.baseVal===undefined?e.tagName+'.'+e.className:e.tagName)+' '+(e.textContent||'').trim().slice(0,30));if(o.length>2)break}}
  return{t:T,larga:document.documentElement.scrollWidth>W+1,fuori:o,vuota:(box.innerText||'').trim().length<15}}"""
 with sync_playwright() as p:
-    b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); pg = c.new_page(); qui = ['apertura']
+    b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c.add_init_script("window.PROVA_HOST='controllo'"); pg = c.new_page(); qui = ['apertura']
     pg.on('pageerror', lambda e: guaio(qui[0], 'errore: ' + str(e)[:140])); pg.on('dialog', lambda d: d.dismiss())
     def vai(dove, js=None, attesa=350):
         global fatti; qui[0] = dove; fatti += 1
@@ -29,6 +29,7 @@ with sync_playwright() as p:
         if g['vuota']: guaio(dove, 'schermata vuota')
     pg.goto(SITO + ('&' if '?' in SITO else '?') + 'nointro'); [None for _ in range(120) if not pg.evaluate("typeof state!=='undefined'&&!!state.items&&state.items.length>20") and not pg.wait_for_timeout(500)]; pg.wait_for_timeout(2500)   # niente wait_for_function: la CSP dell'app vieta eval
     if pg.evaluate("state.data&&state.data.source==='demo'") and 'github.io' in SITO: guaio('apertura', 'dati demo al posto di quelli veri')
+    if pg.evaluate("state.items.length") < 100: guaio('apertura', 'nessun titolo caricato: il controllo non sta guardando niente')   # dal 26/12/2026 la porta privata lo fermava, e lui diceva che andava tutto bene
     I = pg.evaluate("state.items.map(i=>({t:i.t,s:i.s,isin:i.isin||''}))"); print('seme', SEME, '-', len(I), 'titoli in elenco')
     # l'app deve dire le stesse cose del programma che prepara i dati (coerenza.py lascia qui i valori rifatti a parte)
     try: CO = json.load(open('/tmp/coerenza.json'))
@@ -52,8 +53,18 @@ with sync_playwright() as p:
     T = pg.evaluate("[...document.querySelectorAll('.tab')].map(e=>e.id.slice(2))"); R.shuffle(T)
     for t in T:
         vai('scheda ' + t, "goTab(%r)" % t, 700); pg.evaluate("document.querySelectorAll('.tab.on details').forEach(d=>d.open=true)"); vai('scheda %s, tutto aperto' % t)
+    corti = []; indietro = []
     for x in scelti:
-        vai('titolo ' + x['t'], "openSheet(%r)" % x['t']); pg.evaluate("document.querySelectorAll('#sheet details').forEach(d=>d.open=true)"); vai('titolo %s, tutto aperto' % x['t'], attesa=120); pg.evaluate("closeSheet()")
+        vai('titolo ' + x['t'], "openSheet(%r)" % x['t'], 260)
+        try: u = pg.evaluate("async t=>{const x=state.items.find(i=>i.t===t);for(let k=0;k<25&&!x.c;k++)await new Promise(r=>setTimeout(r,80));return[!!x.c,!!document.querySelector('#shSt .warn-t'),x.n]}", x['t'])
+        except Exception: u = [True, False, '']
+        if not u[0]: corti.append(x['t'])
+        if u[1]: indietro.append(x['t'])
+        if u[2].count('(') > u[2].count(')'): guaio('titolo ' + x['t'], 'nome tagliato a metà')
+        pg.evaluate("document.querySelectorAll('#sheet details').forEach(d=>d.open=true)"); vai('titolo %s, tutto aperto' % x['t'], attesa=120); pg.evaluate("closeSheet()")
+    print('grafico corto:', len(corti), 'prezzo indietro:', len(indietro))
+    if len(corti) > max(2, len(scelti) * .02): guaio('schede', 'grafico fermo a 60 giorni su %d titoli (%s)' % (len(corti), ', '.join(corti[:5])))
+    if len(indietro) > max(3, len(scelti) * .05): guaio('schede', 'prezzo più vecchio dell\'ultima seduta su %d titoli (%s)' % (len(indietro), ', '.join(indietro[:5])))
     for k in pg.evaluate("Object.keys(SET)"): vai('impostazioni ' + k, "openSettings(%r)" % k, 200)
     vai('impostazioni', "openSettings()"); pg.evaluate("closeSheet()"); pg.evaluate("goTab('calc')")
     for _ in range(12):

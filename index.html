@@ -1407,7 +1407,7 @@ function renderHighlights(){const el=$('hlCard');if(!el)return;const tr=trReady(
   const bear=state.market&&state.market.regime==='ribassista',NS=newSigSet(),nE=L.filter(x=>x.sc.signal==='ENTRA').length;
   el.innerHTML=`<div class="hlh"><b>In evidenza</b><span class="note">${bear?'Mercato ribassista: prudenza':nE?`${nE} ${nE===1?'passa':'passano'} il primo filtro`:'Per punteggio'}</span></div><p class="note" style="margin:-4px 0 8px">Da valutare vuol dire "guardalo", non "compralo". Prima fai il Controllo.</p><div class="hl">${H.map(x=>`<div class="card item hlc s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span>${sigBadge(x)}</div><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${NS.has(x.t)?'<b style="color:var(--wn)">Nuovo · </b>':''}${esc(x.n)}</div><div data-px="${esc(x.t)}" style="margin-top:6px">${pxInner(x)}</div>${miniChart(x.c||x.spark,'big')}<div class="note" style="margin-top:4px">Punteggio ${esc(Math.round(x.sc.total))} · ultimi 60 giorni</div>${(d=>d.length?`<div class="note" style="color:var(--wn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Occhio: ${esc(d.join(', '))}</div>`:'')(deboli(x))}</div>`).join('')}</div>`}
 function liteChart(a){if(!a||a.length<2)return'';const W=330,H=110,mn=Math.min(...a),mx=Math.max(...a),X=i=>i/(a.length-1)*(W-44),Y=v=>6+(1-(v-mn)/((mx-mn)||1))*(H-18);
-  return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento ultimi 60 giorni"><path d="${a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--tx)" stroke-width="1.7" stroke-linejoin="round"/><text x="${W-40}" y="${Y(mx)+3}">${f2(mx)}</text><text x="${W-40}" y="${Y(mn)+3}">${f2(mn)}</text><text x="2" y="${H-2}">Ultimi 60 giorni: grafico semplificato</text></svg>`}
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento ultimi 60 giorni"><path d="${a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--tx)" stroke-width="1.7" stroke-linejoin="round"/><text x="${W-40}" y="${Y(mx)+3}">${f2(mx)}</text><text x="${W-40}" y="${Y(mn)+3}">${f2(mn)}</text><text x="2" y="${H-2}">Ultimi 60 giorni</text></svg>`}
 function seriesDates(x){if(!x.c||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.d0||''))||!Array.isArray(x.dg)||x.dg.length!==x.c.length-1)return null;
   let t=Date.parse(x.d0+'T12:00:00Z');if(isNaN(t))return null;const o=[t];for(const g of x.dg){const n=+g;if(!(n>=1&&n<=10))return null;t+=n*864e5;o.push(t)}return o}
 const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
@@ -1449,6 +1449,9 @@ function etfVerdict(x){const g=etfGr(x),m=x.m,up=m.price>m.sma200,E=state.bt&&st
   ${Q&&ok(Q.hr)&&ok(Q.sr)?`<p style="margin:10px 0 0;font-size:13.5px;line-height:1.5"><b>Entrare e uscire col trend conviene?</b> In passato no: ${pc(Q.sr)} l'anno contro ${pc(Q.hr)} di chi è rimasto dentro. In cambio il calo peggiore è stato ${pc(Q.sd)} invece di ${pc(Q.hd)}.</p>`:''}
   ${S&&S.su&&S.giu&&ok(S.su.drop)&&ok(S.giu.drop)?`<p style="margin:8px 0 0;font-size:13.5px;line-height:1.5"><b>Quanto può scendere nei prossimi 3 mesi?</b> Con il trend ${up?'su':'giù'} un calo oltre il 10% è capitato nel ${nfmt(up?S.su.drop:S.giu.drop,0)}% dei casi (con il trend ${up?'giù':'su'}: ${nfmt(up?S.giu.drop:S.su.drop,0)}%).</p>`:''}
   ${E?`<p class="note" style="margin:10px 0 0;font-size:12px">Media di ${esc(E.n)} ETF e fondi simili (${esc(String(E.label||'').toLowerCase())}), i più vecchi dal ${esc(String(E.from||'').slice(0,4))}, dividendi inclusi, nella loro valuta, senza tasse. Un ETF su un solo settore o Paese può andare molto peggio. Il passato non garantisce il futuro.</p>`:''}</div>`}
+/* squadre di calcio: l'unico avviso di settore, perché chi le cerca spesso lo fa per tifo. p: si scambia poco (media di dicembre 2026 sotto 0,5 milioni al giorno) */
+const CALCIO={'JUVE.MI':0,'SSL.MI':1,'MANU':0,'BVB.DE':1,'AJAX.AS':1,'CCP.L':0};
+function calcioNote(x){if(!(x.t in CALCIO))return'';return`<div class="card" id="calcioBox" style="margin-top:12px;font-size:14px;line-height:1.5"><b>È una squadra di calcio</b><p style="margin:6px 0 0">Oltre ai conti, qui pesano risultati, coppe europee, mercato giocatori e aumenti di capitale. Dopo le partite del fine settimana il prezzo può aprire lontano dall'ultima chiusura, saltando lo stop.${CALCIO[x.t]?' Si scambia poco: usa un ordine con prezzo limite.':''}</p></div>`}
 function classNote(x){if(x.s!=='ETF')return'';const n=CLS_NOTE[acOf(x)];return n?`<div class="card" style="font-size:14px"><b>${esc(acOf(x))}: cosa tenere presente</b><p class="note" style="margin:6px 0 0">${n}</p></div>`:''}
 function vfBlock(x){const v=x&&x.vf;if(!v||typeof v!=='object')return'';
   const p=Number(v.p),ok=/^\d{4}-\d{2}-\d{2}$/.test(v.d||'');if(!isFinite(p)||Math.abs(p)>100||!ok)return'';
@@ -1456,12 +1459,12 @@ function vfBlock(x){const v=x&&x.vf;if(!v||typeof v!=='object')return'';
   if(a<=0.5)return`<div class="card" style="font-size:14px;margin-bottom:8px"><b>Prezzo controllato con una seconda fonte.</b> La chiusura del ${d} coincide con quella di Twelve Data (scarto ${f2(a)}%).</div>`;
   if(a<=2)return`<div class="card" style="font-size:14px;margin-bottom:8px"><b>Piccolo scarto tra due fonti:</b> ${f2(a)}% sulla chiusura del ${d} (Yahoo contro Twelve Data). Può dipendere da un dividendo staccato dopo quella seduta, perché Yahoo ricalcola i prezzi passati.</div>`;
   return`<div class="card warn" style="font-size:14px;margin-bottom:8px"><b>Attenzione: i prezzi non coincidono.</b> Per la chiusura del ${d} Yahoo e Twelve Data differiscono del ${f2(a)}%. Controlla il prezzo sul tuo broker prima di decidere.</div>`}
-/* data dell'ultimo prezzo: avviso se manca l'ultima seduta (festivi non considerati) */
+/* data dell'ultimo prezzo: avviso se manca l'ultima seduta, saltando le feste di quella Borsa */
 function romeNow(){try{const f=dtf('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()),g={};f.forEach(o=>g[o.type]=o.value);return{d:g.year+'-'+g.month+'-'+g.day,h:(+g.hour%24)*60+ +g.minute}}catch(e){return null}}
 function lastSession(now){if(!now)return'';let t=new Date(now.d+'T12:00:00Z'),wd=t.getUTCDay(),back=0;
   if(wd===6)back=1;else if(wd===0)back=2;else if(now.h<1110){back=wd===1?3:1}
   t.setUTCDate(t.getUTCDate()-back);return t.toISOString().slice(0,10)}
-function lastSessionOf(tk){let d=lastSession(romeNow());const r=mktRule(tk),M=r&&MKT_DAYS[r[4]];for(let k=0;d&&M&&k<8;k++){const w=new Date(d+'T12:00:00Z').getUTCDay();if(M[d]===0||w===0||w===6)d=new Date(Date.parse(d+'T12:00:00Z')-864e5).toISOString().slice(0,10);else break}return d}
+function lastSessionOf(tk){let d=lastSession(romeNow());const r=mktRule(tk),M=r&&MKT_DAYS[r[4]],fe=v=>M?M[v]===0:/-(12-25|01-01)$/.test(v);for(let k=0;d&&r&&k<12;k++){const w=new Date(d+'T12:00:00Z').getUTCDay();if(fe(d)||w===0||w===6)d=new Date(Date.parse(d+'T12:00:00Z')-864e5).toISOString().slice(0,10);else break}return d}
 function asofLine(x){const a=x&&x.asof;if(!/^\d{4}-\d{2}-\d{2}$/.test(a||''))return'';const ds=a.slice(8,10)+'/'+a.slice(5,7),last=lastSessionOf(x.t);
   const old=last&&a<last;const st=mktStatus(x.t);if(st&&st.open&&a===mktDay(x.t,Date.now()))return`Segnali calcolati sulla seduta di oggi, <b>ancora in corso</b>: possono cambiare fino alla chiusura`;
   return`Ultima chiusura nel dato: <b>${esc(ds)}</b>${old?` · <span class="warn-t">più vecchia dell'ultima seduta (${esc(last.slice(8,10)+'/'+last.slice(5,7))}): confronta il prezzo con il tuo broker</span>`:''}`}
@@ -1478,15 +1481,33 @@ function fxNote(){const e=$('cFxNote');if(!e)return;const t=state.calcT,F=t?fxFo
   const w=!t?'Il prezzo del titolo è in euro? Lascia 1. È in dollari? Tocca il cambio.':!F?`<b style="color:var(--wn)">${esc(t)} è in ${esc(curOf(t)||'un\'altra valuta')}:</b> non ho il cambio, scrivilo tu.`:F.v===1?`${esc(t)} è in euro: il cambio è 1.`:Math.abs(v-F.v)<1e-9?`${esc(t)} è in ${F.c==='$'?'dollari':esc(F.c)}: cambio del ${F.d}, messo dall'app.`:`<b style="color:var(--wn)">${esc(t)} è in ${F.c==='$'?'dollari':esc(F.c)}</b>, ma il cambio scritto non è quello del ${F.d}.`;
   const b=t?(F&&Math.abs(v-F.v)>1e-9?B(F.v,`Usa ${nfmt(F.v,4)} (${F.d||'euro'})`):''):(v!==1?B(1,'In euro: 1'):'')+(u&&Math.abs(v-u.v)>1e-9?B(u.v,`In dollari: ${nfmt(u.v,4)} (${u.d})`):'');
   e.innerHTML=w+(b?`<span class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${b}</span>`:'')}
-/* MERCATO APERTO/CHIUSO: orari ordinari per borsa, festivi non considerati */
-var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.(PA|AS)$/,'Europe/Paris',540,1050,'Parigi'],[/\.L$/,'Europe/London',480,990,'Londra'],[/\.BR$/,'Europe/Brussels',540,1050,'Bruxelles'],[/\.ST$/,'Europe/Stockholm',540,1050,'Stoccolma'],[/\.HE$/,'Europe/Helsinki',600,1110,'Helsinki'],[/\.SW$/,'Europe/Zurich',540,1050,'Zurigo'],[/\.MC$/,'Europe/Madrid',540,1050,'Madrid'],[/\.CO$/,'Europe/Copenhagen',540,1020,'Copenaghen'],[/\.OL$/,'Europe/Oslo',540,980,'Oslo'],[/\.VI$/,'Europe/Vienna',540,1050,'Vienna'],[/\.LS$/,'Europe/Lisbon',480,990,'Lisbona'],[/\.WA$/,'Europe/Warsaw',540,1020,'Varsavia'],[/\.T$/,'Asia/Tokyo',540,930,'Tokyo'],[/\.HK$/,'Asia/Hong_Kong',570,960,'Hong Kong'],[/\.AX$/,'Australia/Sydney',600,960,'Sydney'],[/\.TO$/,'America/Toronto',570,960,'Toronto']];
+/* MERCATO APERTO/CHIUSO: orari ordinari per borsa; i giorni di festa sono in MKT_DAYS */
+var MKT_RULES=[[/^[A-Z]{1,5}$/,'America/New_York',570,960,'USA'],[/\.MI$/,'Europe/Rome',540,1050,'Milano'],[/\.DE$/,'Europe/Berlin',540,1050,'Francoforte'],[/\.PA$/,'Europe/Paris',540,1050,'Parigi'],[/\.AS$/,'Europe/Amsterdam',540,1050,'Amsterdam'],[/\.L$/,'Europe/London',480,990,'Londra'],[/\.BR$/,'Europe/Brussels',540,1050,'Bruxelles'],[/\.ST$/,'Europe/Stockholm',540,1050,'Stoccolma'],[/\.HE$/,'Europe/Helsinki',600,1110,'Helsinki'],[/\.SW$/,'Europe/Zurich',540,1050,'Zurigo'],[/\.MC$/,'Europe/Madrid',540,1050,'Madrid'],[/\.CO$/,'Europe/Copenhagen',540,1020,'Copenaghen'],[/\.OL$/,'Europe/Oslo',540,980,'Oslo'],[/\.VI$/,'Europe/Vienna',540,1050,'Vienna'],[/\.LS$/,'Europe/Lisbon',480,990,'Lisbona'],[/\.WA$/,'Europe/Warsaw',540,1020,'Varsavia'],[/\.T$/,'Asia/Tokyo',540,930,'Tokyo'],[/\.HK$/,'Asia/Hong_Kong',570,960,'Hong Kong'],[/\.AX$/,'Australia/Sydney',600,960,'Sydney'],[/\.TO$/,'America/Toronto',570,960,'Toronto']];
 /* creare un formattatore costa molto sul telefono: se ne fa uno per tipo e si riusa */
 var DTF={};function dtf(l,o){const k=l+JSON.stringify(o||0);return DTF[k]||(DTF[k]=new Intl.DateTimeFormat(l,o))}
 function mktRule(t){t=String(t||'');for(const r of MKT_RULES)if(r[0].test(t))return r;return null}
 function mktParts(tz,d){try{const f=dtf('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(d),g={};f.forEach(o=>g[o.type]=o.value);return{w:g.weekday,m:(+g.hour%24)*60+ +g.minute}}catch(e){return null}}
-/* giorni speciali: 0 = chiusa, altrimenti minuto di chiusura anticipata (ora della borsa). Fonti: calendari NYSE e Borsa Italiana, controllati il 22/12/2026. Per le altre borse solo Natale e Capodanno */
+/* giorni speciali: 0 = chiusa, altrimenti minuto di chiusura anticipata (ora della borsa). Fonti: calendari NYSE, Borsa Italiana, Euronext e Cboe Europe, controllati il 26/12/2026. Asia, Sydney e Toronto: feste principali. Dove manca un elenco valgono Natale e Capodanno */
 var MKT_DAYS={USA:{'2026-12-24':780,'2026-12-25':0,'2027-01-01':0,'2027-01-18':0,'2027-02-15':0,'2027-03-26':0,'2027-05-31':0,'2027-06-18':0,'2027-07-05':0,'2027-09-06':0,'2027-11-25':0,'2027-11-26':780,'2027-12-24':0},
-  Milano:{'2026-12-24':0,'2026-12-25':0,'2026-12-31':0,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0}};
+  Milano:{'2026-12-24':0,'2026-12-25':0,'2026-12-31':0,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0,'2027-12-24':845,'2027-12-31':845},
+  Amsterdam:{'2026-12-24':845,'2026-12-25':0,'2026-12-31':845,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0,'2027-12-24':845,'2027-12-31':845},
+  Parigi:{'2026-12-24':845,'2026-12-25':0,'2026-12-31':845,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0,'2027-12-24':845,'2027-12-31':845},
+  Bruxelles:{'2026-12-24':845,'2026-12-25':0,'2026-12-31':845,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0,'2027-12-24':845,'2027-12-31':845},
+  Lisbona:{'2026-12-24':845,'2026-12-25':0,'2026-12-31':845,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0,'2027-12-24':845,'2027-12-31':845},
+  Madrid:{'2026-12-24':845,'2026-12-25':0,'2026-12-31':845,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0,'2027-12-24':845,'2027-12-31':845},
+  Londra:{'2026-12-24':750,'2026-12-25':0,'2026-12-28':0,'2026-12-31':750,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0,'2027-05-03':0,'2027-05-31':0,'2027-08-30':0,'2027-12-24':750,'2027-12-27':0,'2027-12-28':0,'2027-12-31':750},
+  Francoforte:{'2026-12-24':0,'2026-12-25':0,'2026-12-30':840,'2026-12-31':0,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0,'2027-12-24':0,'2027-12-30':840,'2027-12-31':0},
+  Stoccolma:{'2026-12-24':0,'2026-12-25':0,'2026-12-31':0,'2027-01-01':0,'2027-01-05':780,'2027-01-06':0,'2027-03-25':780,'2027-03-26':0,'2027-03-29':0,'2027-04-30':780,'2027-05-05':780,'2027-05-06':0,'2027-06-25':0,'2027-11-05':780,'2027-12-24':0,'2027-12-31':0},
+  Helsinki:{'2026-12-24':0,'2026-12-25':0,'2026-12-31':0,'2027-01-01':0,'2027-01-06':0,'2027-03-26':0,'2027-03-29':0,'2027-05-06':0,'2027-06-25':0,'2027-12-06':0,'2027-12-24':0,'2027-12-31':0},
+  Zurigo:{'2026-12-24':0,'2026-12-25':0,'2026-12-31':0,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0,'2027-05-06':0,'2027-05-17':0,'2027-12-24':0,'2027-12-31':0},
+  Copenaghen:{'2026-12-24':0,'2026-12-25':0,'2026-12-31':0,'2027-01-01':0,'2027-03-25':0,'2027-03-26':0,'2027-03-29':0,'2027-05-06':0,'2027-05-07':0,'2027-05-17':0,'2027-12-24':0,'2027-12-31':0},
+  Oslo:{'2026-12-24':0,'2026-12-25':0,'2026-12-31':0,'2027-01-01':0,'2027-03-24':780,'2027-03-25':0,'2027-03-26':0,'2027-03-29':0,'2027-05-06':0,'2027-05-17':0,'2027-12-24':0,'2027-12-31':0},
+  Vienna:{'2026-12-24':0,'2026-12-25':0,'2026-12-30':855,'2026-12-31':0,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0,'2027-10-26':0,'2027-12-24':0,'2027-12-30':855,'2027-12-31':0},
+  Varsavia:{'2026-12-24':0,'2026-12-25':0,'2026-12-31':0,'2027-01-01':0,'2027-01-06':0,'2027-03-26':0,'2027-03-29':0,'2027-05-03':0,'2027-05-27':0,'2027-11-01':0,'2027-11-11':0,'2027-12-24':0,'2027-12-31':0},
+  Tokyo:{'2026-12-31':0,'2027-01-01':0,'2027-01-11':0,'2027-02-11':0,'2027-02-23':0,'2027-03-22':0,'2027-04-29':0,'2027-05-03':0,'2027-05-04':0,'2027-05-05':0,'2027-07-19':0,'2027-08-11':0,'2027-09-20':0,'2027-09-23':0,'2027-10-11':0,'2027-11-03':0,'2027-11-23':0,'2027-12-31':0},
+  Sydney:{'2026-12-25':0,'2026-12-28':0,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0},
+  Toronto:{'2026-12-25':0,'2026-12-28':0,'2027-01-01':0,'2027-03-26':0},
+  'Hong Kong':{'2026-12-24':720,'2026-12-25':0,'2026-12-31':720,'2027-01-01':0,'2027-03-26':0,'2027-03-29':0}};
 function mktIso(tz,d){try{return dtf('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){return''}}
 function mktSpecial(r,d){const k=mktIso(r[1],d),m=MKT_DAYS[r[4]];return m?(k in m?m[k]:null):/-(12-25|01-01)$/.test(k)?0:null}
 function mktIsOpen(r,d){const q=mktParts(r[1],d);if(!q||/^(Sat|Sun)$/.test(q.w))return false;const sp=mktSpecial(r,d);return q.m>=r[2]&&q.m<(sp==null?r[3]:sp)}
@@ -1608,7 +1629,7 @@ function newsAgo(ms){const h=(Date.now()-ms)/36e5;return h<1?'meno di un\'ora fa
 var MOVE_LV=[['Nessun evento','b-NEUTRO'],['Qualcosa in ballo','b-WATCH'],['Può muoversi molto','b-EVITA']];
 function newsBlock(t){const x=state.items.find(i=>i.t===t);if(!x)return'';const r=moveRisk(x),etf=x.s==='ETF',N=state.news&&state.news.t&&state.news.t[t];
   const row=a=>`<a href="${esc(a.u)}" target="_blank" rel="noopener noreferrer" style="display:block;padding:9px 0;color:var(--tx);text-decoration:none;border-top:1px solid var(--bd);font-size:14px;line-height:1.4">${a.cat||a.rum?`<span style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px">${a.cat?`<span class="tag${a.w===2?' hi':''}">${esc(a.cat)}</span>`:''}${a.rum?'<span class="tag">Indiscrezione</span>':''}</span>`:''}${esc(a.h.replace(/^[\s*]+/,''))}<span class="note" style="display:block;font-size:12px">${esc(a.s)} · ${esc(newsAgo(a.ms))}${etf?'':newsShut(x.t,a.ms)?' · borsa chiusa da allora':(v=>v==null?'':` · prezzo da prima della notizia <b class="num ${Math.abs(v)<.005?'':v>=0?'good':'bad'}">${sgn(v)}</b>`)(newsMove(x,a.ms))}</span></a>`;
-  const none=etf?'Un ETF contiene molti titoli: contano le notizie su tutto il mercato più di quelle su una sola società.':N||(INFO[t]&&INFO[t].news)?'Nessuna notizia di rilievo trovata negli ultimi 7 giorni.':'Sto cercando le notizie: riapri la scheda tra qualche minuto.';
+  const none=etf?'Un ETF contiene molti titoli: contano le notizie su tutto il mercato più di quelle su una sola società.':N||(INFO[t]&&INFO[t].news)?'Nessuna notizia di rilievo trovata negli ultimi 7 giorni.':'Notizie non ancora lette per questo titolo. Nelle ore di borsa arrivano in pochi minuti, di notte e nel fine settimana entro qualche ora.';
   const etfN=etf&&r.L.length?'<p class="note" style="margin:6px 0 8px">Un ETF contiene molti titoli: qui trovi le notizie su tutto il mercato.</p>':'';
   return`<div class="card" id="moveBox" style="margin-top:12px"><div class="row between" style="gap:8px"><b>Cosa può muoverlo adesso</b><span class="badge ${MOVE_LV[r.lv][1]}" style="white-space:nowrap">${MOVE_LV[r.lv][0]}</span></div>
   ${r.R.length?`<ul style="margin:8px 0 ${r.L.length?10:0}px;padding-left:18px;font-size:13.5px;line-height:1.45">${r.R.slice(0,5).map(a=>`<li>${a[1]}</li>`).join('')}</ul>`:''}
@@ -2004,8 +2025,13 @@ function openLive(t,k){const x=state.items.find(i=>i.t===t);if(!x)return;const T
   :`<div class="card warn" style="margin:10px 0;font-size:14px">Per questo titolo non conosco il simbolo giusto per il grafico dal vivo. Cercalo con il ticker <b>${esc(x.t)}</b> nell'app del tuo broker.</div>`}
   <button class="btn" data-open-full="${esc(x.t)}">Scheda completa dell'app</button>`;
   $('sheet').classList.add('on');$('sheet').querySelector('div').scrollTop=0}
+/* La storia completa sta in un file a parte per i titoli fuori dai primi: si scarica quando apri la scheda (prima il grafico si fermava a 60 giorni) */
+async function storia(x){x._st=1;try{const r=await fetch('data/s/'+encodeURIComponent(x.t)+'.json');if(!r.ok)return;const j=await r.json(),n=Array.isArray(j.c)?j.c.length:0,ok=a=>Array.isArray(a)&&a.length===n&&a.every(v=>typeof v==='number'&&isFinite(v)&&v>=0);
+    if(n<40||n>1500||!ok(j.c)||!ok(j.h)||!ok(j.l)||!ok(j.v)||Math.abs(j.c[n-1]/x.m.price-1)>.02)return;Object.assign(x,{c:j.c,h:j.h,l:j.l,v:j.v});if(/^\d{4}-\d{2}-\d{2}$/.test(j.d0||'')&&Array.isArray(j.dg)&&j.dg.length===n-1&&j.dg.every(Number.isInteger)){x.d0=j.d0;x.dg=j.dg}
+    if(state.openT!==x.t||!$('sheet').classList.contains('on')||state.items.find(i=>i.t===x.t)!==x)return;const bx=$('sheet').querySelector('div'),y=bx.scrollTop,h=$('liteBox');if(!h)return;
+    h.innerHTML='<div id="ichHost"></div>'+(etfGr(x)?'':grafRead(x));ichMount($('ichHost'),x,false);$('shRg').innerHTML=rangeBlock(x);$('shDec').innerHTML=decBlock(x);if(y>200)bx.scrollTop=y+Math.max(0,h.offsetHeight-150)}catch(e){}}
 function openSheet(t){
-  const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;noteRecent(t,x.isin);
+  const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;noteRecent(t,x.isin);if(!x.c&&!x._st)storia(x);
   state.openT=t;const o=pxNow(x),hp=o.p;
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
   const bar=(l,v,mx)=>v==null?'':`<div style="margin:8px 0"><div class="row between note"><span>${l}</span><span class="num">${f2(v)} / ${mx}</span></div><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div></div>`;
@@ -2013,11 +2039,11 @@ function openSheet(t){
   $('sheetBody').innerHTML=`<div class="row between"><div><div class="row" style="gap:10px"><span class="tk" style="font-size:22px">${av(x,'lg')}${esc(x.t)}</span>${sigBadge(x)}</div><div class="nm">${esc(x.n)} · ${esc(x.s==='ETF'?acOf(x):x.s)}${x.s==='ETF'&&!etfGr(x)&&num(x.ter)===num(x.ter)?` · costa ${f2(num(x.ter))}% l'anno`:''}</div></div><button class="x" data-close aria-label="Chiudi">×</button></div>
   <div class="row between" style="margin:12px 0 4px"><div><span class="big num" id="shPx" data-t="${esc(x.t)}" data-o="${f2(hp)}">${f2(hp)}</span> <span class="note">${esc(curOf(x.t))}</span> <i class="eco${o.k==='live'?' live':''}" id="shEco" aria-hidden="true"${o.k==='live'||o.k==='rec'?'':' hidden'}></i><span class="${pxCls(o)}" id="shChg" data-o="${chgTxt(o)}" data-c="${pxCls(o)}">${chgTxt(o)}</span></div>${etfGr(x)?(num(x.ter)===num(x.ter)?`<div class="rgw"><b class="num" style="font:600 21px var(--serif)">${f2(num(x.ter))}%</b><span>costo l'anno</span></div>`:''):`<div class="rgw">${ring(s.total)}<span>punteggio</span></div>`}</div>
   <div id="shAh" style="margin-bottom:8px">${ahLine(x.t)}</div><div id="shSt">${statusBlock(x)}</div>${dqBlock(x)}
-  ${x.c?'<div id="ichHost"></div>'+(etfGr(x)?'':grafRead(x)):liteChart(x.spark)}
+  ${x.c?'<div id="ichHost"></div>'+(etfGr(x)?'':grafRead(x)):'<div id="liteBox">'+liteChart(x.spark)+'</div>'}
   ${etfGr(x)?`<div id="shVer">${etfVerdict(x)}</div>`:''}
   <div id="shRg">${rangeBlock(x)}</div>
   <div id="shNews">${newsBlock(x.t)}</div>
-  ${etfGr(x)?'':`<div id="shVer">${verdictBlock(x,stop,risk,t2,t3)}</div>`}
+  ${etfGr(x)?'':`<div id="shVer">${verdictBlock(x,stop,risk,t2,t3)}</div>`}${calcioNote(x)}
   <div id="shDec">${decBlock(x)}</div>
   <div id="shYr">${yrBlock(x)}</div>
   ${etfGr(x)&&x.c&&grafRead(x)?`<details class="pdet" id="grLg"><summary>Andamento e rischio a breve</summary>${grafRead(x)}</details>`:''}
@@ -2629,13 +2655,14 @@ async function inviteCfg(){if(!Cloud.on())return;const link=location.href.split(
 function candPat(o,h,l,c,i){
   if(i<1)return null;
   const r=h[i]-l[i];if(!(r>0))return null;
-  const body=Math.abs(c[i]-o[i]),top=Math.max(o[i],c[i]),bot=Math.min(o[i],c[i]),uw=h[i]-top,lw=bot-l[i],pb=Math.abs(c[i-1]-o[i-1]);
-  if(c[i-1]<o[i-1]&&c[i]>o[i]&&o[i]<=c[i-1]&&c[i]>=o[i-1]&&body>pb)return'beng';
-  if(c[i-1]>o[i-1]&&c[i]<o[i]&&o[i]>=c[i-1]&&c[i]<=o[i-1]&&body>pb)return'seng';
-  if(lw>=0.6*r&&body<=0.3*r&&uw<=0.1*r)return'ham';
-  if(uw>=0.6*r&&body<=0.3*r&&lw<=0.1*r)return'star';
+  const body=Math.abs(c[i]-o[i]),top=Math.max(o[i],c[i]),bot=Math.min(o[i],c[i]),uw=h[i]-top,lw=bot-l[i],pb=Math.abs(c[i-1]-o[i-1]),pr=i>=6?c[i-1]-c[i-6]:0;
+  let at=0;if(i>=14){for(let k=i-13;k<=i;k++)at+=Math.max(h[k]-l[k],Math.abs(h[k]-c[k-1]),Math.abs(l[k]-c[k-1]));at/=14}const ve=i<14||r>=.6*at;   // sedute minuscole: niente figure; martello e stella solo dopo un movimento contrario
+  if(ve&&c[i-1]<o[i-1]&&c[i]>o[i]&&o[i]<=c[i-1]&&c[i]>=o[i-1]&&body>pb)return'beng';
+  if(ve&&c[i-1]>o[i-1]&&c[i]<o[i]&&o[i]>=c[i-1]&&c[i]<=o[i-1]&&body>pb)return'seng';
+  if(ve&&pr<0&&lw>=0.6*r&&body<=0.3*r&&uw<=0.1*r)return'ham';
+  if(ve&&pr>0&&uw>=0.6*r&&body<=0.3*r&&lw<=0.1*r)return'star';
   if(body<=0.1*r)return'doji';
-  if(body>=0.9*r&&i>=14){let s=0;for(let k=i-13;k<=i;k++)s+=Math.max(h[k]-l[k],Math.abs(h[k]-c[k-1]),Math.abs(l[k]-c[k-1]));if(r>=1.2*(s/14))return'maru'}
+  if(body>=0.9*r&&i>=14&&r>=1.2*at)return'maru';
   return null}
 function candCtx(o,h,l,c,v,i,dir){
   if(dir===0||i<20)return[];

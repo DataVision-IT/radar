@@ -15,7 +15,8 @@ cases={
  'seng':[(100,102.5,99.5,102),(102.2,102.5,98.5,99)],
 }
 for k,b in cases.items():
-    o,h,l,c=mk(base+b); got=C.pattern_at(o,h,l,c,len(o)-1)
+    pre=[(100-d*(20-i),101-d*(20-i),99-d*(20-i),100-d*(20-i)) for i in range(20)] if (d:={'ham':-.5,'star':.5}.get(k)) else base   # martello dopo un ribasso, stella dopo un rialzo
+    o,h,l,c=mk(pre+b); got=C.pattern_at(o,h,l,c,len(o)-1)
     print(k,'->',got,'OK' if got==k else 'ERRORE')
     assert got==k
 # nessuna figura su candela normale

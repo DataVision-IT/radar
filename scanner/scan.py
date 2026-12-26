@@ -40,7 +40,7 @@ PIN_NAMES = {"DIA.MI": "Diasorin", "RACE.MI": "Ferrari", "LDO.MI": "Leonardo", "
 BIG = {"NVDA", "MSFT", "AMZN", "AAPL", "GOOGL", "META", "TSLA", "AVGO", "NFLX", "AMD", "ORCL", "JPM", "V", "MA", "LLY", "WMT", "COST", "BRK-B",
        "XOM", "UNH", "PLTR", "CRM", "ADBE", "INTC", "QCOM", "DIS", "BA", "MU", "KO", "PEP", "ASML.AS", "SAP.DE", "MC.PA", "SIE.DE"}
 # Nomi noti che restano sempre in elenco (senza serie completa) anche quando il punteggio è basso; il FTSE MIB si aggiunge da solo in build_universe
-NOTI = set("SPCX TSM SKHY CBRS BABA ARM UBER COIN PYPL NKE MCD JNJ ABBV PG HD BAC GS CVX CAT SPOT SONY TM NOVO-B.CO RHM.DE AIR.PA OR.PA RMS.PA ALV.DE SHEL.L".split())
+NOTI = set("SPCX TSM SKHY CBRS BABA ARM UBER COIN PYPL NKE MCD JNJ ABBV PG HD BAC GS CVX CAT SPOT SONY TM NOVO-B.CO RHM.DE AIR.PA OR.PA RMS.PA ALV.DE SHEL.L JUVE.MI SSL.MI MANU BVB.DE AJAX.AS CCP.L EXO.AS".split())
 MIB = set()
 PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VWCE.MI"} | BIG | {"ANT"}
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
@@ -92,11 +92,12 @@ THEMES = {  # crescita / mid e small cap / temi: AI, spazio, quantistico, biotec
  "Semi": "ARM MRVL ONTO ACLS CAMT LSCC SITM ALAB CRDO AEHR POWI MPWR MTSI".split(),
  "Pharma": "ARGX ALNY INSM MRNA BNTX NTRA EXAS TGTX KRYS CRSP BEAM VKTX SMMT MDGL RYTM CYTK PCVX LEGN GMAB ASND".split(),
  "Emerging": "MELI SE NU PDD RKLB ASTS LUNR JOBY ACHR HOOD CPNG GRAB BABA JD BIDU TME INFY IBN HDB KSPI STNE PAGS".split(),
+ "Consumo": ["MANU"],
  "Industria": "AXON GEV CEG VST OKLO SMR NNE PWR EME FIX STRL TDW".split(),
 }
 EUROPE = {  # Yahoo: .MI Milano, .DE Xetra, .PA Parigi, .AS Amsterdam, .SW Zurigo, .CO Copenaghen, .L Londra
- "Milano": "RACE.MI PRY.MI MONC.MI REC.MI DIA.MI AMP.MI LDO.MI BAMI.MI UCG.MI ISP.MI G.MI ENEL.MI ENI.MI TEN.MI BC.MI STLAM.MI NEXI.MI IVG.MI TRN.MI SRG.MI PST.MI CPR.MI IP.MI BMED.MI FBK.MI".split(),
- "Europa": "ASML.AS SAP.DE SIE.DE MC.PA RMS.PA OR.PA AIR.PA SU.PA SAF.PA ADYEN.AS NOVO-B.CO ROG.SW NOVN.SW ARGX.BR IFX.DE DSY.PA STM.PA BESI.AS ADS.DE RHM.DE".split(),
+ "Milano": "RACE.MI PRY.MI MONC.MI REC.MI DIA.MI AMP.MI LDO.MI BAMI.MI UCG.MI ISP.MI G.MI ENEL.MI ENI.MI TEN.MI BC.MI STLAM.MI NEXI.MI IVG.MI TRN.MI SRG.MI PST.MI CPR.MI IP.MI BMED.MI FBK.MI JUVE.MI SSL.MI".split(),
+ "Europa": "ASML.AS SAP.DE SIE.DE MC.PA RMS.PA OR.PA AIR.PA SU.PA SAF.PA ADYEN.AS NOVO-B.CO ROG.SW NOVN.SW ARGX.BR IFX.DE DSY.PA STM.PA BESI.AS ADS.DE RHM.DE EXO.AS BVB.DE AJAX.AS CCP.L".split(),
 }
 # ISIN verificati su justETF, Deutsche Börse e DWS. "dom" = domicilio del fondo: gli ETF USA non hanno il KID e un conto retail UE non li può comprare.
 ETF_META = {"SWDA.MI": {"isin": "IE00B4L5Y983", "dom": "IE"}, "CSSPX.MI": {"isin": "IE00B5BMR087", "dom": "IE"},
@@ -559,9 +560,23 @@ def series_from_df(df, tickers):
             continue
     return out
 
-# Giorni feriali di chiusura (fonti: calendario NYSE e calendario di Borsa Italiana, controllati il 22/12/2026)
+# Giorni feriali di chiusura (fonti: NYSE, Borsa Italiana, Euronext, Cboe Europe; controllati il 26/12/2026). Lo stesso elenco è in index.html (MKT_DAYS): un test li confronta
 CHIUSO = {"US": {"2026-11-26", "2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"},
-          "MI": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-03-26", "2027-03-29"}}
+          "MI": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-03-26", "2027-03-29"},
+          "AS": {"2026-12-25", "2027-01-01", "2027-03-26", "2027-03-29"},
+          "PA": {"2026-12-25", "2027-01-01", "2027-03-26", "2027-03-29"},
+          "BR": {"2026-12-25", "2027-01-01", "2027-03-26", "2027-03-29"},
+          "LS": {"2026-12-25", "2027-01-01", "2027-03-26", "2027-03-29"},
+          "MC": {"2026-12-25", "2027-01-01", "2027-03-26", "2027-03-29"},
+          "L": {"2026-12-25", "2026-12-28", "2027-01-01", "2027-03-26", "2027-03-29", "2027-05-03", "2027-05-31", "2027-08-30", "2027-12-27", "2027-12-28"},
+          "DE": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-03-26", "2027-03-29", "2027-12-24", "2027-12-31"},
+          "ST": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-01-06", "2027-03-26", "2027-03-29", "2027-05-06", "2027-06-25", "2027-12-24", "2027-12-31"},
+          "HE": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-01-06", "2027-03-26", "2027-03-29", "2027-05-06", "2027-06-25", "2027-12-06", "2027-12-24", "2027-12-31"},
+          "SW": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-03-26", "2027-03-29", "2027-05-06", "2027-05-17", "2027-12-24", "2027-12-31"},
+          "CO": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-03-25", "2027-03-26", "2027-03-29", "2027-05-06", "2027-05-07", "2027-05-17", "2027-12-24", "2027-12-31"},
+          "OL": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-03-25", "2027-03-26", "2027-03-29", "2027-05-06", "2027-05-17", "2027-12-24", "2027-12-31"},
+          "VI": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-03-26", "2027-03-29", "2027-10-26", "2027-12-24", "2027-12-31"},
+          "WA": {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-01-06", "2027-03-26", "2027-03-29", "2027-05-03", "2027-05-27", "2027-11-01", "2027-11-11", "2027-12-24", "2027-12-31"}}
 
 def market_of(t):
     return "US" if re.fullmatch(r"[A-Z]{1,5}", t) else t.rsplit(".", 1)[1] if re.search(r"\.[A-Z]{1,2}$", t) else None
@@ -922,6 +937,16 @@ def data_attesa(t, ref):
     while borsa_chiusa(t, d): d -= timedelta(days=1)
     return d.isoformat()
 
+STORIA = {}            # serie complete dei titoli pubblicati con il solo grafico breve: un file ciascuno, l'app lo scarica quando si apre la scheda
+def storia_scrivi(items, dove):
+    """Solo titoli già presenti nel file pubblico: niente che riveli la lista privata."""
+    import shutil
+    shutil.rmtree(dove, ignore_errors=True); dove.mkdir(parents=True); n = 0
+    for it in items:
+        if "c" in it or it["t"] not in STORIA or not re.fullmatch(r"[A-Z0-9.^=\-]{1,12}", it["t"]): continue
+        (dove / (it["t"] + ".json")).write_text(json.dumps(STORIA[it["t"]], separators=(",", ":"))); n += 1
+    return n
+
 def pack(rows, watch_t):
     """Abbina serie complete solo ai titoli più interessanti: tiene il file leggero."""
     ranked = sorted(rows.values(), key=lambda r: -r["sc"]["total"])
@@ -948,13 +973,18 @@ def pack(rows, watch_t):
         if ref and not r["t"].endswith("-USD") and s["d"][-1][:10] < data_attesa(r["t"], ref):
             dq.insert(0, f"ultimo prezzo del {s['d'][-1][8:10]}/{s['d'][-1][5:7]}, mentre le altre quotazioni sono del {ref[8:10]}/{ref[5:7]}: titolo poco scambiato o dato in ritardo, il prezzo può non essere aggiornato")
         if dq: it["dq"] = dq[:3]
+        lunga = {"c": s["c"], "h": s["h"], "l": s["l"], "v": s["v"]}
         if r["t"] in full:
-            it.update(c=s["c"], h=s["h"], l=s["l"], v=s["v"])
+            it.update(lunga)
             try:   # date delle sedute in forma compatta: prima data + distanza in giorni tra una seduta e la successiva
                 ds = [datetime.fromisoformat(x[:10]).date() for x in s["d"]]
                 it["d0"] = s["d"][0][:10]; it["dg"] = [(b - a).days for a, b in zip(ds, ds[1:])]
             except (ValueError, TypeError, KeyError): pass
-        else: it["spark"] = s["c"][-60:]
+        else:
+            it["spark"] = s["c"][-60:]
+            try: ds = [datetime.fromisoformat(x[:10]).date() for x in s["d"]]; lunga.update(d0=s["d"][0][:10], dg=[(b - a).days for a, b in zip(ds, ds[1:])])
+            except (ValueError, TypeError, KeyError): pass
+            STORIA[r["t"]] = lunga
         out.append(it)
     miss = sorted(PINNED - {i['t'] for i in out})
     print(f"[pin] titoli fissati: {len(PINNED) - len(miss)} su {len(PINNED)}" + (f", assenti: {', '.join(miss)}" if miss else ""), file=sys.stderr)
@@ -1727,6 +1757,8 @@ def main():
     else: fx = (prev_doc.get("fx") if isinstance(prev_doc, dict) else None) or None
     OUT.write_text(json.dumps({"source": "yahoo", "updated": datetime.now(timezone.utc).isoformat(), "market": market,
                                "stats": {"universe": len(uni), "scanned": len(rows)}, "salute": SALUTE, "isinMiss": miss, "fx": fx, "items": items}, separators=(",", ":")))
+    try: print(f"[storia] {storia_scrivi(items, OUT.parent / 's')} titoli con la storia completa a parte", file=sys.stderr)
+    except Exception as ex: print(f"[storia] non scritta: {type(ex).__name__}", file=sys.stderr)
     msg = digest(items_all, prev_doc.get("items", []) + old_priv, watch, market, prev_doc.get("market"))
     if msg and prev_doc: telegram("TradingRadar\n\n" + msg); notifica(msg, "novita")
     notifiche_giro()
@@ -1763,7 +1795,7 @@ def candles_write(rows, now=None):
     sm = {t: r["ser"] for t, r in pub.items()}
     day = datetime.now(timezone.utc).date().isoformat()
     doc = {"updated": datetime.now(timezone.utc).isoformat(), "hits": hits, "bars": bars,
-           "names": {t: str(pub[t]["n"])[:36] for t in bars}, "stats": candelemod.build_stats(sm.values()),
+           "names": {t: candelemod.nome_corto(pub[t]["n"]) for t in bars}, "stats": candelemod.build_stats(sm.values()),
            "quiz": candelemod.quiz_cases(sm, day, 40)}
     CANDLES.parent.mkdir(exist_ok=True)
     CANDLES.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")

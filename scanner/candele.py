@@ -19,6 +19,14 @@ HORIZON = 5        # sedute dopo la figura su cui si misura com'è andata
 MIN_BARS = 30      # sedute minime per riconoscere figura e contesto
 
 
+def nome_corto(n, lim=36):
+    """Nome tagliato a una parola intera, senza parentesi lasciate aperte."""
+    n = " ".join(str(n or "").split())
+    if len(n) > lim: n = n[:lim + 1].rsplit(" ", 1)[0] if " " in n[:lim + 1] else n[:lim]
+    if n.count("(") > n.count(")"): n = n[:n.rfind("(")]
+    return n.rstrip(" ,(-&/")
+
+
 def pattern_at(o, h, l, c, i):
     """Figura della candela i (ultima chiusa) oppure None. Una sola figura per candela, in ordine di priorità."""
     if i < 1:
@@ -29,13 +37,17 @@ def pattern_at(o, h, l, c, i):
     body = abs(c[i] - o[i]); top = max(o[i], c[i]); bot = min(o[i], c[i])
     uw, lw = h[i] - top, bot - l[i]
     pb = abs(c[i - 1] - o[i - 1])
-    if c[i - 1] < o[i - 1] and c[i] > o[i] and o[i] <= c[i - 1] and c[i] >= o[i - 1] and body > pb:
+    # una seduta minuscola (ETF poco scambiati) disegna qualsiasi figura per caso: sotto 0,6 volte l'oscillazione media valgono solo le candele neutre
+    vera = i < 14 or r >= 0.6 * sum(max(h[k] - l[k], abs(h[k] - c[k - 1]), abs(l[k] - c[k - 1])) for k in range(i - 13, i + 1)) / 14
+    # martello e stella cadente esistono solo dopo un movimento contrario: altrove la stessa forma ha un altro nome e un altro senso
+    prima = c[i - 1] - c[i - 6] if i >= 6 else 0
+    if vera and c[i - 1] < o[i - 1] and c[i] > o[i] and o[i] <= c[i - 1] and c[i] >= o[i - 1] and body > pb:
         return "beng"
-    if c[i - 1] > o[i - 1] and c[i] < o[i] and o[i] >= c[i - 1] and c[i] <= o[i - 1] and body > pb:
+    if vera and c[i - 1] > o[i - 1] and c[i] < o[i] and o[i] >= c[i - 1] and c[i] <= o[i - 1] and body > pb:
         return "seng"
-    if lw >= 0.6 * r and body <= 0.3 * r and uw <= 0.1 * r:
+    if vera and prima < 0 and lw >= 0.6 * r and body <= 0.3 * r and uw <= 0.1 * r:
         return "ham"
-    if uw >= 0.6 * r and body <= 0.3 * r and lw <= 0.1 * r:
+    if vera and prima > 0 and uw >= 0.6 * r and body <= 0.3 * r and lw <= 0.1 * r:
         return "star"
     if body <= 0.1 * r:
         return "doji"
@@ -111,7 +123,7 @@ def hits_today(rows, keep_pred=None, limit=70):
         if not p: continue
         d = PATTERNS[p][1]
         n, why = context_at(o, s["h"], s["l"], s["c"], s.get("v") or [], i, d)
-        out.append({"t": t, "n": str(r["n"])[:36], "s": r["s"], "p": p, "x": n, "w": why, "d": s["d"][-1],
+        out.append({"t": t, "n": nome_corto(r["n"]), "s": r["s"], "p": p, "x": n, "w": why, "d": s["d"][-1],
                     "chg": round(r["m"].get("chg1d", 0), 2), "sc": round(r["sc"]["total"]),
                     "keep": bool(keep_pred and keep_pred(r))})
     # prima i titoli che ti riguardano, poi quelli con più contesto e punteggio
