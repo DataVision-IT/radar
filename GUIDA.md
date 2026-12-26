@@ -837,6 +837,7 @@ Indirizzo: quello del sito con `prova/` in fondo. Si ricava da sola a ogni pubbl
 
 - **Ha:** Piano (ripartizione, broker, entrata, regole, simulazione, crollo), Calcola (Controllo, posizione, costi, BTP), Diario (operazioni, BTP, obiettivo), quattro passi per cominciare, cinque domande per chi prova.
 - **Non ha:** Radar, Candele, watchlist, portafoglio di prova, confronto ETF, notizie, prezzi, notifiche, sincronizzazione. Nessun titolo o ETF suggerito.
+- **Niente cifre già scritte:** capitale, percentuali, regole, costi e ipotesi partono vuoti; finché manca un dato l'app lo chiede e non calcola. Restano solo l'aliquota del 26%, il cambio 1 per i titoli in euro e le ipotesi tecniche della prova di crollo.
 - **Controllo:** titolo, tipo, borsa e prezzo si scrivono a mano. Al posto di "Momento" c'è "Motivo" (l'ho studiato, sta salendo tanto, me l'hanno detto).
 - **Privacy:** la pagina può collegarsi solo al suo sito (CSP), e l'archivio è separato (`tp_*` invece di `ar_*`): sullo stesso telefono non si mescola con la personale.
 - **Limiti:** il codice dei segnali è ancora nel file, spento. Prima della vendita va tolto e l'edizione va spostata in un indirizzo suo.
