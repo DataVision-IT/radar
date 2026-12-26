@@ -1498,7 +1498,7 @@ def quick_main():
                 if ad: cloud_put("extras", "analisti", aw); print(f"[analisti] {ad} titoli letti, {len(aw['t'])} pronti", file=sys.stderr)
             except Exception as e: print(f"[analisti] non aggiornati: {type(e).__name__}", file=sys.stderr)
             try:
-                want_y = [t for t in rec[:5] + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t + rec if t and TICKER_RE.fullmatch(t)]
+                want_y = [t for t in rec[:5] + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t + rec + [t for t in ETF_META if t.endswith(".MI")] if t and TICKER_RE.fullmatch(t)]
                 yw, yd = anni.update(cloud_get("extras", "anni"), want_y, now)
                 if yd: cloud_put("extras", "anni", yw); print(f"[anni] {yd} titoli letti, {len(yw['t'])} pronti; VNGA60.MI: {(yw['t'].get('VNGA60.MI') or {}).get('y')}", file=sys.stderr)
             except Exception as e: print(f"[anni] non aggiornati: {type(e).__name__}", file=sys.stderr)

@@ -35,18 +35,19 @@ def calcola(rows, today=None):
     if len(m) >= 200: out["m12"] = round(sum(m) / len(m), 4)
     return out if y or "m12" in out else {}
 
+class Vuoto(RuntimeError):
+    """La fonte ha risposto, ma senza prezzi per questo titolo."""
+
 def leggi(t):
     import yfinance as yf
     df = yf.Ticker(t).history(period="max", interval="1d", auto_adjust=False).dropna(subset=["Close"])
-    if not len(df): raise RuntimeError("risposta vuota")
+    if not len(df): raise Vuoto(t)
     adj = df["Adj Close"] if "Adj Close" in df else df["Close"]
     return calcola([(i.date(), c, a) for i, c, a in zip(df.index, df["Close"], adj)])
 
-COMUNI = "VWCE.MI SWDA.MI CSSPX.MI EIMI.MI VNGA20.MI VNGA40.MI VNGA80.MI VUSA.MI IWDA.MI EXSA.MI CSNDX.MI SMEA.MI AGGH.MI IEAC.MI XEON.MI".split()   # ETF più usati: pronti prima che qualcuno li apra
-
-def update(old, wanted, now=None, lettore=None, every=86400, cap=8, tieni=60, riposo=1800):
-    now = now or datetime.now(timezone.utc); wanted = list(dict.fromkeys(SEMPRE + list(wanted) + COMUNI))[:tieni]
-    T = {t: v for t, v in ((old or {}).get("t") or {}).items() if t in set(wanted)}; done = tent = 0
+def update(old, wanted, now=None, lettore=None, every=86400, cap=8, tieni=90, riposo=1800):
+    now = now or datetime.now(timezone.utc); wanted = list(dict.fromkeys(SEMPRE + list(wanted)))[:tieni]
+    T = {t: v for t, v in ((old or {}).get("t") or {}).items() if t in set(wanted)}; done = tent = 0; vuoti = []
     if now.timestamp() < FERMO["fino"]: return {"updated": (old or {}).get("updated") or now.isoformat(), "t": T}, 0
     for t in wanted:
         try: age = (now - datetime.fromisoformat(T[t]["r"])).total_seconds()
@@ -55,7 +56,13 @@ def update(old, wanted, now=None, lettore=None, every=86400, cap=8, tieni=60, ri
         if tent >= cap: break
         tent += 1
         try: T[t] = {**(lettore or leggi)(t), "r": now.isoformat()}; done += 1
+        except Vuoto:      # un titolo senza dati non ferma gli altri; tre di fila vuol dire che è la fonte a non rispondere
+            vuoti.append(t)
+            if len(vuoti) >= 3 and not done: print("[anni] tre risposte vuote: mi fermo", file=sys.stderr); FERMO["fino"] = now.timestamp() + riposo; return {"updated": now.isoformat(), "t": T}, 0
         except Exception as e:
             print(f"[anni] lettura non riuscita: {type(e).__name__}", file=sys.stderr); FERMO["fino"] = now.timestamp() + riposo; break
         if lettore is None: time.sleep(.5)
+    if done:
+        for t in vuoti: T[t] = {**(T.get(t) or {}), "r": now.isoformat()}      # si riprova domani
+        if vuoti: print(f"[anni] {len(vuoti)} titoli senza dati alla fonte", file=sys.stderr)
     return {"updated": now.isoformat(), "t": T}, done
