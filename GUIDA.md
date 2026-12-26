@@ -841,3 +841,5 @@ Indirizzo: quello del sito con `prova/` in fondo. Si ricava da sola a ogni pubbl
 - **Privacy:** la pagina può collegarsi solo al suo sito (CSP), e l'archivio è separato (`tp_*` invece di `ar_*`): sullo stesso telefono non si mescola con la personale.
 - **Limiti:** il codice dei segnali è ancora nel file, spento. Prima della vendita va tolto e l'edizione va spostata in un indirizzo suo.
 - Prova automatica: `tests/prova_pubblica.py`.
+
+**Elenco del Radar, 26/12/2026.** Il bordo a sinistra ha lo stesso colore dell'etichetta (trend lungo, non la giornata). L'interruttore "Solo titoli su Trade Republic" sta dentro Filtri e c'è solo se nel Piano il broker è Trade Republic (`brTR()`): con un altro broker non nasconde niente. Per gli ETF le targhette sono tre: costo, proventi, distanza dal massimo.

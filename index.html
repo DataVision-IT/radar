@@ -616,13 +616,13 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
       <p style="margin:0 0 8px"><span class="badge b-EVITA">TREND GIÙ</span> <b>Il prezzo è sotto la media a 200 giorni.</b> Il trend lungo è contro. Nel test sul passato queste azioni sono andate in media un po' peggio delle altre: è un avviso, non un divieto.</p>
       <p style="margin:0 0 8px"><span class="badge b-ENTRA">TREND SU</span> <span class="badge b-WATCH">TREND GIÙ</span> <b>Solo per gli ETF.</b> Dice se il prezzo è sopra o sotto la media a 200 giorni. Non è un invito a entrare o uscire: nel test sul passato, per un ETF, restare dentro ha reso più che inseguire il trend.</p>
       <p style="margin:0" id="legRegime"></p>
-      <div id="legPast"></div>
+      <p class="note" style="margin:8px 0 0">Nell'elenco, il bordo a sinistra ha lo stesso colore dell'etichetta: parla del trend lungo, non di oggi.</p><div id="legPast"></div>
       <p class="note" style="margin:8px 0 0">Sono i criteri del metodo, calcolati sui numeri del titolo. Non sono un consiglio personalizzato e non conoscono i tuoi obiettivi: la scelta resta tua.</p>
     </div></details>
   <div class="srow"><input id="q" type="search" placeholder="Cerca ticker, nome o ISIN" autocomplete="off" aria-label="Cerca titolo"><select id="sortSel" aria-label="Ordina per" style="width:auto"><option value="score">Score</option><option value="rs">Forza relativa</option><option value="ins">Insider</option></select></div>
-  <button type="button" class="trsw" id="trOnly" hidden></button>
   <div class="chips" id="secChips"></div>
   <details class="pdet" id="fltBox" style="margin:6px 0"><summary id="fltSum">Filtri</summary>
+    <button type="button" class="trsw" id="trOnly" hidden></button>
     <div class="chips" id="fltPre" style="margin:8px 0"></div>
     <div class="grid2">
       <div><label for="fTrend">Trend</label><select id="fTrend" data-flt="trend"><option value="">Tutti</option><option value="50">Sopra la media a 50 giorni</option><option value="both">Sopra le medie a 50 e 200</option><option value="below">Sotto la media a 200</option></select></div>
@@ -1295,13 +1295,14 @@ function panorama(k){const C=Array.isArray(k.classes)?k.classes.filter(d=>d&&CLS
   <p class="note" style="margin-top:6px">Rendimento mediano a 3 mesi (prezzi nella valuta di quotazione). Tocca una riga per vedere gli strumenti. Dice dove c'è slancio adesso, non cosa comprare: per decidere servono costi, tempi e rischio di ogni strumento.</p></details>`}
 function ring(v){const col=v>=70?'var(--up)':v>=55?'var(--wn)':'var(--mu)',w=Math.max(0,Math.min(100,+v||0));
   return`<div class="ring" title="Score ${w} su 100"><b class="num" style="color:${col}">${w}</b><i><u style="width:${w}%;background:${col}"></u></i></div>`}
-function tagsOf(x){const t=[],m=x.m,s=x.sc,e=x.x||{};
+function tagsOf(x){const t=[],m=x.m,s=x.sc,e=x.x||{},giu=(1-m.price/m.high52)*100,mx=!(giu>=.05)?'Al massimo di un anno':nfmt(giu,1)+'% sotto il massimo di un anno';
+  if(etfGr(x)){const te=num(x.ter);if(te===te)t.push(['Costa '+f2(te)+'% l\'anno','']);if(x.pol==='acc'||x.pol==='dist')t.push([x.pol==='acc'?'Accumulazione':'Distribuzione','']);t.push([mx,'']);return t}
   if(s.breakout)t.push(['Breakout ×'+f2(m.volRatio)+' vol','']);if(s.pullback)t.push(['Pullback SMA50','']);
   if(e.ins)t.push(['Insider: '+e.ins.n+(e.ins.n===1?' acquisto':' acquirenti')+' · $'+kfmt(e.ins.v),'hi']);
   if(e.vcp)t.push(['VCP','hi']);if(e.sec)t.push(['Settore forte','']);if(e.base)t.push(['Base stretta','hi']);if(e.rsLead)t.push(['RS sui massimi','hi']);
   if(x.rs!=null)t.push(['RS '+x.rs,x.rs>=85?'hi':'']);
   t.push([m.price>m.sma200?(m.sma50>m.sma200?'Trend rialzista':'Sopra SMA200'):'Sotto SMA200','']);
-  t.push(['RSI '+Math.round(m.rsi),'']);t.push([sgn((m.price/m.high52-1)*100)+' da max 52w','']);
+  t.push(['RSI '+Math.round(m.rsi),'']);t.push([mx,'']);
   if(!x.fund&&x.s!=='ETF')t.push(['fondamentali n.d.','']);
   if(x.s==='ETF'){const te=num(x.ter);if(te===te)t.push(['TER '+f2(te)+'%','']);if(x.pol==='acc'||x.pol==='dist')t.push([x.pol==='acc'?'Accumulazione':'Distribuzione',''])}
   if(e.er&&daysTo(e.er)<=14){const d=daysTo(e.er);t.push(['Conti tra '+d+(d===1?' giorno':' giorni'),'wn'])}
@@ -1319,13 +1320,16 @@ function fltOk(x,f){const m=x.m||{},p=+m.price,a50=+m.sma50,a200=+m.sma200,r=+m.
   if(f.vol==='hi'&&!(fin(v)&&v>=1.5))return false;
   if(f.vol==='lo'&&!(fin(v)&&v<=0.7))return false;return true}
 function fltCount(){return Object.keys(state.flt).filter(k=>state.flt[k]).length}
-function renderFilters(){const n=fltCount();$('fltSum').textContent=n?`Filtri (${n} attiv${n===1?'o':'i'})`:'Filtri';
+function fltTxt(){const n=fltCount(),h=state.trHid;return(n?`Filtri (${n} attiv${n===1?'o':'i'})`:'Filtri')+(h>=0?' · solo Trade Republic'+(h?` (${h} nascosti)`:''):'')}
+function renderFilters(){const n=fltCount();$('fltSum').textContent=fltTxt();
   document.querySelectorAll('[data-flt]').forEach(e=>{e.value=state.flt[e.dataset.flt]||''});
   $('fltPre').innerHTML=FLT_PRE.map((p,i)=>`<button data-fpre="${i}" class="${Object.keys(p[1]).length===n&&Object.keys(p[1]).every(k=>state.flt[k]===p[1][k])?'on':''}">${esc(p[0])}</button>`).join('')}
 /* acquistabili su Trade Republic: segno messo dallo scanner (elenco ufficiale). Senza il segno su nessun titolo il filtro non esiste */
 /* le cripto non stanno in quell'elenco (Trade Republic le vende a parte): non si nascondono */
 function trOk(x){return !!x.tr||x.dom==='CRYPTO'}
-function trReady(){return state.items.some(x=>x.tr)}
+/* vale solo se il broker scelto nel Piano è Trade Republic: per gli altri l'elenco non dice niente */
+function brTR(){const p=profClean(state.plan.prof);return p.bk==='tr'||/trade\s*republic/i.test(p.broker)}
+function trReady(){return brTR()&&state.items.some(x=>x.tr)}
 state.trOnly=lsGet('ar_tr',true)!==false;
 function renderRadar(){
   try{renderHighlights()}catch(e){}
@@ -1340,6 +1344,7 @@ function renderRadar(){
   else if(state.sector!=='Tutti')L=L.filter(x=>x.s===state.sector);
   if(fltCount()){const f=state.flt;L=L.filter(x=>fltOk(x,f))}
   const hasTr=trReady(),nT=L.length;if(hasTr&&state.trOnly&&!q)L=L.filter(trOk);const tb=$('trOnly');tb.hidden=!hasTr||!!q;if(hasTr){tb.setAttribute('aria-pressed',String(state.trOnly));tb.innerHTML=`<i aria-hidden="true"></i><span>Solo titoli su Trade Republic</span><span class="note">${state.trOnly&&nT>L.length?(nT-L.length)+' nascosti':''}</span>`}
+  state.trHid=hasTr&&state.trOnly&&!q?nT-L.length:-1;$('fltSum').textContent=fltTxt();
   const key={score:x=>x.sc.total,rs:x=>x.rs||0,ins:x=>(x.x.ins&&x.x.ins.v)||0}[state.sort];const rk=x=>{if(!q)return 0;const t=x.t.toLowerCase(),b=t.split('.')[0],nm=String(x.n||'').toLowerCase();return t===q||b===q?0:b.startsWith(q)?1:t.includes(q)?2:nm.startsWith(q)||nm.includes(' '+q)?3:4};
   const EN=x=>x.sc.signal==='ENTRA'?1:0,FU=x=>x.fund||x.s==='ETF'?1:0;L.sort((a,b)=>rk(a)-rk(b)||key(b)-key(a)||b.sc.total-a.sc.total||EN(b)-EN(a)||FU(b)-FU(a)||(b.rs||0)-(a.rs||0));
   const ent=state.items.filter(x=>x.sc.signal==='ENTRA').length,pre=state.items.filter(EARLY).length,st=state.data.stats;
@@ -1347,7 +1352,7 @@ function renderRadar(){
   try{const lr=$('legRegime');if(lr)lr.innerHTML=state.market&&state.market.regime==='ribassista'?'<b>Oggi il mercato è ribassista:</b> la regola dell\'app è stare fermi o ridurre molto, anche davanti a un DA VALUTARE.':''}catch(e){}
   renderFilters();if(fltCount())$('radarSum').textContent+=` · filtrati: ${L.length}`;
   const shown=L.slice(0,state.shown);
-  $('radarList').innerHTML=shown.length?shown.map(x=>`<div class="card item s-${esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row">${ring(x.sc.total)}<div class="grow"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span>${sigBadge(x)}</div><div class="nm">${esc(x.n)}${x.s?' · '+esc(SEC_LABEL[x.s]||x.s):''}</div></div></div>
+  $('radarList').innerHTML=shown.length?shown.map(x=>`<div class="card item s-${etfGr(x)?(x.m.price>x.m.sma200?'ENTRA':'WATCH'):esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row">${ring(x.sc.total)}<div class="grow"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span>${sigBadge(x)}</div><div class="nm">${esc(x.n)}${x.s?' · '+esc(SEC_LABEL[x.s]||x.s):''}</div></div></div>
     <div class="row between" style="margin-top:8px"><div data-px="${esc(x.t)}">${pxInner(x)}</div>${spark(x.c||x.spark||[])}</div>
     <div class="tags">${tagsOf(x).map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div></div>`).join(''):`<div class="empty">Nessun titolo in questa vista${fltCount()?': prova ad azzerare i filtri':''}.</div>`;
   const more=$('moreBtn');more.style.display=L.length>shown.length?'inline-block':'none';more.textContent=`Mostra altri ${Math.min(40,L.length-shown.length)} (restano ${L.length-shown.length})`}
@@ -1718,9 +1723,9 @@ function renderIdx(){const el=$('idxBox');if(!el)return;const q=state.q.trim();i
   if(state.index===undefined){loadIndex();return}
   if(state.trade===undefined)loadTrade();
   const M=idxMatches(),TR=tradeMatches(),listEmpty=!$('radarList').querySelector('.item');
-  if(!M.length&&!TR.length){el.innerHTML=listEmpty?`<div class="note" style="margin:8px 2px">${state.index===null||state.trade===null?'Sto cercando fra tutti i titoli…':state.indexErr?'Non riesco a leggere l\'elenco completo dei titoli. Riprova fra poco.':'Nessun titolo con questo nome, né tra quelli analizzati né nell\'elenco di Trade Republic. Prova con l\'ISIN o con una parola sola.'}</div>`:'';return}
+  if(!M.length&&!TR.length){el.innerHTML=listEmpty?`<div class="note" style="margin:8px 2px">${state.index===null||state.trade===null?'Sto cercando fra tutti i titoli…':state.indexErr?'Non riesco a leggere l\'elenco completo dei titoli. Riprova fra poco.':'Nessun titolo con questo nome, né tra quelli analizzati né nell\'elenco completo. Prova con l\'ISIN o con una parola sola.'}</div>`:'';return}
   const fol=new Set(state.watch.map(w=>w.t));
-  el.innerHTML=(M.length?`<div class="hlh"><b>Altri titoli analizzati</b><span class="note">prezzi dell'ultima scansione</span></div>${M.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[0])}</div><div class="nm note">${esc(a[1])}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${f2(a[4])}</div><div class="num ${a[5]>=0?'good':'bad'}" style="font-size:12.5px">${sgn(a[5])}</div></div><button class="btn ghost sm" data-idx-follow="${esc(a[0])}" ${fol.has(a[0])?'disabled':''}>${fol.has(a[0])?'Seguito':'Segui'}</button></div>`).join('')}<p class="note" style="margin:0 2px">Punteggio e grafico completo compaiono dopo la prossima scansione: tocca Segui e il titolo viene aggiunto alla watchlist (entro un paio d'ore).</p>`:'')+(TR.length?`<div class="hlh" style="margin-top:10px"><b>Su Trade Republic</b><span class="note">elenco ufficiale${/^\d{4}-\d{2}-\d{2}$/.test(state.tradeAt||'')?' del '+state.tradeAt.slice(8,10)+'/'+state.tradeAt.slice(5,7):''}</span></div>${TR.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[3]||a[1])}</div><div class="nm note">${a[3]?esc(a[1])+' · ':''}${a[2]==='E'?'ETF o simile · ':''}${esc(a[0])}</div></div>${a[3]?`<button class="btn ghost sm" data-idx-follow="${esc(a[3])}" ${fol.has(a[3])?'disabled':''}>${fol.has(a[3])?'Seguito':'Segui'}</button>`:'<span class="note" style="flex:none">senza prezzi</span>'}</div>`).join('')}<p class="note" style="margin:0 2px">Con Segui il titolo entra nella watchlist e viene analizzato alla prossima scansione. «Senza prezzi» vuol dire che si può comprare su Trade Republic, ma le nostre fonti gratuite non lo quotano.</p>`:'')}
+  el.innerHTML=(M.length?`<div class="hlh"><b>Altri titoli analizzati</b><span class="note">prezzi dell'ultima scansione</span></div>${M.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[0])}</div><div class="nm note">${esc(a[1])}</div></div><div style="text-align:right"><div class="num" style="font-weight:700">${f2(a[4])}</div><div class="num ${a[5]>=0?'good':'bad'}" style="font-size:12.5px">${sgn(a[5])}</div></div><button class="btn ghost sm" data-idx-follow="${esc(a[0])}" ${fol.has(a[0])?'disabled':''}>${fol.has(a[0])?'Seguito':'Segui'}</button></div>`).join('')}<p class="note" style="margin:0 2px">Punteggio e grafico completo compaiono dopo la prossima scansione: tocca Segui e il titolo viene aggiunto alla watchlist (entro un paio d'ore).</p>`:'')+(TR.length?`<div class="hlh" style="margin-top:10px"><b>${brTR()?'Su Trade Republic':'Altri titoli quotati'}</b><span class="note">elenco ufficiale${/^\d{4}-\d{2}-\d{2}$/.test(state.tradeAt||'')?' del '+state.tradeAt.slice(8,10)+'/'+state.tradeAt.slice(5,7):''}</span></div>${TR.map(a=>`<div class="card idxr"><div class="grow"><div class="tk">${esc(a[3]||a[1])}</div><div class="nm note">${a[3]?esc(a[1])+' · ':''}${a[2]==='E'?'ETF o simile · ':''}${esc(a[0])}</div></div>${a[3]?`<button class="btn ghost sm" data-idx-follow="${esc(a[3])}" ${fol.has(a[3])?'disabled':''}>${fol.has(a[3])?'Seguito':'Segui'}</button>`:'<span class="note" style="flex:none">senza prezzi</span>'}</div>`).join('')}<p class="note" style="margin:0 2px">Con Segui il titolo entra nella watchlist e viene analizzato alla prossima scansione. «Senza prezzi» vuol dire che si può comprare su Trade Republic, ma le nostre fonti gratuite non lo quotano.</p>`:'')}
 function followFromSearch(t){if(!TK_OK.test(t)||state.watch.some(w=>w.t===t))return;const w={t,note:'Dalla ricerca',target:0,addedAt:new Date().toISOString()};state.watch.push(w);dbSet('watch/'+safeId(t),w);persist();renderIdx();renderDiary()}
 /* ---- Grafico interattivo: trascina il dito per leggere data e prezzo, scegli il periodo, medie, volumi, schermo intero ---- */
 function ichClean(o){const r=o&&ICH_R.some(a=>a[0]===o.r)?o.r:'3M';return{r,sma:!(o&&o.sma===false),st:!(o&&o.st===false),rsi:!(o&&o.rsi===false),est:!!(o&&o.est===true),ersi:!!(o&&o.ersi===true),vol:!!(o&&o.vol===true)}}   // le medie sono accese di default
@@ -2079,7 +2084,7 @@ function venOf(t){return/\.MI$/.test(t||'')?'mi':curOf(t||'')==='€'?'ue':'us'}
 /* importo minimo perché comprare e vendere costi al massimo l'1%; null se con questi costi non succede mai */
 function minOrd(ven){const f=a=>2*ordCost(a,ven,c)/a,c=costi();if(f(1e7)>.01)return null;let lo=1,hi=1e7;if(f(lo)<=.01)return lo;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(f(m)>.01)lo=m;else hi=m}return hi}
 function profFill(){const p=profClean(state.plan.prof);[['pYears','years'],['pGoal','goal'],['pBroker','broker'],['pFix','fix'],['pPct','pct'],['pFx','fx'],['pTax','tax'],['pMin','min'],['pEst','est'],['pMax','max'],['pBk','bk']].forEach(([id,k])=>{const e=$(id);if(e&&document.activeElement!==e)e.value=p[k]});applyProfile()}
-function profBk(){const b=$('pBk').value,o=BRK[b],p=profClean(state.plan.prof);const v={broker:o?o.broker:b?'':''};BRK_K.forEach(k=>v[k]=o?o[k]:b?p[k]:'');state.plan.prof=profClean(Object.assign(p,v,{bk:b}));savePlan();if(document.activeElement)document.activeElement.blur();profFill()}
+function profBk(){const b=$('pBk').value,o=BRK[b],p=profClean(state.plan.prof);const v={broker:o?o.broker:b?'':''};BRK_K.forEach(k=>v[k]=o?o[k]:b?p[k]:'');state.plan.prof=profClean(Object.assign(p,v,{bk:b}));savePlan();if(state.items.length)renderRadar();if(document.activeElement)document.activeElement.blur();profFill()}
 function profRead(save){state.plan.prof=profClean({years:$('pYears').value,goal:$('pGoal').value,broker:$('pBroker').value,fix:$('pFix').value,pct:$('pPct').value,fx:$('pFx').value,tax:$('pTax').value,min:$('pMin').value,est:$('pEst').value,max:$('pMax').value,bk:$('pBk').value});const p=state.plan.prof,o=BRK[p.bk];if(o&&BRK_K.some(k=>p[k]!==o[k])){p.bk='alt';$('pBk').value='alt'}else if(!p.bk&&BRK_K.some(k=>p[k]!=='')){p.bk='alt';$('pBk').value='alt'}if(save)savePlan();applyProfile()}
 function applyProfile(){const p=profClean(state.plan.prof);
   [['kFix','fix',1],['kPct','pct',0],['kFx','fx',.25],['kTax','tax',26],['kMin','min',0],['kEst','est',0],['kMax','max',0]].forEach(([id,k,d])=>{const e=$(id);if(e&&document.activeElement!==e)e.value=p[k]!==''?p[k]:d});
