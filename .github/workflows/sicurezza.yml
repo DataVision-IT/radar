@@ -71,6 +71,7 @@ jobs:
       - run: python tests/prova_pubblica.py
       - run: python tests/prova_porta.py
       - run: python tests/prova_storico.py
+      - run: python tests/prova_coerenza.py
       - run: python tests/prova_andamento.py
       - run: python tests/prova_scheda_etf.py
       - run: python tests/prova_titoli.py

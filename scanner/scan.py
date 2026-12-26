@@ -10,6 +10,7 @@ Imbuto:
 Scrive data/market.json e manda un solo riepilogo Telegram con le novità.
 La logica di score è identica a quella di index.html: se la cambi qui, cambiala anche lì."""
 import csv, io, json, math, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+from bisect import bisect_right
 from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 
@@ -1020,10 +1021,13 @@ def signals_update(doc, rows, regime=None, now=None):
         for h in SIG_H:
             k = str(h)
             if k in e.get("res", {}) or i + h >= n_ok: continue
+            fine = ser["d"][i + h]
+            if n_spy and spy["d"][n_spy - 1] < fine: continue      # l'indice non ha ancora chiuso quel giorno: si misura al giro dopo
             ret = (ser["c"][i + h] / e["p"] - 1) * 100
             ex = None
-            j = sp_idx.get(e["d"])
-            if j is not None and j + h < n_spy: ex = round(ret - (spy["c"][j + h] / spy["c"][j] - 1) * 100, 2)
+            if n_spy:   # stesse DATE, non stesso numero di sedute: le Borse hanno feste diverse e il conto si sfasava
+                a, b = bisect_right(spy["d"], e["d"], 0, n_spy) - 1, bisect_right(spy["d"], fine, 0, n_spy) - 1
+                if a >= 0: ex = round(ret - (spy["c"][b] / spy["c"][a] - 1) * 100, 2)
             stop = 1 if min(ser["l"][i + 1:i + h + 1]) <= e["p"] * (1 - e["r"]) else 0
             e.setdefault("res", {})[k] = [round(ret, 2), ex, stop]
     base = {d: dict(v) for d, v in (doc.get("base") or {}).items() if isinstance(v, dict) and d >= cut}
@@ -1047,7 +1051,7 @@ def signals_update(doc, rows, regime=None, now=None):
         if not v: return None
         ex = [a[1] for a in v if a[1] is not None]
         return {"n": len(v), "pos": round(100 * sum(1 for a in v if a[0] > 0) / len(v)), "med": round(med([a[0] for a in v]), 2),
-                "exc": round(med(ex), 2) if ex else None, "stop": round(100 * sum(a[2] for a in v) / len(v))}
+                "exc": round(med(ex), 2) if ex else None, "avg": round(sum(a[0] for a in v) / len(v), 2), "exa": round(sum(ex) / len(ex), 2) if ex else None, "stop": round(100 * sum(a[2] for a in v) / len(v))}
     summary = {str(h): stats(log, h) for h in SIG_H}
     by = {}
     for c in sorted({e["ac"] for e in log}):

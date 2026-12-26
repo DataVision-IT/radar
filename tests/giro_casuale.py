@@ -1,7 +1,7 @@
 """Giro a caso sull'app vera: schermate, titoli, calcoli e grafici scelti a sorte, su un telefono da 360 px.
 Cerca errori, valori rotti, cose che escono dallo schermo e grafici che TradingView non riconosce.
 SITO = indirizzo da provare (predefinito: quello online). SEME = ripete lo stesso giro. Scrive /tmp/giro.txt."""
-import os, random, re, sys, time
+import json, os, random, re, sys, time
 from playwright.sync_api import sync_playwright
 SITO = os.getenv('SITO', 'https://datavision-it.github.io/radar/'); SEME = os.getenv('SEME') or time.strftime('%Y%m%d%H'); R = random.Random(SEME); N = int(os.getenv('TITOLI', '30')); G = int(os.getenv('GRAFICI', '8'))
 guai = {}; fatti = 0
@@ -30,6 +30,14 @@ with sync_playwright() as p:
     pg.goto(SITO + ('&' if '?' in SITO else '?') + 'nointro'); [None for _ in range(120) if not pg.evaluate("typeof state!=='undefined'&&!!state.items&&state.items.length>20") and not pg.wait_for_timeout(500)]; pg.wait_for_timeout(2500)   # niente wait_for_function: la CSP dell'app vieta eval
     if pg.evaluate("state.data&&state.data.source==='demo'") and 'github.io' in SITO: guaio('apertura', 'dati demo al posto di quelli veri')
     I = pg.evaluate("state.items.map(i=>({t:i.t,s:i.s,isin:i.isin||''}))"); print('seme', SEME, '-', len(I), 'titoli in elenco')
+    # l'app deve dire le stesse cose del programma che prepara i dati (coerenza.py lascia qui i valori rifatti a parte)
+    try: CO = json.load(open('/tmp/coerenza.json'))
+    except (OSError, ValueError): CO = {}
+    if CO.get('sig'):
+        A = {t: [s, n] for t, s, n in pg.evaluate("state.items.filter(i=>i.sc).map(i=>[i.t,i.sc.signal,i.sc.total])")}; D = [t for t in A if t in CO['sig'] and A[t] != CO['sig'][t]]
+        print('etichette confrontate:', sum(t in A for t in CO['sig']), 'diverse:', len(D))
+        if len(D) > 3: guaio('elenco', 'etichetta o punteggio diversi tra app e programma: %d (%s)' % (len(D), ', '.join(D[:4])))
+    if CO.get('bt'): pg.evaluate("b=>{state.bt=b;renderBt()}", CO['bt'])   # il test sul passato è nell'archivio privato: senza, quel riquadro non veniva mai guardato
     # gruppi diversi, così capitano anche le borse e i tipi rari
     gr = {}
     for x in I: gr.setdefault(('ETF ' if x['s'] == 'ETF' else '') + (x['t'].rsplit('.', 1)[1] if re.search(r'\.[A-Z]{1,2}$', x['t']) else 'USA' if '-USD' not in x['t'] else 'cripto'), []).append(x)
