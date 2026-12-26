@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Edizione pubblica: niente segnali né dati di borsa, nessuna connessione esterna, archivio separato, percorso guidato e Controllo a mano."""
+import http.server, os, re, sys, tempfile, threading, functools
+from playwright.sync_api import sync_playwright
+QUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(QUI, 'tools'))
+import pubblica
+bad = 0
+def chk(ok, t):
+    global bad; bad += not ok; print(('ok   ' if ok else 'FAIL ') + t)
+D = tempfile.mkdtemp(); H = pubblica.crea(os.path.join(D, 'prova')); FOTO = sys.argv[1] if len(sys.argv) > 1 else ''
+csp = re.search(r'Content-Security-Policy" content="([^"]+)"', H).group(1)
+chk("connect-src 'self';" in csp and 'frame-src' not in csp and 'https:' not in csp, 'la pagina può parlare solo con il suo sito')
+class S(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8977), functools.partial(S, directory=D)); threading.Thread(target=srv.serve_forever, daemon=True).start()
+# la CSP aggiorna a https: in locale si toglie solo quella voce
+p_ = os.path.join(D, 'prova', 'index.html'); open(p_, 'w', encoding='utf-8').write(H.replace('; upgrade-insecure-requests', ''))
+with sync_playwright() as p:
+    b = p.chromium.launch(); cx = b.new_context(viewport={'width': 360, 'height': 780}, device_scale_factor=2, bypass_csp=False, service_workers='block'); pg = cx.new_page(); er, rq = [], []
+    pg.on('pageerror', lambda e: er.append(str(e))); pg.on('console', lambda m: er.append(m.text) if m.type == 'error' else None); pg.on('request', lambda r: rq.append(r.url))
+    pg.goto('http://127.0.0.1:8977/prova/index.html?nointro'); pg.wait_for_timeout(1500)
+    vis = lambda s: pg.locator(s).first.is_visible()
+    foto = lambda n: pg.screenshot(path=f'{FOTO}/{n}.png') if FOTO else None
+    chk(pg.locator('.tabbar button:visible').all_inner_texts() == ['Piano', 'Calcola', 'Diario'], 'tre sezioni: Piano, Calcola, Diario'); chk(vis('#t-plan') and not vis('#t-radar'), 'si apre sul Piano')
+    chk(not [u for u in rq if '/data/' in u or '127.0.0.1' not in u and not u.startswith('data:')], 'nessun dato di borsa scaricato %s' % [u for u in rq if '/data/' in u][:2])
+    chk(vis('#legalBar') and vis('#inizio') and '0 di 4' in pg.inner_text('#inizio'), 'avvertenza e percorso in quattro passi'); foto('1')
+    pg.click('[data-ack]'); chk(not vis('#legalBar'), 'avvertenza letta'); foto('2')
+    TX = []
+    def leggi():
+        TX.append(pg.evaluate("[...document.querySelectorAll('.tab.on details')].forEach(d=>d.open=true),document.querySelector('.tab.on').innerText"))
+        w = pg.evaluate("document.documentElement.scrollWidth"); chk(w <= 360, 'nessuno scorrimento di lato (%s)' % w)
+    pg.click('[data-passo="cap"]'); pg.wait_for_timeout(500); pg.fill('#pCap', '20000'); chk('1 di 4' in pg.inner_text('#inizio'), 'primo passo fatto')
+    pg.click('[data-passo="bk"]'); pg.wait_for_timeout(500); pg.select_option('#pBk', 'fi'); pg.wait_for_timeout(200); chk('2 di 4' in pg.inner_text('#inizio'), 'broker scelto')
+    pg.click('[data-passo="str"]'); pg.wait_for_timeout(500); chk('3 di 4' in pg.inner_text('#inizio') and '−' in pg.inner_text('#stressOut'), 'prova di crollo con i suoi numeri')
+    for e in ('subito', 'due', 'rate'): pg.evaluate("document.getElementById('entryBox').open=true"); pg.click(f'[data-entry="{e}"]'); leggi()
+    pg.evaluate("scrollTo(0,0)"); pg.click('[data-passo="chk"]'); pg.wait_for_timeout(200); chk(vis('#xNm') and not vis('#xTk'), 'Controllo: il titolo si scrive a mano')
+    pg.fill('#xNm', '<b>Enel'); pg.fill('#xEur', '1000'); pg.click('[data-xh="lungo"]'); t = pg.inner_text('#chkV'); chk('Fermati' in t or 'Quasi' in t, 'semaforo senza prezzi di borsa')
+    pg.select_option('#xTipo', 'etf'); pg.click('[data-xr="si"]'); pg.click('[data-xn="no"]'); pg.click('[data-xm="studio"]'); chk('Controlli superati' in pg.inner_text('#chkV') and 'BENLESS' not in t and '<' not in pg.inner_text('#chkV'), 'tutto a posto: verde'); foto('3'); leggi()
+    pg.click('[data-xm="detto"]'); chk('Fermati' in pg.inner_text('#chkV') and 'Il motivo non è tuo' in pg.inner_text('#chkOut'), 'comprare perché te l\'hanno detto: rosso')
+    pg.select_option('#xTipo', 'az'); pg.click('[data-xh="breve"]'); chk('Manca lo stop' in pg.inner_text('#chkOut'), 'breve: chiede lo stop'); pg.fill('#xStop', '9'); chk('Manca il prezzo' in pg.inner_text('#chkOut'), 'breve: chiede il prezzo')
+    pg.fill('#xPx', '10'); pg.click('[data-xm="studio"]'); chk('100,00' in pg.inner_text('#chkOut') and '(10,0%)' in pg.evaluate("document.getElementById('chkOut').textContent"), 'perdita calcolata: 10% di 1.000'); leggi(); foto('4')
+    pg.click('[data-xj]'); pg.wait_for_timeout(200); chk(vis('#jTk') and pg.input_value('#jSh') == '100' and pg.input_value('#jEn') == '10', 'dal Controllo al Diario')
+    pg.fill('#jNote', 'Conti in crescita, esco sotto 9'); pg.click('#jAdd'); pg.wait_for_timeout(100)
+    if 'comunque' in pg.inner_text('#jAdd'): pg.click('#jAdd')
+    chk('BENEL' in pg.inner_text('#tradeList') or 'ENEL' in pg.inner_text('#tradeList'), 'operazione registrata'); leggi()
+    for v in ('btp', 'goal'): pg.click(f'[data-dv="{v}"]'); leggi()
+    foto('5')
+    for v in ('pos', 'costi', 'btp'): pg.click('.tabbar [data-tab="calc"]'); pg.click(f'[data-cv="{v}"]'); leggi()
+    pg.click('.tabbar [data-tab="plan"]'); chk(not vis('#inizio'), 'percorso finito: il riquadro sparisce'); pg.evaluate("scrollTo(0,0)"); foto('6')
+    pg.evaluate("goTab('radar')"); chk(vis('#t-plan'), 'il Radar non si apre nemmeno chiedendolo') if True else None
+    pg.click('#fbGo'); pg.click('[data-fb="chiaro|0"]'); pg.click('[data-fb="paga|1"]'); pg.fill('#fbNo', 'Il target'); x = pg.evaluate("fbTxt()"); chk('serve? Sì' in x and '3-5 €' in x and 'Il target' in x and '20000' not in x and '20.000' not in x, 'risposte pronte da inviare, senza importi'); foto('7')
+    pg.click('[data-set-back]'); TX.append(pg.inner_text('#sheetBody')); foto('8')
+    for k in ('dati', 'legal'): pg.evaluate(f"openSettings('{k}')"); pg.evaluate("document.querySelectorAll('#sheetBody details').forEach(d=>d.open=true)"); TX.append(pg.inner_text('#sheetBody'))
+    T = '\n'.join(TX); v = sorted(set(re.findall(r'DA VALUTARE|DA SEGUIRE|TREND SU|TREND GIÙ|Supabase|Telegram|Finnhub|Yahoo|watchlist|Watchlist|dal Radar|nel Radar|XEON|VNGA|SWDA|VWCE|Vanguard|undefined|NaN', T)))
+    chk(not v, 'nei testi niente segnali, servizi o ETF nominati %s' % [(k, T[max(0, T.find(k) - 60):T.find(k) + 30]) for k in v])
+    ks = pg.evaluate("Object.keys(localStorage)"); chk(ks and all(k.startswith('tp_') for k in ks), 'archivio separato da quello personale %s' % ks)
+    pg.reload(); pg.wait_for_timeout(1200); chk(pg.input_value('#pCap') == '20000', 'i dati restano dopo la riapertura')
+    chk(not er, 'nessun errore %s' % er[:3]); b.close()
+srv.shutdown(); print('TUTTO OK' if not bad else f'{bad} FAIL'); sys.exit(bool(bad))

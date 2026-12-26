@@ -112,6 +112,9 @@ body:has(.sheet.on){overflow:hidden}
 .sheet>div{background:var(--bg);border:1px solid var(--bd);border-top:2px solid var(--ac);border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:92vh;overflow:auto;padding:16px 14px calc(22px + env(safe-area-inset-bottom))}
 #btpOut td:last-child{white-space:nowrap}.isn{display:block;background:none;border:0;padding:8px 12px 8px 0;margin:-2px 0 -6px;min-height:32px;color:var(--mu);font:inherit;font-size:12.5px;letter-spacing:.02em;text-align:left;cursor:pointer}.wl{padding:11px 14px}.wl .x{width:30px;height:30px;color:var(--mu)}
 .x{flex:none;background:var(--s2);border:0;color:var(--tx);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer}
+html[data-ed=pub] .no-pub,html:not([data-ed=pub]) .solo-pub{display:none!important}
+.sceg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sceg button{line-height:1.25;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font:inherit;font-size:13.5px}.sceg button.on{border-color:var(--ac);color:var(--ac);font-weight:700}
+.iniz{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;background:none;border:0;border-top:1px solid var(--bd);color:var(--tx);font:inherit;text-align:left}.iniz:first-of-type{border-top:0}.iniz>i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--mono);background:var(--s2);color:var(--ac);border:1px solid var(--bd)}.iniz.ok>i{background:var(--up);color:#06210f;border-color:var(--up)}.iniz.ok b{color:var(--mu);font-weight:500}.iniz span{flex:1;min-width:0}.iniz .note{display:block}
 .fold>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:36px 1fr 14px;gap:1px 12px;align-items:center;min-height:44px}.fold>summary::-webkit-details-marker{display:none}.fold>summary .seti{grid-row:1/3}.fold>summary b{font-size:16px;line-height:1.25;align-self:end}.fold>summary .note{grid-column:2;font-size:13px;line-height:1.35;align-self:start}.fold>summary .note b{font-size:inherit}.fold>summary .note b:not(.good):not(.bad):not(.warn){color:var(--tx)}.fold>summary::after{content:'';grid-column:3;grid-row:1/3;width:8px;height:8px;border-right:2px solid var(--ac);border-bottom:2px solid var(--ac);transform:rotate(45deg);transition:transform .22s}.fold[open]>summary::after{transform:rotate(-135deg)}.fold[open]>summary{margin-bottom:14px}.fold[open]{border-color:#3a3a42}.fold[open]>*:not(summary){animation:foldIn .26s ease both}@keyframes foldIn{from{opacity:0;transform:translateY(-6px)}}
 #planPick,#diaryPick,#calcPick{position:sticky;top:0;z-index:6;background:var(--bg);padding-top:8px;padding-bottom:10px;margin-bottom:2px}.tdp{background:var(--s2);border:1px solid var(--bd);border-radius:99px;color:var(--tx);font:600 13px system-ui;padding:7px 12px;min-height:36px;cursor:pointer}.lite{display:flex;gap:7px;margin:0 0 2px}.lite i{flex:1;height:8px;border-radius:99px;background:var(--c);animation:barIn .5s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}.vrd{border-radius:14px;padding:16px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 15%,#17171b),#121215)}.vrd h3{all:unset;display:block;font:600 22px/1.2 var(--serif);color:var(--c);margin:12px 0 4px}.sn{display:flex;gap:6px;margin-top:6px}.sn button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font:600 14px system-ui;cursor:pointer}.sn button.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 16%,var(--s2));color:var(--ac)}.pgt{font:600 25px/1.15 var(--serif);margin:6px 0 2px}.pgs{margin:0 0 12px}.alloc i{transition:width .32s ease;transform-origin:left;animation:barIn .6s cubic-bezier(.2,.8,.2,1) both}.alloc i+i{border-left:2px solid var(--s1)}@keyframes barIn{from{transform:scaleX(0)}}
 .lg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.lg3 span{display:block}.lg3 .t{font-size:12.5px;color:var(--mu)}.lg3 .v{font:600 19px/1.2 var(--serif);margin-top:2px}.lg3 .p{font-size:12.5px;color:var(--mu)}
@@ -179,6 +182,7 @@ body.locked>*:not(#lock){visibility:hidden}
 <div class="iw">TradingRadar</div><div class="il"></div><div class="is">Dove guardare, quando agire</div>
 </div>
 <script>/* INTRO TradingRadar: ogni animazione è una funzione del tempo su un solo canvas; alla fine si entra nella candela d'oro e dentro c'è l'app vera */
+var PUB=document.documentElement.dataset.ed==='pub';   // edizione pubblica: solo calcoli, nessun segnale e nessun dato di borsa (tools/pubblica.py)
 window.IntroTR=(function(){
 const GO='#f2c14e',INK='#f4f1ea',GR='#8e8e9a',WK='#6b6b78',TAU=Math.PI*2;
 const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,P=(t,a,d)=>cl((t-a)/d),lp=(a,b,k)=>a+(b-a)*k;
@@ -648,7 +652,9 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
 <section class="tab" id="t-plan">
   <h2 class="pgt">Piano</h2>
   <p class="note pgs">Quanto investire, come entrare e quanto rischiare.</p>
-  <div class="chips cdtabs" id="planPick"><button type="button" data-pl="allocBox" class="on">Ripartizione</button><button type="button" data-pl="profCard">Broker</button><button type="button" data-pl="entryBox">Entrata</button><button type="button" data-pl="rulesBox">Regole</button><button type="button" data-pl="simBox">Simulazione</button><button type="button" data-pl="cmpBox">Confronto ETF</button><button type="button" data-pl="stressBox">Crollo</button><button type="button" data-pl="ckBox">Prima di partire</button></div>
+  <div class="solo-pub" id="avvisi"></div>
+  <div class="card solo-pub" id="inizio" hidden></div>
+  <div class="chips cdtabs" id="planPick"><button type="button" data-pl="allocBox" class="on">Ripartizione</button><button type="button" data-pl="profCard">Broker</button><button type="button" data-pl="entryBox">Entrata</button><button type="button" data-pl="rulesBox">Regole</button><button type="button" data-pl="simBox">Simulazione</button><button type="button" class="no-pub" data-pl="cmpBox">Confronto ETF</button><button type="button" data-pl="stressBox">Crollo</button><button type="button" data-pl="ckBox">Prima di partire</button></div>
   <details class="card fold" id="allocBox" open><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><b>Come dividi i soldi</b><span class="note" id="pvAlloc"></span></summary>
     <div class="alloc" id="allocBar"></div>
     <div id="planOut"></div>
@@ -660,12 +666,13 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
       <div><label for="pRes">Riserva %</label><input id="pRes" type="number" inputmode="numeric" value="20"></div>
       <div><label for="pSat">Satellite %</label><input id="pSat" type="number" inputmode="numeric" value="10"></div>
     </div></details>
-    <details class="pdet"><summary>Cosa va in ogni parte</summary><ul class="note" style="margin:8px 0 0;padding-left:18px;line-height:1.55"><li><b style="color:var(--ac)">Core</b>, la base a lungo termine: per esempio un ETF sul mondo intero (SWDA, VWCE) o bilanciato (VNGA60).</li><li><b style="color:var(--wn)">Riserva</b>: conto remunerato o ETF monetario (per esempio XEON). È quella che ti evita di vendere nel momento sbagliato.</li><li><b style="color:var(--up)">Satellite</b>: 1-2 titoli dal Radar, solo con segnale valido e stop-loss.</li></ul></details>
+    <p class="note solo-pub" style="margin:8px 0 0">70, 20 e 10 sono solo un esempio: metti le tue percentuali.</p>
+    <details class="pdet"><summary>Cosa va in ogni parte</summary><ul class="note solo-pub" style="margin:8px 0 0;padding-left:18px;line-height:1.55"><li><b style="color:var(--ac)">Core</b>, la base a lungo termine: di solito fondi o ETF che contengono molte società o obbligazioni.</li><li><b style="color:var(--wn)">Riserva</b>: soldi fermi o quasi, per esempio un conto remunerato. È quella che ti evita di vendere nel momento sbagliato.</li><li><b style="color:var(--up)">Satellite</b>: la parte più rischiosa, per esempio poche azioni singole. Piccola, e con un prezzo di uscita deciso prima.</li></ul><ul class="note no-pub" style="margin:8px 0 0;padding-left:18px;line-height:1.55"><li><b style="color:var(--ac)">Core</b>, la base a lungo termine: per esempio un ETF sul mondo intero (SWDA, VWCE) o bilanciato (VNGA60).</li><li><b style="color:var(--wn)">Riserva</b>: conto remunerato o ETF monetario (per esempio XEON). È quella che ti evita di vendere nel momento sbagliato.</li><li><b style="color:var(--up)">Satellite</b>: 1-2 titoli dal Radar, solo con segnale valido e stop-loss.</li></ul></details>
   </details>
 
   <details class="card fold" id="profCard">
     <summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 20v-9M10 20v-9M14 20v-9M18 20v-9M3 9l9-5 9 5z"/></svg></span><b id="profSum">Broker e profilo</b><span class="note" id="profSub"></span></summary>
-    <p class="note" style="margin:8px 0 10px">Si compila una volta: questi costi valgono in <b>tutta l'app</b> (Calcola, regole, simulazioni, prova). Resta nel tuo archivio privato. Non scrivere qui password, codici o dati del conto.</p>
+    <p class="note" style="margin:8px 0 10px">Si compila una volta: questi costi valgono in <b>tutta l'app</b> (Calcola, regole, simulazioni, prova). Resta <span class="no-pub">nel tuo archivio privato</span><span class="solo-pub">su questo telefono</span>. Non scrivere qui password, codici o dati del conto.</p>
     <div style="margin-bottom:10px"><label for="pBk">Il tuo broker</label><select id="pBk"><option value="">Non l'ho ancora scelto (costi di esempio)</option><option value="di">Directa</option><option value="fi">Fineco</option><option value="int">Intesa Sanpaolo</option><option value="sc">Scalable Capital</option><option value="tr">Trade Republic</option><option value="alt">Un altro: scrivo io i costi</option></select></div>
     <p class="note" id="pBkNote" style="margin:0 0 10px"></p>
     <details class="pdet" id="brkBox" style="margin:0 0 12px"><summary>Confronta i broker</summary><div style="margin:8px 0 10px"><label for="brkAmt">Importo dell'ordine (€)</label><input id="brkAmt" type="number" inputmode="decimal" min="1" value="1000"></div><div id="brkOut"></div></details>
@@ -707,7 +714,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
     <div id="simOut" style="margin-top:10px"></div>
   </details>
 
-  <details class="card fold" id="cmpBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V9M12 20V4M17 20v-7"/></svg></span><b>Confronta due ETF</b><span class="note" id="pvCmp">Costi e andamento affiancati</span></summary>
+  <details class="card fold no-pub" id="cmpBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V9M12 20V4M17 20v-7"/></svg></span><b>Confronta due ETF</b><span class="note" id="pvCmp">Costi e andamento affiancati</span></summary>
     <p class="note" style="margin:0 0 8px">Costi, tipo di proventi e andamento affiancati. Confronta ciò che è davvero confrontabile: due fondi su indici diversi non si sostituiscono.</p>
     <div class="grid2"><div><label for="cmpA">Primo ETF</label><select id="cmpA"></select></div><div><label for="cmpB">Secondo ETF</label><select id="cmpB"></select></div></div>
     <label for="cmpAmt" style="margin-top:10px">Importo (€)</label><input id="cmpAmt" type="number" inputmode="decimal" min="0" value="5000">
@@ -727,7 +734,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
 
   <details class="card fold" id="ckBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></span><b>Prima di partire</b><span class="note" id="ckSum"> </span></summary>
   <div id="checks"></div>
-  <p class="note" style="margin:10px 0 0"><b>Se la riserva è in un ETF monetario</b> (come XEON): il rendimento segue i tassi della BCE e cambia. Di norma si paga il 26% sul guadagno, non il 12,5% dei titoli di Stato: controlla la scheda del prodotto.</p>
+  <p class="note" style="margin:10px 0 0"><b>Se la riserva è in un ETF monetario</b><span class="no-pub"> (come XEON)</span>: il rendimento segue i tassi della BCE e cambia. Di norma si paga il 26% sul guadagno, non il 12,5% dei titoli di Stato: controlla la scheda del prodotto.</p>
   </details>
 </section>
 
@@ -759,12 +766,17 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
   <div class="card" id="chkForm">
     <div style="font-weight:700;font-size:16px">Controllo prima dell'ordine</div>
     <p class="note" style="margin:4px 0 12px">Cinque controlli e un semaforo. Non dice cosa comprare: serve a non sbagliare.</p>
-    <div class="grid2"><div><label for="xTk">Titolo o ETF</label><input id="xTk" list="xList" placeholder="NVDA o Vanguard" autocapitalize="characters" autocomplete="off" maxlength="40"><datalist id="xList"></datalist></div>
+    <div class="solo-pub"><div class="grid2"><div><label for="xNm">Cosa vuoi comprare</label><input id="xNm" placeholder="Es. Enel" autocomplete="off" maxlength="24"></div>
+    <div><label for="xEur">Importo (€)</label><input id="xEur" type="number" inputmode="decimal" min="0" step="any"></div></div>
+    <div class="grid2" style="margin-top:10px"><div><label for="xTipo">Che cos'è</label><select id="xTipo"><option value="az">Una azione</option><option value="etf">ETF di azioni</option><option value="mix">ETF o fondo bilanciato</option><option value="obb">Obbligazioni</option><option value="mon">ETF monetario</option></select></div>
+    <div><label for="xVen">Dove è quotato</label><select id="xVen"><option value="mi">Milano</option><option value="ue">Altra borsa in euro</option><option value="us">USA o altra valuta</option></select></div></div></div>
+    <div class="grid2 no-pub"><div><label for="xTk">Titolo o ETF</label><input id="xTk" list="xList" placeholder="NVDA o Vanguard" autocapitalize="characters" autocomplete="off" maxlength="40"><datalist id="xList"></datalist></div>
     <div><label for="xAmt">Importo (€)</label><input id="xAmt" type="number" inputmode="decimal" min="0" step="any"></div></div>
     <div style="margin-top:12px"><label>Per quanto lo tieni</label><div class="sn"><button type="button" data-xh="breve">Giorni o mesi</button><button type="button" data-xh="lungo">Anni</button></div></div>
-    <div id="xStopBox" style="margin-top:12px"><label for="xStop">Stop-loss: a che prezzo esci se va male</label><input id="xStop" type="number" inputmode="decimal" step="any"><p class="note" id="xStopNote" style="margin:4px 0 0"></p></div>
+    <div id="xStopBox" style="margin-top:12px"><div class="solo-pub" style="margin-bottom:10px"><label for="xPx">Prezzo di adesso</label><input id="xPx" type="number" inputmode="decimal" min="0" step="any"></div><label for="xStop">Stop-loss: a che prezzo esci se va male</label><input id="xStop" type="number" inputmode="decimal" step="any"><p class="note" id="xStopNote" style="margin:4px 0 0"></p></div>
     <div id="xNeedBox" style="margin-top:12px"><label>Questi soldi possono servirti entro 3 anni?</label><div class="sn"><button type="button" data-xn="no">No</button><button type="button" data-xn="si">Forse sì</button></div></div>
     <div style="margin-top:12px"><label>Hai una riserva per gli imprevisti, a parte?</label><div class="sn"><button type="button" data-xr="si">Sì</button><button type="button" data-xr="no">No</button></div></div>
+    <div class="solo-pub" style="margin-top:12px"><label>Perché lo compri adesso?</label><div class="sceg"><button type="button" data-xm="studio">L'ho studiato</button><button type="button" data-xm="sale">Sta salendo tanto</button><button type="button" data-xm="detto">Me l'hanno detto</button></div></div>
   </div>
   <div id="chkOut"></div>
   </div>
@@ -808,7 +820,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
       <div><label for="bFee">Commissioni (€)</label><input id="bFee" type="number" inputmode="decimal" step="any" value="0"></div>
     </div>
     <div id="btpOut" style="margin-top:10px"></div>
-    <details class="pdet"><summary>Come è fatto il calcolo</summary><p class="note" style="margin-top:8px">Gli esempi usano il prezzo di mercato indicato sopra; se manca, quello d'asta dell'11/12/2026 (Banca d'Italia). Prima di comprare controlla il prezzo vero nella tua app. Il calcolo tiene conto del rateo di cedola e tiene i titoli fino a scadenza; il rimborso a 100 è garantito solo se lo Stato non fallisce. Se vendi prima, il prezzo può essere più basso o più alto.</p></details>
+    <details class="pdet"><summary>Come è fatto il calcolo</summary><p class="note" style="margin-top:8px"><span class="no-pub">Gli esempi usano il prezzo di mercato indicato sopra; se manca, quello</span><span class="solo-pub">Gli esempi usano il prezzo</span> d'asta dell'11/12/2026 (Banca d'Italia). Prima di comprare controlla il prezzo vero nella tua app. Il calcolo tiene conto del rateo di cedola e tiene i titoli fino a scadenza; il rimborso a 100 è garantito solo se lo Stato non fallisce. Se vendi prima, il prezzo può essere più basso o più alto.</p></details>
   </div>
 </section>
 
@@ -816,7 +828,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
 <section class="tab" id="t-diary">
   <h2 class="pgt">Diario</h2>
   <p class="note pgs" id="syncNote"></p>
-  <div class="chips cdtabs" id="diaryPick"><button type="button" data-dv="watch" class="on">Watchlist</button><button type="button" data-dv="paper">Prova</button><button type="button" data-dv="ops">Operazioni</button><button type="button" data-dv="btp">BTP</button><button type="button" data-dv="goal">Obiettivo</button></div>
+  <div class="chips cdtabs" id="diaryPick"><button type="button" data-dv="watch" class="on no-pub">Watchlist</button><button type="button" class="no-pub" data-dv="paper">Prova</button><button type="button" data-dv="ops">Operazioni</button><button type="button" data-dv="btp">BTP</button><button type="button" data-dv="goal">Obiettivo</button></div>
   <div id="dv-watch">
   <details class="card fold"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg></span><b>Segui un titolo</b><span class="note" id="pvWatch">Con un prezzo di avviso, se vuoi</span></summary>
     <div class="grid2">
@@ -850,7 +862,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
   <div id="dv-ops" hidden>
   <details class="card fold"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></span><b>Registra un'operazione</b><span class="note">Con stop-loss e motivo</span></summary>
     <div class="grid2">
-      <div><label for="jTk">Ticker</label><input id="jTk" placeholder="NVDA" autocapitalize="characters" maxlength="12"></div>
+      <div><label for="jTk"><span class="no-pub">Ticker</span><span class="solo-pub">Titolo</span></label><input id="jTk" placeholder="Es. ENEL" autocapitalize="characters" maxlength="12"></div>
       <div><label for="jSh">Quantità</label><input id="jSh" type="number" inputmode="numeric" step="1"></div>
     </div>
     <div class="grid3" style="margin-top:10px">
@@ -858,8 +870,8 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
       <div><label for="jSt">Stop-loss</label><input id="jSt" type="number" inputmode="decimal" step="any"></div>
       <div><label for="jTg">Target</label><input id="jTg" type="number" inputmode="decimal" step="any"></div>
     </div>
-    <div style="margin-top:10px"><label for="jSetup">Setup</label><select id="jSetup"><option value="auto">Rileva dal Radar</option><option value="breakout">Breakout</option><option value="pullback">Pullback</option><option value="vcp">VCP / base stretta</option><option value="rs">Forza relativa / insider</option><option value="altro">Altro</option></select></div>
-    <div style="margin-top:10px"><label for="jNote">Tesi (obbligatoria): perché entro e cosa mi fa uscire</label><textarea id="jNote" maxlength="400" placeholder="Setup, catalizzatore, cosa mi fa uscire (almeno una riga)"></textarea></div>
+    <div class="no-pub" style="margin-top:10px"><label for="jSetup">Setup</label><select id="jSetup"><option value="auto">Rileva dal Radar</option><option value="breakout">Breakout</option><option value="pullback">Pullback</option><option value="vcp">VCP / base stretta</option><option value="rs">Forza relativa / insider</option><option value="altro">Altro</option></select></div>
+    <div style="margin-top:10px"><label for="jNote">Tesi (obbligatoria): perché entro e cosa mi fa uscire</label><textarea id="jNote" maxlength="400" placeholder="Perché lo compro e cosa mi farebbe vendere (almeno una riga)"></textarea></div>
     <div id="jMsg" class="note" style="margin-top:8px"></div>
     <button class="btn" style="margin-top:6px" id="jAdd">Registra operazione</button>
     <p class="note" style="margin-top:8px" id="jRule"></p>
@@ -900,9 +912,10 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
 <!-- ============ SHEET DETTAGLIO ============ -->
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Dettaglio titolo"><div id="sheetBody"></div></div>
 
+<button type="button" class="btn ghost solo-pub" id="fbGo" data-set-open="fb" style="width:100%;margin:14px 0 0">Versione di prova: dimmi cosa ne pensi</button>
 <nav class="tabbar" aria-label="Sezioni"><div>
-  <button class="on" data-tab="radar"><svg viewBox="0 0 24 24"><path d="M6 20v-5M12 20V9M18 20V4"/><path d="M4 20h16"/></svg>Radar</button>
-  <button data-tab="candles"><svg viewBox="0 0 24 24"><path d="M7 3v3M7 14v4M17 5v3M17 17v3"/><rect x="5" y="6" width="4" height="8" rx="1"/><rect x="15" y="8" width="4" height="9" rx="1"/></svg>Candele</button>
+  <button class="on no-pub" data-tab="radar"><svg viewBox="0 0 24 24"><path d="M6 20v-5M12 20V9M18 20V4"/><path d="M4 20h16"/></svg>Radar</button>
+  <button class="no-pub" data-tab="candles"><svg viewBox="0 0 24 24"><path d="M7 3v3M7 14v4M17 5v3M17 17v3"/><rect x="5" y="6" width="4" height="8" rx="1"/><rect x="15" y="8" width="4" height="9" rx="1"/></svg>Candele</button>
   <button data-tab="plan"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Piano</button>
   <button data-tab="calc"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0"/></svg>Calcola</button>
   <button data-tab="diary"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/></svg>Diario</button>
@@ -1025,7 +1038,7 @@ const enc=encodeURIComponent;
 // Solo progetti Supabase (come la CSP del sito) oppure localhost per le prove: un link d'invito non può puntare l'app verso un server qualsiasi.
 const okUrl=u=>/^(https:\/\/[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?\.supabase\.co|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/i.test(String(u).replace(/\/+$/,''));
 var DA_NOTIFICA='';(function(){try{const n=location.hash.match(/^#apri=([\^A-Z0-9.\-]{1,12})$/);if(n){DA_NOTIFICA=n[1];history.replaceState(null,'',location.pathname+location.search);return}const m=location.hash.match(/^#cfg=(.+)$/);if(!m)return;const c=JSON.parse(atob(decodeURIComponent(m[1])));
-  if(c&&okUrl(c.url)&&c.key&&String(c.room).length>=20){state.pendingCfg={url:c.url,key:c.key,room:c.room}}
+  if(!PUB&&c&&okUrl(c.url)&&c.key&&String(c.room).length>=20){state.pendingCfg={url:c.url,key:c.key,room:c.room}}
   history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 const Cloud={cfg:lsGet('ar_cloud',null),
   on(){return !!(this.cfg&&this.cfg.url&&this.cfg.key&&this.cfg.room)},
@@ -1033,7 +1046,7 @@ const Cloud={cfg:lsGet('ar_cloud',null),
   u(q){return this.cfg.url.replace(/\/+$/,'')+'/rest/v1/ar_docs'+q}};
 let outbox=lsGet('ar_outbox',[]),flushing=false,pulling=false,lastSig='';
 const sync={state:'off',at:null};
-function paintSync(){const n=$('syncNote');if(!n)return;
+function paintSync(){const n=$('syncNote');if(!n)return;if(PUB){n.textContent='Le tue operazioni e i tuoi obiettivi. Restano solo su questo telefono.';return}
   if(state.db){n.textContent='Condiviso tramite Claude: quello che scrivi resta anche sugli altri dispositivi dove apri questa pagina con il tuo account.';return}
   if(!Cloud.on()){n.textContent='Salvataggio solo su questo dispositivo. Per averla anche su un altro dispositivo (telefono e computer) attiva la sincronizzazione dall\'ingranaggio in alto.';return}
   n.textContent=sync.state==='ok'?'Sincronizzato · '+sync.at.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):sync.state==='err'?'Cloud non raggiungibile: le modifiche restano in coda ('+outbox.length+') e partono appena torna la rete.':'Connessione al cloud…'}
@@ -1155,6 +1168,7 @@ var LATE=null;
 async function cacheJ(u){try{const r=window.caches&&await caches.match(u,{ignoreVary:true});return r&&r.ok?await r.json():null}catch(e){return null}}
 /* apertura (first): la rete ha 250 ms, poi si entra con l'ultima analisi salvata e quella nuova prende il suo posto appena arriva */
 async function loadData(first){
+  if(PUB){state.data={source:'pub',updated:new Date().toISOString(),items:[]};state.items=[];state.market=null;return}
   const net=Promise.all(DF.map(u=>getJ(u).catch(()=>null)));let R=null;
   if(first===true){R=await Promise.race([net,new Promise(r=>setTimeout(r,250,null))]);
     if(!R||!DOK(R[0])){const C=await Promise.all(DF.map(cacheJ));if(DOK(C[0])&&C[0].source!=='demo'){R=C;LATE=net}}}
@@ -2034,8 +2048,8 @@ const closeSheet=()=>{state.openT=null;$('sheet').classList.remove('on')};
     if(!box().hidden){box().hidden=true;return}
     const fz=$('ichFull');if(fz&&!fz.hidden){ichCloseFull();return}
     if(setBack())return;if($('sheet').classList.contains('on')){closeSheet();return}
-    const on=document.querySelector('.tab.on'),cur=on?on.id.slice(2):'radar';
-    if(cur!=='radar'){goTab('radar');return}
+    const on=document.querySelector('.tab.on'),casa=TAB_ORDER[0],cur=on?on.id.slice(2):casa;
+    if(cur!==casa){goTab(casa);return}
     box().hidden=false;$('exitStay').focus()});
   document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
     if(t.closest('#exitStay')||t===box())box().hidden=true;
@@ -2101,7 +2115,7 @@ function renderRules(){const el=$('rulesOut');if(!el)return;syncRulesInputs();co
   if(!warn.length)warn.push(ins('good','Regole equilibrate',nfmt(c.costPct,1)+'%','I costi restano sotto l\'1% e lo stop ha spazio per respirare. Vale solo se poi le regole le rispetti.'));
   el.innerHTML=`<div class="card kv num" style="margin:0">${row('Per posizione',eur(c.per))}${row('Perdita massima a operazione',eur(c.maxLoss))}${row('Costo andata e ritorno',eur(c.rt)+' ('+nfmt(c.costPct,1)+'%)',costOk?'good':'bad')}${row('Stop al massimo a',nfmt(c.stopMax,1)+'% dall\'ingresso',stopTight?'bad':'good')}</div>
   ${warn.join('')}
-  <p class="note" style="margin:10px 0 2px"><b style="color:var(--tx)">Le mie regole</b></p><ol class="note" style="margin:0;padding-left:18px;line-height:1.55"><li>Al massimo ${v.pos} ${v.pos===1?'posizione':'posizioni'} insieme, da circa ${esc(eur(c.per))}.</li><li>Perdo al massimo ${esc(eur(c.maxLoss))} (${nfmt(v.risk,1)}%) a operazione, con lo stop scritto prima di entrare.</li><li>Opero solo dove il costo resta sotto l'1%${c.minPos?` (almeno ${esc(eur(c.minPos))} a posizione)`:''}.</li><li>Le cripto stanno fuori dal piano ETF, con un budget a parte.</li></ol>
+  <p class="note" style="margin:10px 0 2px"><b style="color:var(--tx)">Le mie regole</b></p><ol class="note" style="margin:0;padding-left:18px;line-height:1.55"><li>Al massimo ${v.pos} ${v.pos===1?'posizione':'posizioni'} insieme, da circa ${esc(eur(c.per))}.</li><li>Perdo al massimo ${esc(eur(c.maxLoss))} (${nfmt(v.risk,1)}%) a operazione, con lo stop scritto prima di entrare.</li><li>Opero solo dove il costo resta sotto l'1%${c.minPos?` (almeno ${esc(eur(c.minPos))} a posizione)`:''}.</li>${PUB?'':'<li>Le cripto stanno fuori dal piano ETF, con un budget a parte.</li>'}</ol>
   <p class="note" style="margin-top:6px">Usa ${esc(costi().lab)}. Verificali sulla schermata d'ordine.</p>`}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#rulesBox'))return;rulesSave()});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#rulesBox'))return;rulesSave()});
@@ -2156,12 +2170,12 @@ function renderEntry(core){const el=$('trancheOut'),pk=$('entryPick');if(!el||!p
   if(core==null)core=Math.max(0,+p.capital||0)*(+p.core||0)/100;
   pk.innerHTML=ENTRY.map(([k,l])=>`<button type="button" data-entry="${k}" class="${e.m===k?'on':''}">${l}</button>`).join('');
   const line=(a,b,v,ck)=>`<div style="border-top:1px solid var(--bd);margin-top:10px;padding-top:10px"><div class="row between"><div class="grow"><b>${a}</b><div class="note">${b}</div></div><div class="num big" style="font-size:20px">${eur(v)}</div></div>${ck?`<label class="chk" style="border:0;padding-bottom:0"><input type="checkbox" data-tr="${ck}" ${p[ck]?'checked':''}><span>Eseguito</span></label>`:''}</div>`;
-  const facts='<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Cosa dicono i numeri.</b> Su un fondo 60% azioni e 40% obbligazioni, dal 2009 al 2026, partendo da ogni mese: mettere tutto subito ha reso più di 12 rate <b style="color:var(--tx)">77 volte su 100</b>. Le rate hanno aiutato quando il mercato è sceso subito dopo, come nel 2022. Per provare il tuo ETF apri la sua scheda, «Rate o tutto subito?».</p>';
+  const facts=PUB?'<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Come pensarci.</b> I mercati salgono più spesso di quanto scendono, quindi in passato mettere tutto subito ha reso di più nella maggior parte dei casi. Le rate aiutano quando il prezzo scende subito dopo, e a restare tranquilli. Nessuno sa prima quale dei due casi capiterà.</p>':'<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Cosa dicono i numeri.</b> Su un fondo 60% azioni e 40% obbligazioni, dal 2009 al 2026, partendo da ogni mese: mettere tutto subito ha reso più di 12 rate <b style="color:var(--tx)">77 volte su 100</b>. Le rate hanno aiutato quando il mercato è sceso subito dopo, come nel 2022. Per provare il tuo ETF apri la sua scheda, «Rate o tutto subito?».</p>';
   let h='';
   if(!e.m)h='<p class="note" style="margin:10px 0 0">Scegli come vuoi entrare: l\'app calcola gli importi e tiene il conto.</p>';
   else if(e.m==='subito')h=line('Tutto il Core','Un ordine solo. Vale per i soldi che non ti servono per anni.',core,'t1');
   else if(e.m==='due'){const d2=new Date(e.d+'T12:00:00');d2.setMonth(d2.getMonth()+3);const g=Math.ceil((d2-Date.now())/864e5),E=state.items.filter(x=>x.s==='ETF'&&x.m&&+x.m.high52>0&&/azion|bilanc/i.test(acOf(x))),t=E.some(x=>x.t===e.t)?e.t:E.some(x=>x.t==='SWDA.MI')?'SWDA.MI':(E[0]||{}).t,dd=t?entryDD(t):null;
-    h=line('Prima metà · subito','Ti mette a mercato da oggi',core/2,'t1')+line('Seconda metà',`Entro il ${d2.getDate()} ${MESI[d2.getMonth()]} ${d2.getFullYear()}${g<=0?': la data è arrivata.':` (tra ${g} giorni), o prima se l'ETF cala del ${-DD_SOGLIA}%.`}`,core/2,'t2')
+    h=line('Prima metà · subito','Ti mette a mercato da oggi',core/2,'t1')+line('Seconda metà',`Entro il ${d2.getDate()} ${MESI[d2.getMonth()]} ${d2.getFullYear()}${g<=0?': la data è arrivata.':` (tra ${g} giorni)${PUB?', anche se nel frattempo il prezzo è salito.':`, o prima se l'ETF cala del ${-DD_SOGLIA}%.`}`}`,core/2,'t2')
      +(t?`<div style="margin-top:10px"><label for="ddEtf">ETF da controllare</label><select id="ddEtf">${E.map(x=>`<option value="${esc(x.t)}"${x.t===t?' selected':''}>${esc(x.t.replace(/\.MI$/,''))} · ${esc(cutName(x.n))}</option>`).join('')}</select></div><p id="ddOut" class="${dd!=null&&dd<=DD_SOGLIA?'good':'note'}" style="margin:8px 0 0">${dd==null?'Prezzo non disponibile.':dd<=DD_SOGLIA?`<b>${sgn(dd)} dal massimo di un anno:</b> il calo che aspettavi c'è, puoi anticipare la seconda metà.`:`${sgn(dd)} dal massimo di un anno: non ha raggiunto il ${DD_SOGLIA.toString().replace('-','−')}%.`}</p>`:'')}
   else h=`<div style="margin-top:10px"><label for="entryN">In quanti mesi</label><select id="entryN">${[6,12,24].map(n=>`<option value="${n}"${n===e.n?' selected':''}>${n}</option>`).join('')}</select></div>`+line('Ogni mese',`${e.k} ${e.k===1?'rata fatta':'rate fatte'} su ${e.n} · già investiti ${eur(core/e.n*Math.min(e.k,e.n))}`,core/e.n)+`<div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn sm" data-entryk="1"${e.k>=e.n?' disabled':''}>${e.k>=e.n?'Finito':'Rata fatta'}</button>${e.k?'<button type="button" class="btn sm ghost" data-entryk="-1">Annulla l\'ultima</button>':''}</div><p class="note" style="margin:8px 0 0">Una rata costa ${eur(FEE_SETS.mio.pac(core/e.n))} (${esc(costi().lab)}).</p>`;
   el.innerHTML=h+facts;
@@ -2456,7 +2470,7 @@ function renderDiary(){{const n=state.watch.length,a=state.watch.filter(w=>w&&+w
 
 /* ============ IMPOSTAZIONI ============ */
 /* IMPOSTAZIONI: un elenco, ogni riga dice già com'è impostata e si apre da sola. Il tasto indietro torna all'elenco */
-const SET_G=[['Il tuo telefono',['push','pin','tocco','intro']],['Dati e collegamenti',['sync','fh','loghi','merc','dati']],['Informazioni',['avv','legal']]];
+const SET_G=PUB?[['Il tuo telefono',['pin','tocco','intro']],['I tuoi dati',['dati']],['Informazioni',['fb','legal']]]:[['Il tuo telefono',['push','pin','tocco','intro']],['Dati e collegamenti',['sync','fh','loghi','merc','dati']],['Informazioni',['avv','legal']]];
 const SET={
  push:{n:'Notifiche',i:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/>',s(){if(!Push.can())return['Non disponibili su questo browser'];if(!(Push.on()&&Notification.permission==='granted'))return['Spente'];const n=Push.CAT.length-Push.off().length;return[(Push.ok()?'Attive':'Quasi pronte')+' · '+(n===Push.CAT.length?'tutti gli avvisi':n+' tipi su '+Push.CAT.length),Push.ok()?1:2]},
   b:()=>`<div class="card" id="pushBox">${Push.html()}</div>`},
@@ -2493,8 +2507,9 @@ const SET={
  merc:{n:'Dati di mercato',i:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',s(){const d=state.data;if(!d||d.source==='demo')return['Dati demo',2];const u=new Date(d.updated),o=u.toDateString()===new Date().toDateString();return dataHealth().length?['C\'è un problema',2]:['Regolari · '+u.toLocaleString('it-IT',o?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),1]},
   b(){const live=state.data&&state.data.source!=='demo';return`<div class="card note">${live?'Fonti: Yahoo Finance (prezzi e bilanci) e SEC EDGAR (acquisti degli insider) tramite lo scanner'+(state.data.stats?', '+esc(state.data.stats.scanned)+' titoli analizzati su '+esc(state.data.stats.universe):'')+'. Ultimo aggiornamento: '+new Date(state.data.updated).toLocaleString('it-IT')+'. I ticker che aggiungi alla watchlist entrano nel radar al prossimo scan. '+(dataHealth().length?'<b class="warn">Controlli sui dati: c\'è un problema, lo trovi in cima al Radar.</b>':'Controlli sui dati: tutto regolare.'):'Stai vedendo dati demo simulati. Per quelli veri pubblica il repository e avvia lo scanner (README).'}</div>`}},
  dati:{n:'Copia e cancellazione',i:'<path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 20h14"/>',s:()=>['Scarica o cancella i tuoi dati'],
-  b:()=>`<div class="card"><p class="note" style="margin:0 0 8px">Scarica una copia di piano, regole, diario e watchlist. Non include la chiave del cloud né il PIN.</p><div class="grid2"><button class="btn ghost" data-export-json>Tutto (JSON)</button><button class="btn ghost" data-export-csv>Diario (CSV)</button></div></div><div class="card"><p class="note" style="margin:0 0 4px"><b style="color:var(--tx)">Cancellare da questo telefono</b><br>Toglie piano, diario, watchlist, chiavi e impostazioni salvate qui.</p><button class="btn red sm" style="margin-top:10px" data-wipe>Cancella i dati di questo dispositivo</button><div class="note" style="margin-top:4px">Se sei collegato a Supabase i dati restano lì e li ritrovi collegandoti di nuovo.</div></div><div class="card"><p class="note" style="margin:0"><b style="color:var(--tx)">Dai l'app a un'altra persona?</b><br>Sul suo telefono parte già vuota: non vede niente di tuo. Se usa questo, prima cancella i dati qui sopra: si toglie anche il collegamento al tuo archivio. Poi nel Piano mette il suo capitale, sceglie il suo broker e come entrare. Non darle la tua chiave: per la copia nel cloud e gli avvisi le serve un archivio suo.</p></div>`},
+  b:()=>PUB?`<div class="card"><p class="note" style="margin:0 0 8px">Piano, diario e risposte stanno solo su questo telefono: se cancelli i dati del browser o cambi telefono li perdi. Scaricane una copia ogni tanto.</p><div class="grid2"><button class="btn ghost" data-export-json>Tutto (JSON)</button><button class="btn ghost" data-export-csv>Diario (CSV)</button></div></div><div class="card"><p class="note" style="margin:0"><b style="color:var(--tx)">Ricominciare da zero</b><br>Toglie tutto quello che hai scritto nell'app. Non si può annullare.</p><button class="btn red sm" style="margin-top:10px" data-wipe>Cancella i dati di questo dispositivo</button></div>`:`<div class="card"><p class="note" style="margin:0 0 8px">Scarica una copia di piano, regole, diario e watchlist. Non include la chiave del cloud né il PIN.</p><div class="grid2"><button class="btn ghost" data-export-json>Tutto (JSON)</button><button class="btn ghost" data-export-csv>Diario (CSV)</button></div></div><div class="card"><p class="note" style="margin:0 0 4px"><b style="color:var(--tx)">Cancellare da questo telefono</b><br>Toglie piano, diario, watchlist, chiavi e impostazioni salvate qui.</p><button class="btn red sm" style="margin-top:10px" data-wipe>Cancella i dati di questo dispositivo</button><div class="note" style="margin-top:4px">Se sei collegato a Supabase i dati restano lì e li ritrovi collegandoti di nuovo.</div></div><div class="card"><p class="note" style="margin:0"><b style="color:var(--tx)">Dai l'app a un'altra persona?</b><br>Sul suo telefono parte già vuota: non vede niente di tuo. Se usa questo, prima cancella i dati qui sopra: si toglie anche il collegamento al tuo archivio. Poi nel Piano mette il suo capitale, sceglie il suo broker e come entrare. Non darle la tua chiave: per la copia nel cloud e gli avvisi le serve un archivio suo.</p></div>`},
  avv:{n:'Avvertenze e fonti',i:'<path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.01"/>',s:()=>['Da dove arrivano i dati'],b:()=>`<div class="card note">Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare.<br><br>Fonti e licenze: i prezzi vengono da Yahoo Finance tramite la libreria yfinance (Apache-2.0, non affiliata a Yahoo), pensati per uso personale e di ricerca: non condividere l\'indirizzo del tuo sito e non rivendere i dati. I bilanci dei titoli americani e gli acquisti degli insider vengono dai documenti pubblici depositati alla SEC (EDGAR). Per i titoli americani, un secondo prezzo di controllo viene da Twelve Data (piano gratuito, uso personale). Le liste degli indici vengono da un dataset pubblico su GitHub e da Wikipedia (CC BY-SA). Non sono un consulente abilitato: se passi i segnali ad altre persone o li offri a pagamento, la consulenza in materia di investimenti è un\'attività regolata.</div>`},
+ fb:{n:'Dimmi cosa ne pensi',i:'<path d="M4 5h16v11H10l-5 4v-4H4z"/>',s:()=>['Cinque domande, un minuto'],b:()=>fbHtml()},
  legal:{n:'Informazioni legali',i:'<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-2.5 6h5zM19 8l-2.5 6h5z"/>',s:()=>['Rischi, privacy e costi']}};
 function openSettings(k){const p=typeof k==='string'&&SET[k],T=(t,back)=>`<div class="row between seth">${back?'<button class="setbk" data-set-back aria-label="Torna alle impostazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>':''}<h2 style="margin:0;flex:1">${t}</h2><button class="x" data-close aria-label="Chiudi">×</button></div>`;
   if(k==='legal')return openLegal();const era=state.setP;state.setP=p?k:'';
@@ -2503,8 +2518,19 @@ function openSettings(k){const p=typeof k==='string'&&SET[k],T=(t,back)=>`<div c
   state.openT=null;$('sheet').classList.add('on');const w=$('sheet').querySelector('div');w.scrollTop=p?0:(state.setY||0)}
 function setBack(){if(!$('sheet').classList.contains('on')||!$('sheetBody').querySelector('[data-set-back]'))return false;openSettings();return true}
 /* ============ INFORMAZIONI LEGALI ============ */
-const LEGAL_VER='18 dicembre 2026';
-const LEGAL=[
+const LEGAL_VER=PUB?'26 dicembre 2026':'18 dicembre 2026';
+const LEGAL=PUB?[
+ ['Cos\'è e cosa non è',`<p>TradingRadar è una raccolta di calcolatori e un diario: ti aiuta a fare i conti su costi, tasse, rischio e tempo prima di un acquisto.</p>
+  <p><b>Non dice cosa comprare o vendere</b>, non mostra prezzi di borsa e non dà segnali. Il semaforo del Controllo applica regole generali ai numeri che scrivi tu: non conosce la tua situazione e non è consulenza in materia di investimenti.</p>
+  <p>Non esegue ordini, non è collegata al tuo conto e non custodisce denaro.</p>`],
+ ['Versione di prova',`<p>È gratuita e data in prova a poche persone per capire cosa migliorare. Può contenere errori: prima di un ordine controlla sempre i numeri con la tua banca o il tuo broker. Non condividere il link.</p>`],
+ ['Rischi',`<p>Investire comporta il rischio di perdere parte o tutto il capitale. Le simulazioni usano ipotesi semplici e non sono previsioni.</p>`],
+ ['Privacy',`<p>Quello che scrivi resta su questo telefono: l'app non lo invia a nessuno, non ha account, pubblicità o statistiche di visita. La pagina è ospitata da GitHub, che come ogni sito vede l'indirizzo IP di chi la apre.</p>
+  <p>Le risposte alle cinque domande partono solo se le invii tu, con l'app che scegli. Non scriverci importi o dati personali.</p>
+  <p>Puoi cancellare tutto da Impostazioni › Copia e cancellazione.</p>`],
+ ['Costi e tasse',`<p>Le tariffe dei broker sono lette dai listini pubblici a dicembre 2026, semplificate, e possono cambiare: vale il sito del broker. Nessun accordo o compenso con i broker citati, che sono in ordine alfabetico. Le tasse dipendono dalla tua situazione: qui trovi stime, non un calcolo fiscale.</p>`],
+ ['Prima di aprire un conto',`<p>Controlla che l'intermediario sia autorizzato: le SIM e le imprese di investimento UE si trovano negli elenchi della Consob, le banche in quelli della Banca d'Italia. Se hai un problema, il primo passo è un reclamo scritto; poi, per chi aderisce, c'è l'Arbitro per le Controversie Finanziarie.</p>`]
+]:[
  ['Cos\'è e cosa non è',`<p>TradingRadar è uno strumento personale di studio e di informazione. Raccoglie dati di mercato pubblici, li ordina e mostra statistiche e criteri di lettura.</p>
   <p><b>Non è</b> consulenza in materia di investimenti, né una raccomandazione personalizzata, né un invito a comprare o vendere. Punteggi, verdetti, livelli di stop e target sono calcoli su regole fisse, che puoi leggere nell\'app: non tengono conto della tua situazione.</p>
   <p>Non esegue ordini, non è collegata al tuo conto e non custodisce denaro né titoli. Ogni operazione la fai tu, con il tuo intermediario, sotto la tua responsabilità.</p>`],
@@ -2745,7 +2771,7 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='cdSearch'){sta
 /* ============ EVENTI ============ */
 /* SWIPE laterale tra le sezioni: scorri a sinistra per la successiva, a destra per la precedente.
    Non parte da elementi che scorrono di lato (carosello, chip, tabelle, grafico), da campi di testo, dai bordi dello schermo (gesto "indietro" di Android) né con una scheda aperta. */
-var TAB_ORDER=['radar','candles','plan','calc','diary'];
+var TAB_ORDER=PUB?['plan','calc','diary']:['radar','candles','plan','calc','diary'];
 (function(){var sx=0,sy=0,st=0,ok=false;
   var skip='input,textarea,select,button.x,[contenteditable],.hl,.chips,.ichsvg,#ichHost,table,[data-noswipe],iframe,.tabbar,input[type=range]';
   document.addEventListener('touchstart',function(e){ok=false;if(e.touches.length!==1)return;var t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();
@@ -2790,14 +2816,17 @@ function planView(id){const T=$(id);if(!T)return;document.querySelectorAll('#t-p
 function planOn(id){document.querySelectorAll('#planPick button').forEach(b=>{const on=b.dataset.pl===id;b.classList.toggle('on',on);if(on){const p=b.parentElement;p.scrollTo({left:b.offsetLeft-p.offsetLeft-60,behavior:'smooth'})}})}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.open&&d.matches&&d.matches('#t-plan .fold'))planOn(d.id)},true);
 /* Diario: una sezione alla volta */
-function diaryView(v){const K=['watch','paper','ops','btp','goal'];v=K.includes(v)?v:'watch';K.forEach(k=>{$('dv-'+k).hidden=k!==v});document.querySelectorAll('#diaryPick button').forEach(b=>b.classList.toggle('on',b.dataset.dv===v))}
+function diaryView(v){const K=['watch','paper','ops','btp','goal'];v=K.includes(v)&&!(PUB&&(v==='watch'||v==='paper'))?v:PUB?'ops':'watch';K.forEach(k=>{$('dv-'+k).hidden=k!==v});document.querySelectorAll('#diaryPick button').forEach(b=>b.classList.toggle('on',b.dataset.dv===v))}
 /* CONTROLLO PRIMA DELL'ORDINE: cinque controlli (costi, riserva, peso, uscita, momento). Regole fisse e spiegate; non è un consiglio e non prevede il prezzo */
 const BOLLO=.002;   // imposta di bollo sui titoli: 0,2% l'anno del valore
 function chkClean(o){o=o&&typeof o==='object'?o:{};const n=(v,m)=>{v=num(v);return v===v&&v>0?Math.min(m,v):''},p=(v,L)=>L.includes(v)?v:'';
-  return{t:TK_OK.test(o.t||'')?o.t:'',amt:n(o.amt,1e8),h:p(o.h,['breve','lungo']),stop:n(o.stop,1e8),need:p(o.need,['si','no']),ris:p(o.ris,['si','no'])}}
+  return{t:TK_OK.test(o.t||'')?o.t:'',amt:n(o.amt,1e8),h:p(o.h,['breve','lungo']),stop:n(o.stop,1e8),need:p(o.need,['si','no']),ris:p(o.ris,['si','no']),...(PUB?{nm:String(o.nm||'').replace(/[<>]/g,'').slice(0,24),tipo:p(o.tipo,['az','etf','mix','obb','mon'])||'az',ven:p(o.ven,['mi','ue','us'])||'mi',px:n(o.px,1e8),mot:p(o.mot,['studio','sale','detto'])}:{})}}
+/* edizione pubblica: il titolo lo descrive chi usa l'app */
+function chkMano(c){const ac={etf:'ETF azionari',mix:'Bilanciati',obb:'Obbligazioni',mon:'Monetario'}[c.tipo];return{t:(c.nm||'IL TUO ACQUISTO').toUpperCase(),n:c.nm,s:ac?'ETF':'',ac,ven:c.ven,m:{price:+c.px||0},c:[]}}
+const MOTIVI={studio:[0,'Sai perché lo compri','Una buona idea si spiega in una riga. Scrivila nel Diario: tra sei mesi ti servirà per capire se avevi ragione.'],sale:[1,'Attento alla corsa','Comprare perché sta salendo vuol dire spesso pagare di più di chi è entrato prima. Decidi prima a che prezzo ti fermi.'],detto:[2,'Il motivo non è tuo','Chi te lo consiglia può averlo già comprato e guadagnare se compri anche tu. Cerca da solo conti, costi e rischi, poi torna qui.']}
 function chkFind(q){q=String(q||'').trim();if(!q)return null;const u=q.toUpperCase(),l=q.toLowerCase();return state.items.find(i=>i.t===u)||state.items.find(i=>i.t===u+'.MI')||(q.length>2?state.items.find(i=>String(i.n||'').toLowerCase().includes(l)):null)||null}
 /* ogni voce: [livello 0 verde 1 giallo 2 rosso, titolo, numero, spiegazione] */
-function chkCalc(c,x){const p=state.plan,cap=Math.max(0,+p.capital||0),etf=x.s==='ETF',eq=eqShare(x),mon=etf&&acOf(x)==='Monetario',v=venOf(x.t),lun=c.h==='lungo',R=[],F=fxFor(x.t),px=+pxNow(x).p,a=c.amt;
+function chkCalc(c,x){const p=state.plan,cap=Math.max(0,+p.capital||0),etf=x.s==='ETF',eq=eqShare(x),mon=etf&&acOf(x)==='Monetario',v=x.ven||venOf(x.t),lun=c.h==='lungo',R=[],F=PUB?null:fxFor(x.t),px=PUB?+x.m.price:+pxNow(x).p,a=c.amt;
   // 1 costi
   const giro=ordCost(a,v)*2,pc=giro/a*100,bol=a*BOLLO,ter=num(x.ter),lim=lun?2:1;
   R.push(['Costi',pc<=lim?0:pc<=lim*2?1:2,pc<=lim?'Costi sotto controllo':pc<=lim*2?'Costi un po\' alti':'I costi mangiano il guadagno',eur(giro),`Comprare e vendere costa ${eur(giro)}, il ${nfmt(pc,1)}% dell'importo (${esc(costi().lab)}). In più ogni anno: bollo ${eur(bol)}${ter===ter&&ter>0?` e gestione ${eur(a*ter/100)}, già compresa nel prezzo`:''}. ${pc>lim?(m=>m?`Per stare sotto l'1% servono almeno ${eur(m)}.`:'Con questi costi sotto l\'1% non si scende mai.')(minOrd(v)):'Le tasse si pagano solo sul guadagno, quando vendi.'}`]);
@@ -2811,8 +2840,9 @@ function chkCalc(c,x){const p=state.plan,cap=Math.max(0,+p.capital||0),etf=x.s==
     R.push(['Tempo',lv,c.need==='no'?'Hai tempo per aspettare':c.need==='si'?(mon?'Va bene anche se ti servono':'Potresti vendere in perdita'):'Rispondi sul tempo','',`${mon?'Un monetario oscilla pochissimo: si può usare anche come riserva.':'Con le azioni possono volerci anni per recuperare un calo: i soldi che ti servono presto è meglio tenerli fuori.'}${!mon&&cm?` Nel calo peggiore dell'ultimo anno, ${eur(a)} sarebbero scesi di circa ${eur(-a*cm/100)}.`:''}`])}
   else{const rc=rulesCalc(rulesVals()),per=c.stop&&px>0?(1-c.stop/px)*100:null,loss=per!=null?a*per/100:null,atr=+x.m.atr>0&&px>0?x.m.atr/px*100:null,max=rc.maxLoss||cap*.01;
     const lv=per==null||per<=0?2:loss>max*2?2:loss>max*1.05||atr&&per<atr?1:0;
-    R.push(['Uscita',lv,per==null?'Manca lo stop':per<=0?'Lo stop è sopra il prezzo':loss>max*1.05?'Rischi più della tua regola':atr&&per<atr?'Stop troppo vicino':'Sai dove uscire',loss>0?'−'+eur(loss):'',per==null?'Senza un prezzo di uscita deciso prima, si finisce per tenere le perdite sperando. Scrivilo adesso, a mente fredda.':per<=0?'Lo stop deve stare sotto il prezzo di adesso.':`Se scatta perdi circa ${eur(loss)} (${nfmt(per,1)}%), di più se il prezzo salta. La tua regola: al massimo ${eur(max)} a operazione.${atr&&per<atr?` In un giorno normale questo titolo si muove già del ${nfmt(atr,1)}%: così vicino scatta quasi subito.`:''}`])}
-  // 5 momento
+    R.push(['Uscita',lv,per==null?(PUB&&c.stop?'Manca il prezzo':'Manca lo stop'):per<=0?'Lo stop è sopra il prezzo':loss>max*1.05?'Rischi più della tua regola':atr&&per<atr?'Stop troppo vicino':'Sai dove uscire',loss>0?'−'+eur(loss):'',per==null?'Senza un prezzo di uscita deciso prima, si finisce per tenere le perdite sperando. Scrivilo adesso, a mente fredda.':per<=0?'Lo stop deve stare sotto il prezzo di adesso.':`Se scatta perdi circa ${eur(loss)} (${nfmt(per,1)}%), di più se il prezzo salta. La tua regola: al massimo ${eur(max)} a operazione.${atr&&per<atr?` In un giorno normale questo titolo si muove già del ${nfmt(atr,1)}%: così vicino scatta quasi subito.`:''}`])}
+  // 5 momento (nell'edizione pubblica: il motivo, perché non ci sono prezzi né trend)
+  if(PUB){const q=MOTIVI[c.mot]||[1,'Rispondi sul motivo','È la domanda che evita più errori.'];R.push(['Motivo',q[0],q[1],'',q[2]]);return R}
   const sg=x.sc&&x.sc.signal,mr=moveRisk(x),bear=state.market&&state.market.regime==='ribassista',gio=Array.isArray(x.c)&&x.c.length<60,why=mr.R.slice(0,2).map(z=>z[1]).join(' ');
   if(lun&&etf)R.push(['Momento',0,'Il giorno conta poco','','Per chi tiene anni, indovinare il giorno giusto conta molto meno che restare investiti. Se il prezzo ti preoccupa puoi dividere in più volte: guarda «Come entrare» nel Piano.']);
   else{let lv=0,t='Nessun ostacolo in vista',d='Segnale valido e nessun evento vicino. Non vuol dire che salirà.';
@@ -2824,30 +2854,33 @@ function chkCalc(c,x){const p=state.plan,cap=Math.max(0,+p.capital||0),etf=x.s==
     if(mr.lv&&lv<2){lv=Math.max(lv,mr.lv);if(lv===mr.lv&&t==='Nessun ostacolo in vista'||mr.lv===2)t=mr.lv===2?'Può muoversi molto a breve':'C\'è qualcosa in ballo'}
     R.push(['Momento',lv,t,'',d+(mr.lv&&why?' '+why:'')])}
   return R}
-function renderChk(){const o=$('chkOut');if(!o)return;const c=state.chk=chkClean(state.chk||lsGet('ar_chk',{})),x=c.t?state.items.find(i=>i.t===c.t):null;
+function renderChk(){const o=$('chkOut');if(!o)return;const c=state.chk=chkClean(state.chk||lsGet('ar_chk',{})),x=PUB?chkMano(c):c.t?state.items.find(i=>i.t===c.t):null;
+  if(PUB)[['xNm','nm'],['xEur','amt'],['xTipo','tipo'],['xVen','ven'],['xPx','px']].forEach(([i,k])=>{if(document.activeElement!==$(i))$(i).value=c[k]});document.querySelectorAll('[data-xm]').forEach(b=>b.classList.toggle('on',b.dataset.xm===c.mot));
   if(!c.ris&&state.plan.checks&&state.plan.checks[2])c.ris='si';
   if(document.activeElement!==$('xTk'))$('xTk').value=x?x.t:c.t;if(document.activeElement!==$('xAmt'))$('xAmt').value=c.amt;if(document.activeElement!==$('xStop'))$('xStop').value=c.stop;
   $('xList').innerHTML=[...new Set([...(state.watch||[]).map(w=>w&&w.t),...((state.plan&&state.plan.paper)||[]).map(w=>w&&w.t)])].map(t=>state.items.find(i=>i.t===t)).filter(Boolean).slice(0,40).map(i=>`<option value="${esc(i.t)}">${esc(cutName(i.n))}</option>`).join('');
   document.querySelectorAll('[data-xh]').forEach(b=>b.classList.toggle('on',b.dataset.xh===c.h));document.querySelectorAll('[data-xn]').forEach(b=>b.classList.toggle('on',b.dataset.xn===c.need));document.querySelectorAll('[data-xr]').forEach(b=>b.classList.toggle('on',b.dataset.xr===c.ris));
   $('xStopBox').hidden=c.h!=='breve';$('xNeedBox').hidden=c.h!=='lungo';
-  $('xStopNote').innerHTML=x&&x.m&&+x.m.atr>0?`Prezzo ora <b class="num">${f2(pxNow(x).p)} ${esc(curOf(x.t))}</b>. <button type="button" class="btn sm ghost" data-xs="${(x.m.price-2*x.m.atr).toFixed(2)}">Usa ${f2(x.m.price-2*x.m.atr)}</button>`:'';
+  $('xStopNote').innerHTML=!PUB&&x&&x.m&&+x.m.atr>0?`Prezzo ora <b class="num">${f2(pxNow(x).p)} ${esc(curOf(x.t))}</b>. <button type="button" class="btn sm ghost" data-xs="${(x.m.price-2*x.m.atr).toFixed(2)}">Usa ${f2(x.m.price-2*x.m.atr)}</button>`:'';
   if(!x||!c.amt||!c.h){o.dataset.sig='';o.innerHTML=`<div class="empty">${c.t&&!x?'Non trovo questo titolo tra quelli analizzati.':!x?'Scrivi il titolo':!c.amt?'Scrivi l\'importo':'Scegli per quanto tieni'}${c.t&&!x?'':' per vedere il semaforo.'}</div>`;return}
   const R=chkCalc(c,x),C=['up','wn','dn'],red=R.filter(r=>r[1]===2).length,yel=R.filter(r=>r[1]===1).length,lv=red?2:yel?1:0,K=['good','warn','bad'],ord=[...R].sort((a,b)=>b[1]-a[1]),okA=!!($('chkOk')&&$('chkOk').open),sig=R.map(r=>r[1]).join(''),fer=o.dataset.sig===sig;o.dataset.sig=sig;   // le luci si muovono solo se cambiano
   o.innerHTML=`<div class="vrd" id="chkV" style="--c:var(--${C[lv]})"><div class="lite" role="img" aria-label="${red} rossi, ${yel} gialli, ${5-red-yel} verdi">${R.map((r,i)=>`<i style="--c:var(--${C[r[1]]});${fer?'animation:none':`animation-delay:${i*70}ms`}"></i>`).join('')}</div>
-   <h3>${lv===2?'Fermati un attimo':lv===1?'Quasi: rivedi '+(yel===1?'un punto':yel+' punti'):'Controlli superati'}</h3><p class="note" style="margin:0">${av(x)}<b style="color:var(--tx)">${esc(x.t)}</b> · ${eur(c.amt)} · ${lv===2?(red===1?'c\'è un problema serio':'ci sono '+red+' problemi seri')+' da risolvere prima.':lv===1?'niente di grave, ma guardali prima di comprare.':'hai fatto i compiti. Non vuol dire che il prezzo salirà.'}</p></div>
+   <h3>${lv===2?'Fermati un attimo':lv===1?'Quasi: rivedi '+(yel===1?'un punto':yel+' punti'):'Controlli superati'}</h3><p class="note" style="margin:0">${PUB?'':av(x)}<b style="color:var(--tx)">${esc(x.t)}</b> · ${eur(c.amt)} · ${lv===2?(red===1?'c\'è un problema serio':'ci sono '+red+' problemi seri')+' da risolvere prima.':lv===1?'niente di grave, ma guardali prima di comprare.':'hai fatto i compiti. Non vuol dire che il prezzo salirà.'}</p></div>
    ${ord.filter(r=>r[1]).map(r=>ins(K[r[1]],r[2],r[3],r[4])).join('')}
    ${red+yel<5?`<details class="card fold" id="chkOk" style="margin:10px 0 0"${okA?' open':''}><summary><span class="seti" style="color:var(--up)" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${INS_I.good}</svg></span><b>${5-red-yel===1?'Un controllo a posto':(5-red-yel)+' controlli a posto'}</b><span class="note">${esc(ord.filter(r=>!r[1]).map(r=>r[0]).join(', '))}</span></summary>${ord.filter(r=>!r[1]).map(r=>ins('good',r[2],r[3],r[4])).join('')}</details>`:''}
    ${c.h==='breve'&&c.stop?`<button class="btn ghost" type="button" style="width:100%;margin-top:12px" data-xj>Scrivilo nel Diario</button>`:''}
    <p class="note" style="margin:12px 0 0">Sono regole generali applicate ai tuoi numeri: non conoscono la tua situazione e non sono un consiglio su cosa comprare.</p>`}
-function chkSet(o){state.chk=chkClean(Object.assign({},state.chk||lsGet('ar_chk',{}),o));lsSet('ar_chk',state.chk);renderChk()}
-document.addEventListener('input',e=>{const i=e.target&&e.target.id;if(i==='xTk'){const x=chkFind(e.target.value);chkSet({t:x?x.t:String(e.target.value).trim().toUpperCase().slice(0,12),stop:''})}else if(i==='xAmt')chkSet({amt:e.target.value});else if(i==='xStop')chkSet({stop:e.target.value})});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-xh],[data-xn],[data-xr],[data-xs],[data-xj],[data-check]');if(!b)return;const D=b.dataset;tocco();
+function chkSet(o){state.chk=chkClean(Object.assign({},state.chk||lsGet('ar_chk',{}),o));lsSet('ar_chk',state.chk);renderChk();if(PUB&&state.chk.amt&&state.chk.h)passo('chk')}
+document.addEventListener('input',e=>{const i=e.target&&e.target.id;if(i==='xTk'){const x=chkFind(e.target.value);chkSet({t:x?x.t:String(e.target.value).trim().toUpperCase().slice(0,12),stop:''})}else if(i==='xAmt')chkSet({amt:e.target.value});else if(i==='xStop')chkSet({stop:e.target.value});else if(i==='xNm')chkSet({nm:e.target.value});else if(i==='xEur')chkSet({amt:e.target.value});else if(i==='xPx')chkSet({px:e.target.value})});
+document.addEventListener('change',e=>{const i=e.target&&e.target.id;if(i==='xTipo')chkSet({tipo:e.target.value});else if(i==='xVen')chkSet({ven:e.target.value})});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-xh],[data-xn],[data-xr],[data-xs],[data-xj],[data-xm],[data-check]');if(!b)return;const D=b.dataset;tocco();
   if(D.check){const x=state.items.find(i=>i.t===D.check);chkSet({t:D.check,stop:'',h:x&&etfGr(x)?'lungo':(state.chk||{}).h||''});closeSheet();calcView('chk');return goTab('calc')}
+  if('xj' in D&&PUB){const c=state.chk;$('jTk').value=c.nm.toUpperCase().slice(0,12);$('jEn').value=c.px;$('jSt').value=c.stop;$('jSh').value=c.ven!=='us'&&c.px>0?Math.floor(c.amt/c.px)||'':'';diaryView('ops');goTab('diary');$('jTk').closest('details').open=true;return $('jNote').focus()}
   if('xj' in D){const c=state.chk,x=state.items.find(i=>i.t===c.t),F=x&&fxFor(x.t),p=x&&+pxNow(x).p;if(!x)return;$('jTk').value=x.t;$('jEn').value=p.toFixed(2);$('jSt').value=c.stop;$('jSh').value=F&&p>0?Math.floor(c.amt*F.v/p)||'':'';diaryView('ops');goTab('diary');$('jTk').closest('details').open=true;return $('jNote').focus()}
-  if(D.xh)chkSet({h:D.xh});else if(D.xn)chkSet({need:D.xn});else if(D.xr)chkSet({ris:D.xr});else if(D.xs)chkSet({stop:D.xs})});
+  if(D.xm)chkSet({mot:D.xm});else if(D.xh)chkSet({h:D.xh});else if(D.xn)chkSet({need:D.xn});else if(D.xr)chkSet({ris:D.xr});else if(D.xs)chkSet({stop:D.xs})});
 /* Calcola: uno strumento alla volta */
 function calcView(v){v=['pos','chk','costi','btp'].includes(v)?v:'pos';if(v==='chk')renderChk();[['pos','cvPos'],['chk','chkCard'],['costi','costCard'],['btp','btpCard']].forEach(([k,id])=>{$(id).hidden=k!==v});document.querySelectorAll('#calcPick button').forEach(b=>b.classList.toggle('on',b.dataset.cv===v))}
-function goTab(t,dir){if(t==='calc')renderCalc();document.querySelectorAll('.tab').forEach(e=>{e.classList.remove('sw-n','sw-p');e.classList.toggle('on',e.id==='t-'+t);if(dir&&e.id==='t-'+t)e.classList.add(dir>0?'sw-n':'sw-p')});document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));window.scrollTo(0,0);if(t==='candles')cdOpen()}
+function goTab(t,dir){if(!TAB_ORDER.includes(t))t=TAB_ORDER[0];if(t==='calc')renderCalc();document.querySelectorAll('.tab').forEach(e=>{e.classList.remove('sw-n','sw-p');e.classList.toggle('on',e.id==='t-'+t);if(dir&&e.id==='t-'+t)e.classList.add(dir>0?'sw-n':'sw-p')});document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));window.scrollTo(0,0);if(t==='candles')cdOpen()}
 async function tryPin(){const pin=$('pinIn').value.trim(),m=$('pinMsg');if(!pin)return;$('pinGo').disabled=true;
   try{const r=await Lock.check(pin);if(r.ok)Lock.hide();else{m.className='note bad';m.textContent=r.wait?'PIN errato. Riprova tra '+r.wait+' secondi.':'PIN errato.';$('pinIn').value=''}}finally{$('pinGo').disabled=false}}
 $('pinGo').addEventListener('click',tryPin);$('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')tryPin()});
@@ -2983,12 +3016,40 @@ $('jTk').addEventListener('input',resetCool);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='introV'&&INTRO_V.some(a=>a[0]===e.target.value))try{localStorage.setItem('ar_introv',e.target.value)}catch(x){}if(e.target&&e.target.id==='introX'&&INTRO_X.some(a=>a[0]===e.target.value))try{localStorage.setItem('ar_introx',e.target.value)}catch(x){}});
 
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{const k=e.data&&e.data.apri;if(typeof k==='string'){const go=()=>document.getElementById('intro')?setTimeout(go,150):apriDa(k);setTimeout(go,350)}});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){const u=$('updBar');if(u)u.hidden=false}})}catch(e){}}
+/* EDIZIONE PUBBLICA: da dove cominciare e domande a chi prova */
+const PASSI=[['cap','Scrivi quanto vuoi investire','allocBox'],['bk','Scegli il tuo broker','profCard'],['str','Guarda cosa succede in un crollo','stressBox'],['chk','Fai il controllo prima di un acquisto','']];
+function passo(k){const o=lsGet('ar_inizio',{})||{};if(o[k])return;o[k]=1;lsSet('ar_inizio',o);renderInizio()}
+function renderInizio(){const e=$('inizio');if(!e||!PUB)return;const o=lsGet('ar_inizio',{})||{},n=PASSI.filter(a=>o[a[0]]).length;e.hidden=n===PASSI.length||!!o.via;if(e.hidden)return;
+  const nx=PASSI.find(a=>!o[a[0]]);
+  e.innerHTML=`<div class="row between"><b style="font-size:16px">Da dove cominciare</b><span class="note num">${n} di ${PASSI.length}</span></div>${PASSI.map((a,i)=>`<button type="button" class="iniz${o[a[0]]?' ok':''}" data-passo="${a[0]}"><i aria-hidden="true">${o[a[0]]?'✓':i+1}</i><span><b>${a[1]}</b>${a===nx?`<span class="note">${{cap:'E come dividerlo: bastano 30 secondi',bk:'Così i costi sono i tuoi, in tutta l\'app',str:'Quanto perderesti, in euro veri',chk:'Cinque luci: verde, giallo o rosso'}[a[0]]}</span>`:''}</span></button>`).join('')}<button type="button" class="btn ghost sm" data-passo="via" style="margin-top:8px">Nascondi</button>`}
+const FB=[['chiaro','Si capisce subito a cosa serve?',['Sì','Così così','No']],['uso','La useresti prima di un acquisto vero?',['Sì','Forse','No']],['paga','Quanto pagheresti per averla?',['Niente','3-5 € una volta','10 € l\'anno']]];
+function fbHtml(){const o=lsGet('ar_fb',{})||{};return`<div class="card"><p class="note" style="margin:0 0 12px">Le risposte sincere servono più dei complimenti. Non scrivere importi o dati personali.</p>
+  ${FB.map(([k,q,L])=>`<div style="margin-bottom:14px"><label>${q}</label><div class="sceg">${L.map((a,i)=>`<button type="button" data-fb="${k}|${i}" class="${o[k]===i?'on':''}">${a}</button>`).join('')}</div></div>`).join('')}
+  <label for="fbNo">Cosa non hai capito o ti ha bloccato?</label><textarea id="fbNo" maxlength="400">${esc(o.no||'')}</textarea>
+  <label for="fbSi" style="margin-top:10px">Cosa toglieresti o aggiungeresti?</label><textarea id="fbSi" maxlength="400">${esc(o.si||'')}</textarea>
+  <button class="btn" type="button" data-fb-send style="width:100%;margin-top:12px">Invia a chi ti ha dato il link</button>
+  <p class="note" id="fbMsg" role="status" style="margin:8px 0 0">Si apre la scelta dell'app, per esempio WhatsApp. Non parte nulla da solo.</p></div>`}
+function fbTxt(){const o=lsGet('ar_fb',{})||{};return['TradingRadar, versione di prova',...FB.map(([k,q,L])=>q+' '+(L[o[k]]||'-')),'Non ho capito: '+(o.no||'-'),'Cambierei: '+(o.si||'-')].join('\n')}
+if(PUB){
+  ['updBar','legalBar'].forEach(i=>$('avvisi').appendChild($(i)));
+  $('legalBar').innerHTML='<b>Prima di usarla.</b> Fa i conti sui numeri che scrivi tu: non dà segnali, non dice cosa comprare e non è consulenza finanziaria. Investire può farti perdere parte o tutto il capitale. È una versione di prova: verifica i numeri con la tua banca o il tuo broker. <button class="btn sm" data-ack style="margin-top:8px">Ho capito</button>';
+  $('srcChip').className='chip';$('srcTxt').textContent='In prova';
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-passo],[data-fb],[data-fb-send],[data-set-open]');if(!t)return;const D=t.dataset;
+    if(D.setOpen)return openSettings(D.setOpen);
+    if(D.passo==='via')return passo('via');
+    if(D.passo){tocco();const a=PASSI.find(z=>z[0]===D.passo);if(!a[2]){calcView('chk');return goTab('calc')}if(a[0]==='cap')$('capEdit').open=true;planView(a[2]);if(a[0]==='str')passo('str');return}
+    if(D.fb){const[k,i]=D.fb.split('|'),o=lsGet('ar_fb',{})||{};o[k]=+i;lsSet('ar_fb',o);t.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));return tocco()}
+    if('fbSend' in D){const x=fbTxt(),m=q=>{$('fbMsg').textContent=q},copia=()=>navigator.clipboard.writeText(x).then(()=>m('Copiato: incollalo in un messaggio.'),()=>m('Non riesco a copiare: fai una schermata di questa pagina.'));
+      if(navigator.share)navigator.share({text:x}).then(()=>m('Grazie, è quello che serve.'),q=>{if(q&&q.name!=='AbortError')copia()});else copia()}});
+  document.addEventListener('input',e=>{const i=e.target&&e.target.id;if(i==='fbNo'||i==='fbSi'){const o=lsGet('ar_fb',{})||{};o[i==='fbNo'?'no':'si']=e.target.value.slice(0,400);lsSet('ar_fb',o)}if(i==='pCap'&&+e.target.value>0)passo('cap');if(e.target&&e.target.closest&&e.target.closest('#stressBox'))passo('str')});
+  document.addEventListener('change',e=>{if(e.target&&e.target.id==='pBk'&&e.target.value)passo('bk')});
+  diaryView('ops');calcView('chk');goTab('plan');renderInizio();paintSync()}
 quickInit();syncPlanInputs();renderPlan();renderSim();renderCalc();renderCosti();profFill();renderBtp();renderBtpDiary();renderPaper();renderDiary();
 /* la sincronizzazione col cloud parte a intro finita: il suo rendering pesante non deve bloccare l'animazione */
 /* prima si scaricano i file (leggero), poi parte il disegno, e i titoli si preparano a disegno finito: sul telefono quel lavoro dura più di un secondo e bloccava il raggio */
-['market','events','btp','signals'].forEach(k=>preJ('data/'+k+'.json'));preCloud();
+if(!PUB){['market','events','btp','signals'].forEach(k=>preJ('data/'+k+'.json'));preCloud()}
 if($('intro'))requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(introGo,40)));
-var BT={};window.introStill.then(()=>{BT.a=performance.now();return loadData(true)}).then(()=>{renderDiary();BT.b=performance.now();requestAnimationFrame(()=>requestAnimationFrame(introEnd));window.introDone.then(()=>{BT.c=performance.now();initDb();lateData();if(DA_NOTIFICA)apriDa(DA_NOTIFICA);if(state.pendingCfg)openSettings('sync')})});
+var BT={};window.introStill.then(()=>{BT.a=performance.now();return loadData(true)}).then(()=>{renderDiary();BT.b=performance.now();requestAnimationFrame(()=>requestAnimationFrame(introEnd));window.introDone.then(()=>{BT.c=performance.now();if(PUB)return;initDb();lateData();if(DA_NOTIFICA)apriDa(DA_NOTIFICA);if(state.pendingCfg)openSettings('sync')})});
 </script>
 </body>
 </html>

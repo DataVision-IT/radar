@@ -830,3 +830,14 @@ Lo scanner (`load_trade`, `add_trade`) aggiunge le azioni con almeno 5 milioni d
 Nell'app: interruttore «Solo titoli su Trade Republic» nel Radar (acceso), ricerca su tutto l'elenco con «Segui», e nella scheda la riga che dice se il titolo c'è. Se l'elenco manca o è costruito a metà (serve almeno il 95% dei prezzi letti), tutto funziona come prima e il giro dopo riprende da dove si era fermato. Prove in `tests/prova_trade.py`.
 
 **Scheda ETF, 26/12/2026.** Per gli ETF da tenere anni (azionari, bilanciati, obbligazioni) in cima c'è il costo annuo al posto del punteggio, che misura solo il breve; il punteggio resta nell'elenco, dove serve per l'ordine. Le notizie di mercato non mostrano più quelle sulle cripto (`CRY_RE`, `CRIPTO`). "Anno per anno" viene preparato in anticipo per tutti gli ETF di Milano dell'elenco, 8 letture a giro. Un titolo senza dati alla fonte non ferma più gli altri: si riprova il giorno dopo.
+
+## Edizione pubblica (in prova)
+
+Indirizzo: quello del sito con `prova/` in fondo. Si ricava da sola a ogni pubblicazione con `tools/pubblica.py`: stesso codice, quindi una correzione vale per tutte e due.
+
+- **Ha:** Piano (ripartizione, broker, entrata, regole, simulazione, crollo), Calcola (Controllo, posizione, costi, BTP), Diario (operazioni, BTP, obiettivo), quattro passi per cominciare, cinque domande per chi prova.
+- **Non ha:** Radar, Candele, watchlist, portafoglio di prova, confronto ETF, notizie, prezzi, notifiche, sincronizzazione. Nessun titolo o ETF suggerito.
+- **Controllo:** titolo, tipo, borsa e prezzo si scrivono a mano. Al posto di "Momento" c'è "Motivo" (l'ho studiato, sta salendo tanto, me l'hanno detto).
+- **Privacy:** la pagina può collegarsi solo al suo sito (CSP), e l'archivio è separato (`tp_*` invece di `ar_*`): sullo stesso telefono non si mescola con la personale.
+- **Limiti:** il codice dei segnali è ancora nel file, spento. Prima della vendita va tolto e l'edizione va spostata in un indirizzo suo.
+- Prova automatica: `tests/prova_pubblica.py`.
