@@ -35,6 +35,8 @@ def fetch(name):
     req = urllib.request.Request(URL.format(urllib.parse.quote(query(name))), headers={"User-Agent": "Mozilla/5.0 (TradingRadar, uso personale)", "Accept-Language": "it"})
     with urllib.request.urlopen(req, timeout=20) as r: return r.read(1_500_000)
 
+CRIPTO = re.compile(r"bitcoin|\bbtc\b|crypto|cripto|ethereum|blockchain|stablecoin|altcoin", re.I)   # non c'entrano con le notizie di borsa (@USA, @FED...)
+
 def parse(raw, name, now=None, keep=6, ticker=""):
     """Titoli che nominano davvero la società, senza doppioni. c48 e c7 = quante notizie in 48 ore e in 7 giorni (None se la fonte ha tagliato l'elenco)."""
     now = now or datetime.now(timezone.utc)
@@ -45,7 +47,7 @@ def parse(raw, name, now=None, keep=6, ticker=""):
         if src and h.endswith(" - " + src): h = h[:-len(src) - 3].strip()
         try: at = parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(timezone.utc)
         except (TypeError, ValueError): continue
-        if not h or not u.startswith("https://") or not mentions(h, name, ticker) or RUMORE.search(h): continue
+        if not h or not u.startswith("https://") or not mentions(h, name, ticker) or RUMORE.search(h) or ticker.startswith("@") and CRIPTO.search(h + " " + src): continue
         if not timedelta(0) <= now - at + timedelta(minutes=10) <= timedelta(days=7, minutes=10): continue
         w = set(re.findall(r"\w{4,}", h.lower()))
         if any(len(w & s) >= .6 * max(1, min(len(w), len(s))) for s in seen): continue

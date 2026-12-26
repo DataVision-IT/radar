@@ -42,8 +42,10 @@ def leggi(t):
     adj = df["Adj Close"] if "Adj Close" in df else df["Close"]
     return calcola([(i.date(), c, a) for i, c, a in zip(df.index, df["Close"], adj)])
 
+COMUNI = "VWCE.MI SWDA.MI CSSPX.MI EIMI.MI VNGA20.MI VNGA40.MI VNGA80.MI VUSA.MI IWDA.MI EXSA.MI CSNDX.MI SMEA.MI AGGH.MI IEAC.MI XEON.MI".split()   # ETF più usati: pronti prima che qualcuno li apra
+
 def update(old, wanted, now=None, lettore=None, every=86400, cap=8, tieni=60, riposo=1800):
-    now = now or datetime.now(timezone.utc); wanted = list(dict.fromkeys(SEMPRE + list(wanted)))[:tieni]
+    now = now or datetime.now(timezone.utc); wanted = list(dict.fromkeys(SEMPRE + list(wanted) + COMUNI))[:tieni]
     T = {t: v for t, v in ((old or {}).get("t") or {}).items() if t in set(wanted)}; done = tent = 0
     if now.timestamp() < FERMO["fino"]: return {"updated": (old or {}).get("updated") or now.isoformat(), "t": T}, 0
     for t in wanted:

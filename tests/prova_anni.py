@@ -21,7 +21,10 @@ S = [(d, c, c * (.9 if d.year < 2024 else 1)) for d, c, _ in R]; chk(round(A.cal
 chk(A.calcola(serie(date(2026, 9, 1), date(2026, 12, 23), lambda d: 10), T) == {} and A.calcola([], T) == {} and A.calcola(R[:-60], T) == {}, 'quotato da poco, vuoto o fermo da mesi: niente')
 chk([x[0] for x in A.calcola([x for x in R if not (x[0].year == 2022 and x[0].month > 6)], T)['y']] == [2021, 2024, 2025, 2026], 'anni con buchi: saltati')
 n0 = datetime(2026, 12, 24, 14, tzinfo=timezone.utc); V = []; f = lambda t: V.append(t) or {'y': []}
-d, k = A.update(None, ['A', 'B', 'A'], n0, f); chk(V == ['VNGA60.MI', 'A', 'B'] and k == 3, 'senza doppioni'); d, k = A.update(d, ['A'], n0 + timedelta(hours=3), f); chk(k == 0 and set(d['t']) == {'A', 'VNGA60.MI'}, 'una lettura al giorno')
+d, k = A.update(None, ['A', 'B', 'A'], n0, f); chk(V[:3] == ['VNGA60.MI', 'A', 'B'] and k == 8 and len(set(V)) == len(V), 'prima i titoli seguiti, senza doppioni, al massimo 8 a giro')
+while k: d, k = A.update(d, ['A', 'B'], n0 + timedelta(minutes=5), f)
+chk(set(d['t']) == {'A', 'B', *A.SEMPRE, *A.COMUNI} and len(V) == len(set(V)), 'gli ETF più usati arrivano nei giri dopo')
+d, k = A.update(d, ['A'], n0 + timedelta(hours=3), f); chk(k == 0 and 'B' not in d['t'] and 'A' in d['t'], 'una lettura al giorno')
 def ko(t): raise RuntimeError('401')
 A.update(d, ['A'], n0 + timedelta(days=2), ko); V.clear(); x, _ = A.update(d, ['A'], n0 + timedelta(days=2, minutes=5), f); chk(not V and 'A' in x['t'], 'fonte ferma: pausa, e restano i dati vecchi')
 h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT); h.func.log_message = lambda *a, **k: None
