@@ -21,7 +21,7 @@ with sync_playwright() as p:
     chk(ev("costiCalc({etf:-5,az:100,fix:1,pct:0,fx:0,gE:1,gA:1,tax:26})") is None and ev("costiCalc({etf:'x',az:'',fix:1,pct:0,fx:0,gE:1,gA:1,tax:26})") is None and ev("costiCalc({etf:100,az:0,fix:1,pct:0,fx:0,gE:1,gA:1,tax:100})") is None, 'input negativi, testo o tasse al 100%: rifiutati')
     pg.click('button[data-tab=calc]'); pg.wait_for_timeout(200)
     txt = ev("$('kOut').textContent")
-    chk('Costo per entrare' in txt and '4,50' in txt and 'Netto in tasca' in txt, 'scheda visibile nel tab Calcola')
+    chk('Costo per entrare' in txt and '4,50' in txt and 'Netto, prima del bollo' in txt and 'Bollo, ogni anno' in txt, 'scheda visibile nel tab Calcola')
     ev("calcView('costi')"); pg.fill('#kEtf', '3000'); pg.fill('#kAz', '0'); pg.wait_for_timeout(100)
     t2 = ev("$('kOut').textContent")
     chk('2,00' in t2 and '–' in t2, 'cambia importi: ricalcolo, azione assente = trattino')

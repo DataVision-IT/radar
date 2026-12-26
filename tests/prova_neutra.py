@@ -34,7 +34,7 @@ with sync_playwright() as p:
     ev("scrollTo(0,0);renderEntry()"); pg.screenshot(path='/tmp/ne3.png', full_page=True)
     # Calcola: uno strumento alla volta
     H1 = "['cvPos','costCard','btpCard'].map(i=>!$(i).hidden)"
-    pg.click('button[data-tab=calc]'); chk(ev(H1) == [True, False, False], 'Calcola: si apre sulla posizione'); pg.click('[data-cv=btp]'); chk(ev(H1) == [False, False, True], 'un tocco e sono sui BTP'); pg.click('[data-cv=costi]'); chk(ev(H1) == [False, True, False] and 'Netto in tasca' in ev("document.querySelector('section.tab.on').innerText"), 'un tocco e sono sui costi'); pg.screenshot(path='/tmp/ne5.png')
+    pg.click('button[data-tab=calc]'); chk(ev(H1) == [True, False, False], 'Calcola: si apre sulla posizione'); pg.click('[data-cv=btp]'); chk(ev(H1) == [False, False, True], 'un tocco e sono sui BTP'); pg.click('[data-cv=costi]'); chk(ev(H1) == [False, True, False] and 'Netto, prima del bollo' in ev("document.querySelector('section.tab.on').innerText"), 'un tocco e sono sui costi'); pg.screenshot(path='/tmp/ne5.png')
     ev("goTab('radar');openSheet('NVDA')"); pg.wait_for_timeout(300); pg.click('[data-calc]'); chk(ev(H1) == [True, False, False] and ev("$('cEntry').value") != '', 'dalla scheda di un titolo torna sulla posizione')
     S = ev("['plan','calc','diary'].map(t=>{goTab(t);document.querySelectorAll('details').forEach(d=>d.open=false);return +($('t-'+t).offsetHeight/innerHeight).toFixed(1)})"); chk(max(S) <= 2.5, 'Piano, Calcola e Diario corti: %s schermate' % S)
     ev("goTab('radar');renderRadar()"); chk(ev("$('radarList').children.length") <= 12, 'Radar: 12 titoli, poi «Mostra altri»')

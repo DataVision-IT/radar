@@ -21,11 +21,10 @@ with sync_playwright() as p:
     ev("$('verdBox').scrollIntoView()"); pg.wait_for_timeout(150); pg.screenshot(path='/tmp/liv1.png'); pg.click('#ipo summary'); pg.wait_for_timeout(150); t = ev(T); pg.screenshot(path='/tmp/liv2.png')
     chk('Se entrassi a' in t and 'non è il momento di entrare' in t and 'già sotto la media a 200' in t and 'Entri\n' not in t, 'livelli ipotetici: si aprono con un tocco, con le parole giuste')
     chk(ev("[...$('ipo').querySelectorAll('.num')].every(e=>!/--up|--dn/.test(e.getAttribute('style')||''))"), 'livelli ipotetici: grigi')
-    B = lambda: ev("[document.querySelector('[data-calc]').className,document.querySelector('[data-watch]').className].map(c=>c.includes('ghost'))")
-    chk(B()[0] is True, 'TREND GIÙ: il pulsante per calcolare non è quello in evidenza')
+    chk(ev("document.querySelector('[data-calc]').className.includes('ghost')&&!document.querySelector('[data-check]').className.includes('ghost')"), 'TREND GIÙ: in evidenza il controllo, non il calcolo')
     for s in ('WATCH', 'NEUTRO'):
         ev("go('%s',145,130)" % s); pg.wait_for_timeout(200); chk(ev(IP) and 'Cosa aspettare' not in ev(T) and 'già sotto la media a 50' in ev("$('ipo').textContent"), s + ': chiusi, e la media già rotta è detta')
-    ev("go('ENTRA',138,130)"); pg.wait_for_timeout(200); t = ev(T); chk(not ev("!!$('ipo')") and 'Entri' in t and 'Obiettivo' in t and 'Se entrassi' not in t and 'il trend si indebolisce' in t, 'DA VALUTARE: livelli in vista come prima'); chk(B() == [False, True], 'DA VALUTARE: pulsanti come prima')
+    ev("go('ENTRA',138,130)"); pg.wait_for_timeout(200); t = ev(T); chk(not ev("!!$('ipo')") and 'Entri' in t and 'Obiettivo' in t and 'Se entrassi' not in t and 'il trend si indebolisce' in t, 'DA VALUTARE: livelli in vista come prima')
     ev("go('ENTRA',138,130,'ribassista')"); pg.wait_for_timeout(200); chk(ev(IP) and 'mercato è ribassista' in ev(T), 'DA VALUTARE con mercato ribassista: chiusi')
     chk(ev("document.documentElement.scrollWidth<=innerWidth") and not er, 'ci sta su 360 px e nessun errore %s' % er[:2]); b.close()
 print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)

@@ -798,6 +798,8 @@ In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancan
 
 **Tocchi moderni (26/12/2026).** Riquadri con sfumatura e bordo alto luminoso, barra in basso staccata e sfocata, apertura morbida (`interpolate-size`, solo dove il browser la supporta). `quickInit()` mette i tasti rapidi sotto i campi (`QUICK`, `STEP`), `conta()` fa scorrere i numeri, `ins()` è l'avviso a tre livelli (verdetto, numero, «Perché?»), `tocco()` la micro-vibrazione, che si spegne da Impostazioni › Vibrazione al tocco. Tutto rispetta «riduci animazioni».
 
+**Controllo prima dell'ordine (26/12/2026).** `chkCalc()` in Calcola › Controllo e dal pulsante nella scheda: costi (con bollo e gestione), riserva, peso sul capitale, uscita (stop) o tempo, momento. Verde, giallo, rosso con regole fisse; una risposta mancante è gialla, mai verde. Il verdetto è il peggiore dei cinque e non è un consiglio. `BOLLO` 0,2% l'anno compare anche in «Costi e tasse» e BTP. «Per te oggi» riassume l'ultima seduta dei titoli seguiti ed elenca quelli senza novità. Prove in `tests/prova_controllo.py`.
+
 **Andamento dei titoli seguiti.** Lo scanner scrive `an` (`k` 0 in salita, 1 incerto, 2 in discesa; `d` da quando; `a` oscillazione) solo su sedute chiuse. L'app lo mostra nella watchlist e in «Per te oggi» se è cambiato da meno di 4 giorni. `trend_alerts` avvisa (Telegram e notifica, tipo `andamento`) quando un'azione seguita passa da salita a discesa o viceversa, o quando l'oscillazione supera il 3% (si riarma sotto il 2,7%). Niente ETF e niente posizioni aperte, che hanno già i loro avvisi. Prove in `tests/prova_lettura_grafico.py` e `tests/prova_andamento.py`.
 
 ### 7.1 octotricies · Apertura con rete lenta, prezzi USA della watchlist

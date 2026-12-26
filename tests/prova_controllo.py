@@ -1,0 +1,38 @@
+"""Controllo prima dell'ordine (cinque controlli e semaforo), bollo nei calcolatori, «Per te oggi» che dice anche dei titoli tranquilli."""
+import sys, os, threading, http.server, functools
+from playwright.sync_api import sync_playwright
+ROOT = os.path.join(os.path.dirname(__file__), '..'); ok = True
+def chk(c, m):
+    global ok; print(('ok   ' if c else 'FAIL ') + m); ok = ok and bool(c)
+H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT); H.func.log_message = lambda *a, **k: None
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8954), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+CLK = "(()=>{const R=Date,off=R.UTC(2026,11,26,12,30,0)-R.now();class D extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off)}static now(){return R.now()+off}};window.Date=D})()"
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 360, 'height': 780}, device_scale_factor=2); er = []; pg.on('pageerror', lambda e: er.append(str(e)))
+    pg.add_init_script(CLK); pg.goto('http://127.0.0.1:8954/index.html?nointro'); pg.wait_for_timeout(2500); ev = pg.evaluate; tx = lambda i: ev("$('%s').textContent" % i)
+    ev("""()=>{const b=state.items.find(i=>i.s!=='ETF'&&i.c&&i.c.length>200),c=[...Array(260)].map((_,i)=>100+i*.1);window.mk=(t,s,sg,o)=>{const x=Object.assign({},b,{t,n:o.n||t,s,ac:o.ac,ter:o.ter,c:o.c||c,h:null,l:null,v:null,asof:'2026-12-24',dq:[],x:{},m:Object.assign({},b.m,{price:100,sma50:95,sma200:o.a200||90,atr:2,high52:105,chg1d:o.ch==null?1:o.ch}),sc:Object.assign({},b.sc,{signal:sg})});state.items=state.items.filter(i=>i.t!==t);state.items.unshift(x)};
+      mk('BUONA.MI','Tech','ENTRA',{n:'Buona Spa'});mk('GIU.MI','Tech','EVITA',{a200:130,ch:-2});mk('NUOVA.MI','Tech','NEUTRO',{c:c.slice(0,25)});mk('VWCE.MI','ETF','ENTRA',{n:'Vanguard FTSE All-World',ac:'ETF azionari',ter:.14});mk('XEON.MI','ETF','ENTRA',{n:'Xtrackers Overnight',ac:'Monetario',ch:0});
+      state.market=Object.assign({},state.market,{regime:'cauto'});state.quotes={q:{}};state.news={updated:'1',t:{}};state.events=[];Object.assign(state.plan,{capital:10000,core:70,res:20,sat:10,checks:[false,false,false,false],paper:[]});state.plan.prof=null;state.journal=[];state.rules={cap:1000,pos:2,risk:1,ven:'mi'};goTab('calc');return 0}""")
+    pg.click('[data-cv=chk]'); chk('Scrivi il titolo' in tx('chkOut'), 'parte vuoto e guida'); pg.fill('#xTk', 'vanguard ftse'); chk(ev("state.chk.t") == 'VWCE.MI', 'trova il titolo anche dal nome'); pg.fill('#xAmt', '3400'); pg.click('[data-xh=lungo]')
+    L = lambda: ev("Object.fromEntries(chkCalc(state.chk,state.items.find(i=>i.t===state.chk.t)).map(r=>[r[0],r[1]]))"); h3 = lambda: ev("$('chkV').querySelector('h3').textContent")
+    chk(L() == {'Costi': 0, 'Riserva': 1, 'Peso': 0, 'Tempo': 1, 'Momento': 0} and 'rivedi 2 punti' in h3(), 'risposte mancanti: giallo, non verde (%s)' % L())
+    pg.click('[data-xr=si]'); pg.click('[data-xn=no]'); chk(set(L().values()) == {0} and h3() == 'Controlli superati' and 'Non vuol dire che il prezzo salirà' in tx('chkV'), 'ETF per anni, riserva e tempo: verde'); chk('bollo 6,80' in tx('chkOut').replace('\xa0', ' ') and '4,76' in tx('chkOut'), 'costi: bollo e gestione in euro')
+    pg.screenshot(path='/tmp/ck1.png', full_page=True)
+    pg.click('[data-xn=si]'); chk(L()['Tempo'] == 2 and h3() == 'Fermati un attimo', 'soldi che servono presto in azioni: rosso'); pg.fill('#xTk', 'XEON'); chk(ev("state.chk.t") == 'XEON.MI' and L()['Tempo'] == 0, 'gli stessi soldi in un monetario: va bene')
+    pg.fill('#xTk', 'BUONA.MI'); pg.click('[data-xh=breve]'); pg.fill('#xAmt', '500'); chk(L()['Uscita'] == 2 and 'Manca lo stop' in tx('chkOut'), 'senza stop: rosso'); pg.fill('#xStop', '120'); chk(L()['Uscita'] == 2 and 'sopra il prezzo' in tx('chkOut'), 'stop sopra il prezzo: rosso')
+    pg.fill('#xStop', '99'); chk(L()['Uscita'] == 1 and 'troppo vicino' in tx('chkOut'), 'stop dentro il movimento di un giorno: giallo'); pg.fill('#xStop', '98'); chk(L()['Uscita'] == 0 and set(L().values()) == {0}, 'tutto a posto: verde (%s)' % L()); pg.fill('#xStop', '95'); chk(L()['Uscita'] == 2, 'perdita oltre il doppio della regola: rosso')
+    pg.fill('#xAmt', '50'); pg.fill('#xStop', '96'); chk(L()['Costi'] == 2 and '4,0%' in tx('chkOut'), 'importo piccolo: i costi mangiano il guadagno'); pg.fill('#xAmt', '3000'); chk(L()['Peso'] == 2, '30% su una sola azione: rosso'); pg.fill('#xAmt', '20000'); chk('Più del tuo capitale' in tx('chkOut'), 'più del capitale: rosso')
+    for t, w in (('GIU.MI', 'Il trend è in discesa'), ('NUOVA.MI', 'Quotata da troppo poco')): pg.fill('#xTk', t); pg.fill('#xAmt', '500'); chk(L()['Momento'] == 2 and w in tx('chkOut'), t + ': rosso')
+    ev("state.market.regime='ribassista'"); pg.fill('#xTk', 'BUONA.MI'); chk(L()['Momento'] == 1, 'segnale valido ma mercato ribassista: giallo'); ev("state.market.regime='cauto'"); pg.fill('#xTk', 'BUONA.MI')
+    chk(ev("[...document.querySelectorAll('#chkOut .ins')].length") == 5 and ev("document.querySelectorAll('#chkV .lite i').length") == 5, 'cinque luci e cinque voci')
+    pg.fill('#xAmt', '1000'); pg.fill('#xStop', '99'); ev("(()=>{const e=document.querySelector('[data-xs]');e.click()})()"); chk(ev("state.chk.stop") == 96, 'un tocco propone lo stop'); pg.screenshot(path='/tmp/ck2.png', full_page=True)
+    pg.click('[data-xj]'); pg.wait_for_timeout(200); chk(ev("[$('jTk').value,$('jEn').value,$('jSt').value,$('jSh').value].join('|')") == 'BUONA.MI|100.00|96|10' and ev("!$('dv-ops').hidden&&$('jTk').closest('details').open"), 'passa i dati al Diario')
+    pg.fill('#jTk', ''); ev("openSheet('VWCE.MI')"); pg.wait_for_timeout(300); pg.click('[data-check]'); pg.wait_for_timeout(200); chk(ev("state.chk.t==='VWCE.MI'&&state.chk.h==='lungo'&&!$('chkCard').hidden&&!$('sheet').classList.contains('on')"), 'dalla scheda di un titolo si apre già compilato')
+    chk(ev("JSON.stringify(chkClean({t:'<b>',amt:'x',h:'boh',stop:-1,need:{},ris:'<i>'}))") == ev("JSON.stringify(chkClean(null))"), 'dati rovinati: scartati'); pg.fill('#xTk', '<img src=x onerror=alert(1)>'); chk(ev("document.querySelectorAll('#chkCard img[src=x]').length") == 0 and 'Scrivi il titolo' in tx('chkOut'), 'testo ostile neutralizzato')
+    chk('bollo' in tx('btpOut').lower() and 'Netto dopo il bollo' in tx('btpOut') and 'Bollo, ogni anno' in tx('kOut'), 'bollo nei due calcolatori'); chk(ev("document.documentElement.scrollWidth<=innerWidth"), 'ci sta su 360 px')
+    # Per te oggi
+    ev("""(()=>{const w=t=>({t,note:'',target:0,addedAt:'2026-12-20'});state.watch=['BUONA.MI','GIU.MI','VWCE.MI','XEON.MI','NUOVA.MI'].map(w);state.news={updated:'2',t:{'BUONA.MI':{c48:1,c7:1,n:[{h:'Buona taglia le stime sugli utili',u:'https://news.google.com/a',s:'Ansa',at:new Date(Date.now()-5*36e5).toISOString()}]}}};goTab('radar');renderToday()})()"""); t = tx('todayCard')
+    chk('nell\'ultima seduta' in t and '3 in salita' in t and '1 in calo' in t and '1 fermi' in t, 'Per te oggi: com\'è andata ai titoli seguiti'); chk('Altri 4 titoli che segui sono tranquilli' in t and 'GIU, VWCE, XEON, NUOVA' in t, 'e dice chi non ha novità')
+    ev("state.news={updated:'3',t:{}};renderToday()"); chk('Nessuna novità sui tuoi 5 titoli' in tx('todayCard'), 'nessuna notizia: lo dice'); pg.screenshot(path='/tmp/ck3.png'); ev("state.watch=[];renderToday()"); chk('tranquilli' not in tx('todayCard') and 'Niente di urgente' in tx('todayCard'), 'nessun titolo seguito: come prima')
+    chk(not er, 'nessun errore %s' % er[:3]); b.close()
+print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)
