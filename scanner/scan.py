@@ -46,6 +46,7 @@ PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VW
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
 FUND_MAX_AGE = timedelta(hours=20)
+MEM_AZ = ROOT / "data" / "aziende.json"     # bilanci e date già letti, anche di chi non è più in elenco
 FUND_KEEP = timedelta(days=12)       # se la fonte non risponde i bilanci già letti restano validi per qualche giorno
 FUND_MAX_AGE_SEC = timedelta(days=3)   # i bilanci della SEC cambiano al massimo ogni trimestre: niente ricarico a ogni giro
 UA_WEB = "Mozilla/5.0 (TradingRadar)"
@@ -958,7 +959,7 @@ def pack(rows, watch_t):
     last_dates = Counter(r["ser"]["d"][-1] for r in rows.values() if not r["t"].endswith("-USD") and r["ser"].get("d"))
     ref = last_dates.most_common(1)[0][0] if last_dates else None
     for r in keep:
-        it = {"t": r["t"], "n": PIN_NAMES.get(r["t"]) or (gemmod.MI_NAME.get(r["t"][:-3]) if r["t"].endswith(".MI") and r["n"] in ("", None, r["t"]) else None) or r["n"], "s": r["s"], "fund": r["fund"], "m": {k: round(v, 4) for k, v in r["m"].items()}}
+        it = {"t": r["t"], "n": PIN_NAMES.get(r["t"]) or (gemmod.MI_NAME.get(r["t"][:-3]) if r["t"].endswith(".MI") and r["n"] in ("", None, r["t"]) else None) or candelemod.nome_corto(r["n"], 60) or r["n"], "s": r["s"], "fund": r["fund"], "m": {k: round(v, 4) for k, v in r["m"].items()}}
         if r.get("fundAt"): it["fundAt"] = r["fundAt"]
         if r.get("cal"): it["cal"] = r["cal"]
         if "rs" in r: it["rs"] = r["rs"]
@@ -1633,7 +1634,7 @@ def cross_check(rows, watch_t, prev_items):
 
 def main():
     prev_doc = load_json(OUT) or {}
-    prev = {i["t"]: i for i in prev_doc.get("items", [])}
+    prev = {i["t"]: i for i in prev_doc.get("items", [])}; mem_az = load_json(MEM_AZ) or {}
     watch = load_watch()
     per_j = each_room(load_journal)                     # posizioni aperte, una lista per stanza
     watch_x = watch + [{"t": str(j["t"]).upper()} for lst in per_j for j in lst if j.get("t")]   # le tue posizioni vengono sempre analizzate
@@ -1645,7 +1646,7 @@ def main():
     print(f"[universo] {len(uni)} titoli", file=sys.stderr)
     try:   # prima dei prezzi: dopo, Yahoo non risponde più su bilanci e date dei conti
         priv_t = {str(w["t"]).upper() for w in watch_x} | {str(t).upper() for lst in each_room(paper_tickers) for t in lst}
-        AZ.update(aziendemod.prepara(prev, sorted(t for t in priv_t if TICKER_RE.fullmatch(t) and not CAL_SKIP.search(t) and t not in ETF_META and t not in ETF_T)))
+        AZ.update(aziendemod.prepara(prev, sorted(t for t in priv_t if TICKER_RE.fullmatch(t) and not CAL_SKIP.search(t) and t not in ETF_META and t not in ETF_T), prossimi=[t for t in mem_az.get("next") or [] if isinstance(t, str) and not ((mem_az.get("t") or {}).get(t) or {}).get("fund")]))
     except Exception as e: print(f"[aziende] saltato: {type(e).__name__}", file=sys.stderr)
     series = download_all([t for t, _, _ in uni] + ["^VIX"])
     core = CORE or {t for t, _, _ in uni}   # senza liste extra vale l'intero universo
@@ -1664,7 +1665,7 @@ def main():
             print(f"[insider] saltato: {e}", file=sys.stderr)
     else:
         print("[insider] SEC_USER_AGENT non impostato (nome e email): salto gli acquisti degli insider", file=sys.stderr)
-    rows, market = analyse(series, uni, prev, watch_x, insiders, {"get_fund": get_fund, "next_earnings": next_earnings})
+    rows, market = analyse(series, uni, aziendemod.con_memoria(prev, mem_az), watch_x, insiders, {"get_fund": get_fund, "next_earnings": next_earnings})
     try:
         SIG.parent.mkdir(parents=True, exist_ok=True)
         SIG.write_text(json.dumps(signals_update(load_json(SIG) or {}, rows, market.get("regime")), separators=(",", ":")))
@@ -1676,6 +1677,10 @@ def main():
     for i in items:   # letto solo perché lo segui tu: nel file pubblico non deve vedersi
         if (AZ.get(i["t"]) or {}).get("priv"):
             i.pop("cal", None); i.get("x", {}).pop("er", None); i.get("x", {}).pop("ex", None)
+    try:
+        m_az = aziendemod.memoria(rows, {i["t"] for i in items}, mem_az, AZ, set(EXTRA) | (watch_t - {i["t"] for i in items})); MEM_AZ.write_text(json.dumps(m_az, separators=(",", ":")))
+        print(f"[aziende] in memoria {len(m_az['t'])} società, {len(m_az['next'])} da leggere al prossimo giro", file=sys.stderr)
+    except Exception as ex: print(f"[aziende] memoria non scritta: {type(ex).__name__}", file=sys.stderr)
     az_p = [i for i in items if i["s"] != "ETF"]; SALUTE.update(an=len(az_p), bm=sum(1 for i in az_p if not i.get("fund")), cm=sum(1 for i in az_p if not i.get("cal")))
     print(f"[aziende] pubblicate {len(az_p)} azioni: {SALUTE['bm']} senza bilanci, {SALUTE['cm']} senza data dei conti verificata", file=sys.stderr)
     priv = [i for i in items_all if i["t"] in watch_t]                     # privato: solo su Supabase, nella tua stanza

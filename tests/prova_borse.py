@@ -25,6 +25,13 @@ base = [(100 + i, 102 + i, 99 + i, 101 + i) for i in range(20)]; mk = lambda B: 
 chk(C.pattern_at(*mk(base + [(120, 126, 119.9, 120.4)]), 20) == 'star' and C.pattern_at(*mk(base + [(120, 120.6, 119.99, 120.05)]), 20) != 'star', 'stella cadente: dopo un rialzo sì, su una seduta minuscola no')
 giu = [(200 - i, 201 - i, 198 - i, 199 - i) for i in range(20)]; chk(C.pattern_at(*mk(giu + [(180, 186, 179.9, 180.4)]), 20) != 'star', 'dopo un ribasso la stessa forma non è una stella cadente')
 chk(C.nome_corto('Vanguard LifeStrategy 40% azioni (accumulazione)') == 'Vanguard LifeStrategy 40% azioni' and C.nome_corto('iShares Euro Inflation Linked Govt Bond UCITS') == 'iShares Euro Inflation Linked Govt', 'nomi tagliati a parola intera')
+# --- memoria dei bilanci: il giro a vuoto del 26/12/2026
+import aziende as A
+iso = now.isoformat(); vec = (now - timedelta(days=20)).isoformat(); F = {'rev': 5, 'gm': 40, 'cash': True}; rw = lambda t, f=None, tot=60: {'t': t, 's': 'Tech', 'n': t, 'fund': f, 'fundAt': iso if f else None, 'x': {}, 'sc': {'total': tot}, 'm': {'price': 10, 'sma200': 5}}
+RW = {t: rw(t, f, k) for t, f, k in (('IN', F, 80), ('USCITO', F, 30), ('NUOVO', None, 70), ('MIO', F, 90), ('MIO2', None, 95))}; me = A.memoria(RW, {'IN', 'NUOVO'}, {}, {'USCITO': {'fund': F}, 'MIO': {'fund': F, 'priv': True}}, {'MIO2'}, now)
+chk(set(me['t']) == {'IN', 'USCITO'} and me['next'] == ['NUOVO'], 'chi esce dall\'elenco resta in memoria, i titoli solo tuoi mai %s' % me)
+cm = A.con_memoria({'IN': {'t': 'IN', 's': 'Tech'}}, {'t': {**me['t'], 'VECCHIO': {'fund': F, 'fundAt': vec}}}, now); chk(cm['IN']['fund'] == F and cm['USCITO']['fund'] == F and 'VECCHIO' not in cm, 'la memoria riempie i vuoti e scade dopo 12 giorni')
+V = []; A.prepara({'IN': {'s': 'Tech'}}, ['MIO'], now, lambda t: V.append(t) or {'cal': True}, prossimi=['NUOVO', 'IN', 'MIO']); chk(V == ['IN', 'MIO', 'NUOVO'], 'prima l\'elenco, poi i tuoi, poi i prossimi')
 # --- storia a parte
 S.STORIA.clear(); S.STORIA.update({'EXO.AS': {'c': [1]}, 'PRIVATO': {'c': [1]}}); d = Path('/tmp/prova_s'); n = S.storia_scrivi([{'t': 'EXO.AS', 'spark': [1]}, {'t': 'ENI.MI', 'c': [1]}], d); chk(n == 1 and [f.name for f in d.iterdir()] == ['EXO.AS.json'], 'solo i titoli già pubblici: la lista privata non esce')
 W = Path('/tmp/prova_borse'); shutil.rmtree(W, ignore_errors=True); W.mkdir(); [shutil.copy(QUI / f, W) for f in ('index.html', 'sw.js', 'manifest.webmanifest', 'icon.svg')]; (W / 'data/s').mkdir(parents=True)
