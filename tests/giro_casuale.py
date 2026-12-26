@@ -1,6 +1,6 @@
 """Giro a caso sull'app vera: schermate, titoli, calcoli e grafici scelti a sorte, su un telefono da 360 px.
 Cerca errori, valori rotti, cose che escono dallo schermo e grafici che TradingView non riconosce.
-SITO = indirizzo da provare (predefinito: quello online). SEME = ripete lo stesso giro. Scrive /tmp/giro.txt."""
+SITO = indirizzo da provare (predefinito: quello online). SEME = ripete lo stesso giro. Scrive /tmp/giro.txt. Apre tutti i titoli: circa 10 minuti."""
 import json, os, random, re, sys, time
 from playwright.sync_api import sync_playwright
 SITO = os.getenv('SITO', 'https://datavision-it.github.io/radar/'); SEME = os.getenv('SEME') or time.strftime('%Y%m%d%H'); R = random.Random(SEME); N = int(os.getenv('TITOLI', '30')); G = int(os.getenv('GRAFICI', '8'))
