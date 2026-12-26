@@ -18,7 +18,7 @@ with sync_playwright() as p:
     h2 = pg.evaluate("goalClean({name:'<b>x</b>'.repeat(30),saved:'abc',target:-5,monthly:1e99,rate:999,tax:7})")
     chk(h2['saved'] == 0 and h2['target'] == 0 and h2['monthly'] == 1e7 and h2['rate'] == 30 and h2['tax'] == 26 and '<' not in h2['name'] and len(h2['name']) <= 30, 'dati ostili ripuliti: %s' % h2)
     pg.evaluate("goTab($('goalBox').closest('.tab').id.slice(2))")
-    pg.fill('#gName', 'Fondo <img src=x onerror=alert(1)>'); pg.fill('#gSaved', '1000'); pg.fill('#gTarget', '1100'); pg.fill('#gMonthly', '25'); pg.fill('#gRate', '2')
+    pg.evaluate("goTab('diary');diaryView('goal');$('goalBox').open=true"); pg.fill('#gName', 'Fondo <img src=x onerror=alert(1)>'); pg.fill('#gSaved', '1000'); pg.fill('#gTarget', '1100'); pg.fill('#gMonthly', '25'); pg.fill('#gRate', '2')
     pg.dispatch_event('#gRate', 'change'); pg.wait_for_timeout(200)
     out = pg.inner_text('#goalOut')
     chk('Ci arrivi tra' in out and '%' in out and 'Tra 12 mesi' in out, 'riepilogo mostrato: ' + out.replace('\n', ' ')[:110])

@@ -46,7 +46,7 @@ with sync_playwright() as p:
     S('EVITA'); chk('TREND GIÙ' in ev(out) and 'non è il momento' in ev(out) and 'Parametri nelle regole' not in ev(out) and 'consigliata' not in ev(out), 'titolo in discesa: il calcolo non sembra un invito')
     S('ENTRA'); chk('non è il momento' not in ev(out), 'segnale valido: nessun avviso in più')
     ev("state.calcT='';$('cFx').value=1;renderCalc()"); chk('In dollari: 1,0675' in ev(note), 'senza titolo: tasto con il cambio del dollaro')
-    ev("$('kFix').value=1;$('kPct').value=0;$('kFx').value=0;$('cEntry').value=100;$('cStop').value=99;renderCalc()"); chk('2,00' in ev(out) and 'costi scritti qui sotto' in ev(out), 'costi: quelli della scheda, non di una banca fissa')
+    ev("$('kFix').value=1;$('kPct').value=0;$('kFx').value=0;$('cEntry').value=100;$('cStop').value=99;renderCalc()"); chk('2,00' in ev(out) and 'Costi e tasse' in ev(out), 'costi: quelli della scheda, non di una banca fissa')
     chk(not errs, 'nessun errore JS %s' % errs[:2])
     b.close()
 print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)

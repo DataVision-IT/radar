@@ -20,7 +20,7 @@ with sync_playwright() as p:
     n1 = ev("document.querySelectorAll('#radarList .item').length"); tot = ev("state.items.length")
     chk(n1 <= tot and 'Filtri (2 attivi)' in ev("$('fltSum').textContent") and 'filtrati' in ev("$('radarSum').textContent"), 'filtri attivi: elenco ristretto e contatore (%d su %d)' % (n1, tot))
     ev("state.flt={}; renderRadar()")
-    chk(ev("document.querySelectorAll('#radarList .item').length") == min(40, tot) and ev("$('fltSum').textContent") == 'Filtri', 'azzerati: elenco intero')
+    chk(ev("document.querySelectorAll('#radarList .item').length") == min(12, tot) and ev("$('fltSum').textContent") == 'Filtri', 'azzerati: elenco intero')
     pg.click('#fltBox summary'); pg.click('#fltPre button >> nth=0'); pg.wait_for_timeout(100)
     chk(ev("state.flt.trend") == 'both' and ev("state.flt.hi") == '5', 'preset applicato col tocco')
     pg.click('#fltPre button >> nth=0'); pg.wait_for_timeout(100)

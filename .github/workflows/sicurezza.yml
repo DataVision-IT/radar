@@ -66,6 +66,7 @@ jobs:
       - run: python tests/prova_lettura_grafico.py
       - run: python tests/prova_titolo_giovane.py
       - run: python tests/prova_livelli.py
+      - run: python tests/prova_neutra.py
       - run: python tests/prova_andamento.py
       - run: python tests/prova_scheda_etf.py
       - run: python tests/prova_titoli.py

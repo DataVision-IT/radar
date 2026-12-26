@@ -22,7 +22,7 @@ with sync_playwright() as p:
     pg.click('button[data-tab=calc]'); pg.wait_for_timeout(200)
     txt = ev("$('kOut').textContent")
     chk('Costo per entrare' in txt and '4,50' in txt and 'Netto in tasca' in txt, 'scheda visibile nel tab Calcola')
-    pg.fill('#kEtf', '3000'); pg.fill('#kAz', '0'); pg.wait_for_timeout(100)
+    ev("calcView('costi')"); pg.fill('#kEtf', '3000'); pg.fill('#kAz', '0'); pg.wait_for_timeout(100)
     t2 = ev("$('kOut').textContent")
     chk('2,00' in t2 and '–' in t2, 'cambia importi: ricalcolo, azione assente = trattino')
     pg.fill('#kEtf', '-1'); pg.fill('#kAz', '-1'); pg.wait_for_timeout(100)

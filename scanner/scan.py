@@ -1759,7 +1759,7 @@ def mattina_main():
             plan = cloud_get("settings", "plan") or {}
             btp_lines = []
             for b in (plan.get("btp") or []):
-                if not isinstance(b, dict): continue
+                if not isinstance(b, dict) or b.get("sim") is True: continue   # le simulazioni non sono titoli comprati
                 m = re.search(r"\bIT\d{10}\b", (str(b.get("isin") or "") + " " + str(b.get("name") or "")).upper()); v = btp.get(m.group(0)) if m else None
                 if v and v.get("p"):
                     when = str(v.get("d") or "")[:10]; when = f"{when[8:10]}/{when[5:7]}" if len(when) == 10 else "?"
