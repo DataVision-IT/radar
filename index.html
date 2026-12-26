@@ -1737,7 +1737,7 @@ function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.q
   const W=330,H=full?Math.max(230,Math.round(W*innerHeight*.56/innerWidth)):206,pl=2,pr=46,pt=16,pb=20,vh=!IN&&st.vol&&V?38:0;
   const s50=st.sma&&!IN?smaSeries(c,50).slice(from):null,s200=st.sma&&!IN?smaSeries(c,200).slice(from):null;
   const PR=st.st&&!IN?protSerie(x):null,pv=PR?PR.v.concat(Array(Math.max(0,L-PR.v.length)).fill(PR.v[PR.v.length-1])).slice(from):null,pd=PR?PR.d.concat(Array(Math.max(0,L-PR.d.length)).fill(PR.d[PR.d.length-1])).slice(from):null,rv=st.rsi&&L>(IN?20:40)?rsiSerie(c).slice(from):null,RH=rv?88:0;
-  const all=[base,...v,...(pv||[]).filter(q=>q!=null),...(s50||[]).filter(q=>q!=null),...(s200||[]).filter(q=>q!=null)],p0=Math.min(base,...v),p1=Math.max(base,...v),gap=((p1-p0)||p1*.01)*.3,mn=Math.max(Math.min(...all),p0-gap),mx=Math.min(Math.max(...all),p1+gap),cid='ichc'+(full?'F':'');   /* comanda il prezzo: medie e protezione allargano la scala al massimo del 30% per parte, il resto esce dal riquadro */
+  const p0=Math.min(base,...v),p1=Math.max(base,...v),gap=((p1-p0)||p1*.01)*.3,fit=a=>{const q=(a||[]).filter(z=>z!=null);return q.filter(z=>z>=p0-gap&&z<=p1+gap).length>=q.length/2?q:[]},all=[base,...v,...(pv||[]).filter(q=>q!=null),...fit(s50),...fit(s200)],mn=Math.max(Math.min(...all),p0-gap),mx=Math.min(Math.max(...all),p1+gap),cid='ichc'+(full?'F':'');   /* comanda il prezzo: medie e protezione allargano la scala al massimo del 30% per parte, il resto esce dal riquadro */
   [['50',s50],['200',s200]].forEach(([k,a])=>{const e=box.querySelector('[data-sma="'+k+'"]'),q=a&&a[n-1];if(e)e.textContent=q==null?'':'— SMA'+k+' '+f2(q)+(q>mx?' ↑ più in alto':q<mn?' ↓ più in basso':'')});
   const X=i=>pl+i/(n-1)*(W-pl-pr),Y=q=>pt+(1-(q-mn)/((mx-mn)||1))*(H-pt-pb-vh),up=v[n-1]>=base,col=up?'var(--up)':'var(--dn)';
   const ln=a=>{let d='',pen=false;a.forEach((q,i)=>{if(q==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(q).toFixed(1);pen=true});return d},main=ln(v);
@@ -1867,20 +1867,22 @@ function explainBlock(x){const m=x&&x.m,s=x&&x.sc;if(!m||!s)return'';const n=v=>
 function verdictBlock(x,stop,risk,t2,t3){const m=x.m,s=x.sc,p=m.price,bear=state.market&&state.market.regime==='ribassista',etf=x.s==='ETF';
   const H=s.signal==='ENTRA'?['Setup d\'ingresso valido','var(--up)','Il titolo passa i filtri di trend, forza e volumi.']:s.signal==='WATCH'?['Da seguire, non ancora pronto','var(--wn)',s.breakout?'Ha superato i massimi con volumi forti, ma nel test sul passato questo da solo non ha reso più della media.':'Manca ancora qualcosa: di solito conviene aspettare che il quadro si completi.']:s.signal==='NEUTRO'?['Niente di particolare','var(--mu)','Sopra la media a 200 giorni, ma con un punteggio basso: per ora nessun segnale.']:['Il trend è in discesa','var(--dn)','Il prezzo è sotto la media a 200 giorni. La regola dell\'app è non comprare in discesa sperando nel rimbalzo.'];
   const tempered=bear&&!etf&&s.signal==='ENTRA';if(tempered){H[0]='Setup valido, ma il mercato è ribassista';H[1]='var(--wn)';H[2]='Il titolo passa i filtri, ma la regola dell\'app è stare fermi o ridurre molto finché il mercato non migliora.'}
-  const W=[];if(bear&&!etf&&!tempered)W.push('Il mercato è ribassista: la regola dell\'app è stare fermi o ridurre molto.');
+  const go=s.signal==='ENTRA'&&!tempered,G=[],W=[];if(bear&&!etf&&!tempered)W.push('Il mercato è ribassista: la regola dell\'app è stare fermi o ridurre molto.');
   if(s.dist>12)W.push('Il prezzo è già lontano dalla media a 50 giorni: entrare ora rischia di comprare in alto.');
   const now=pxNow(x),lvDay=now.k==='scan'?esc(now.lab):/^\d{4}-\d{2}-\d{2}$/.test(x.asof||'')?'chiusura del '+esc(x.asof.slice(8,10)+'/'+x.asof.slice(5,7)):'ultima chiusura',gap=(now.p/p-1)*100;
-  if((now.k==='live'||now.k==='rec'||now.k==='last')&&Math.abs(gap)>=2)W.push(`Il prezzo si è già mosso del <b>${sgn(gap)}</b> da quando sono stati calcolati questi livelli: aspetta il prossimo aggiornamento prima di usarli.`);
+  if((now.k==='live'||now.k==='rec'||now.k==='last')&&Math.abs(gap)>=2)G.push(`Il prezzo si è già mosso del <b>${sgn(gap)}</b> da quando sono stati calcolati questi livelli: aspetta il prossimo aggiornamento prima di usarli.`);
   const pc=v=>sgn((v/p-1)*100),tile=(l,v,sub,c)=>`<div style="flex:1;min-width:0"><div class="note">${l}</div><div class="num" style="font-weight:700;font-size:17px;${c?'color:'+c:''}">${v}</div><div class="num note" style="font-size:12px">${sub}</div></div>`;
-  return`<div class="card" style="margin-top:12px;border-left:4px solid ${H[1]}"><div style="font-weight:700;font-size:16px">${H[0]}</div><p class="note" style="margin:2px 0 0">${H[2]}</p>
-  ${W.length?`<ul style="margin:8px 0 0;padding-left:18px;font-size:13.5px">${W.map(w=>`<li>${w}</li>`).join('')}</ul>`:''}
-  <div class="row" style="gap:10px;margin-top:12px;align-items:flex-start">${tile('Entri',f2(p),lvDay)}${tile('Stop',f2(stop),'perdita circa '+pc(stop),'var(--dn)')}${tile('Obiettivo',f2(t2),pc(t2)+' · poi '+f2(t3),'var(--up)')}</div>
+  const a5=+m.sma50,a2=+m.sma200,b5=a5>0&&p<a5,b2=a2>0&&p<a2,wl=a=>a.length?`<ul style="margin:8px 0 0;padding-left:18px;font-size:13.5px">${a.map(w=>`<li>${w}</li>`).join('')}</ul>`:'';
+  const plan=`${wl(G)}<div class="row" style="gap:10px;margin-top:12px;align-items:flex-start">${tile(go?'Entri':'Se entrassi a',f2(p),lvDay,go?'':'var(--mu)')}${tile('Stop',f2(stop),'perdita circa '+pc(stop),go?'var(--dn)':'var(--mu)')}${tile('Obiettivo',f2(t2),pc(t2)+' · poi '+f2(t3),go?'var(--up)':'var(--mu)')}</div>
   <div style="margin-top:12px;font-weight:700;font-size:14px">Quando vendere</div>
   <ol style="margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5"><li><b>Stop.</b> Se chiude sotto ${f2(stop)} esci: perdi circa il ${f2(risk/p*100)}%, di più se il prezzo salta. Scrivilo prima di entrare.</li>
   <li><b>Obiettivo.</b> A ${f2(t2)} (il doppio del rischio) incassa una parte; il resto lascialo correre con uno stop che segue il prezzo (massimo meno 2 volte la volatilità).</li>
-  <li><b>Trend.</b> Sotto la media a 50 giorni (${f2(m.sma50)}) il trend si indebolisce; sotto quella a 200 (${f2(m.sma200)}) è finito.</li>
+  <li><b>Trend.</b> ${b2?`Il prezzo è già sotto la media a 200 giorni (${f2(a2)})${b5?` e quella a 50 (${f2(a5)})`:''}: per l'app il trend in salita non c'è.`:b5?`Il prezzo è già sotto la media a 50 giorni (${f2(a5)}): il trend si è indebolito. Sotto quella a 200 (${f2(a2)}) è finito.`:`Sotto la media a 50 giorni (${f2(a5)}) il trend si indebolisce; sotto quella a 200 (${f2(a2)}) è finito.`}</li>
   <li><b>Conti in arrivo.</b> Valuta di ridurre prima: il prezzo può saltare.</li></ol>
-  <p class="note" style="margin:8px 0 0">Se registri l'operazione nel Diario, l'app ti avvisa su Telegram quando uno di questi punti scatta. Non è un consiglio personalizzato: la decisione resta tua.</p></div>`}
+  <p class="note" style="margin:8px 0 0">Se registri l'operazione nel Diario, l'app ti avvisa su Telegram quando uno di questi punti scatta. Non è un consiglio personalizzato: la decisione resta tua.</p>`;
+  return`<div class="card" id="verdBox" style="margin-top:12px;border-left:4px solid ${H[1]}"><div style="font-weight:700;font-size:16px">${H[0]}</div><p class="note" style="margin:2px 0 0">${H[2]}</p>
+  ${s.signal==='EVITA'&&b2?`<p style="margin:10px 0 0;font-size:13.5px;line-height:1.5"><b>Cosa aspettare.</b> Che torni sopra la media a 200 giorni: oggi è a <b class="num">${f2(a2)}</b>, il ${nfmt((a2/p-1)*100,1)}% più su.${etf?'':' <b>Se ce l\'hai già</b>, vale lo stop che hai scritto quando sei entrato.'}</p>`:''}
+  ${wl(W)}${go?plan:`<details class="pdet" id="ipo" style="margin-top:10px"><summary>Mostra i livelli ipotetici</summary><p class="note" style="margin:8px 0 0">Per l'app <b style="color:var(--tx)">non è il momento di entrare</b>. Questi numeri servono solo a capire quanto rischieresti.</p>${plan}</details>`}</div>`}
 /* ICONE DEI TITOLI: iniziali su sfondo colorato (stesso colore per lo stesso ticker). Niente loghi ufficiali: sono marchi altrui e servirebbe un servizio esterno che vedrebbe ogni titolo che apri */
 function av(x,sz){const t=String((x&&x.t)||'').toUpperCase();let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;
   const base=t.replace(/\.[A-Z]{1,2}$/,'').replace(/[^A-Z0-9]/g,''),etf=x&&x.s==='ETF',u=bfUrl(x);
@@ -1931,7 +1933,7 @@ function openSheet(t){
   <div id="shYr">${yrBlock(x)}</div>
   ${etfGr(x)&&x.c&&grafRead(x)?`<details class="pdet" id="grLg"><summary>Andamento e rischio a breve</summary>${grafRead(x)}</details>`:''}
   <div id="shBuy">${buyWarn(x)}</div>
-  <div class="grid2" style="margin:12px 0"><button class="btn" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn ghost" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>
+  <div class="grid2" style="margin:12px 0"><button class="btn${etfGr(x)||s.signal==='ENTRA'?'':' ghost'}" data-calc="${esc(x.t)}">Calcola la posizione</button><button class="btn${etfGr(x)||s.signal==='ENTRA'||inW?' ghost':''}" data-watch="${esc(x.t)}" ${inW?'disabled':''}>${inW?'In watchlist':'Aggiungi a watchlist'}</button></div>
   <button class="btn ghost" style="width:100%;margin:-4px 0 12px" data-live="${esc(x.t)}">Grafico dal vivo (TradingView)</button>
   ${quickAlertBlock(x)}
   <div id="shVal">${valBlock(x.t)}</div>
