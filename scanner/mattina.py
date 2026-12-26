@@ -94,7 +94,9 @@ def build(today, regime, events, new_sigs, journal, watch, quotes, exits, btp_li
     if wl:
         L += ["", "WATCHLIST"] + [x[1] for x in sorted(wl, key=lambda x: x[0])[:MAX_ROWS]]
 
-    if new_sigs:
+    if len(new_sigs) > 20:   # tanti insieme: non è una novità sul singolo titolo
+        L += ["", f"Titoli che passano il primo filtro: {len(new_sigs)}, tanti tutti insieme. Vuol dire «da guardare», non «da comprare»."]
+    elif new_sigs:
         L += ["", "NUOVI SEGNALI D'INGRESSO (ultima giornata)"]
         L += [f"- {t}: punteggio {sc}" for t, sc in new_sigs[:5]]
         if len(new_sigs) > 5: L.append(f"- … e altri {len(new_sigs) - 5}")

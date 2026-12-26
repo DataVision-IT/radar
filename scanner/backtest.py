@@ -7,6 +7,7 @@ non include costi e tasse, testa solo la parte tecnica (i fondamentali storici n
 sullo stesso titolo si sovrappongono. È una verifica di plausibilità delle regole, non una promessa.
 """
 import json, math, os, random, statistics, sys, time
+from bisect import bisect_right
 from datetime import datetime, timezone
 from pathlib import Path
 import scan
@@ -21,23 +22,31 @@ def spy_regime(c):
     return "rialzista" if p > s50 > s200 else ("cauto" if p > s200 else "ribassista")
 
 def outcome(s, i, atr):
-    """Entrata alla chiusura successiva; stop = 2 ATR, target = 2R. Restituisce (rendimento %, R, stop_colpito)."""
+    """Entrata alla chiusura successiva; stop = 2 ATR, target = 2R. Restituisce (rendimento %, R, stop_colpito, seduta di uscita).
+    Se il prezzo apre già sotto lo stop si esce all'apertura: si perde più di 1 R, come succede davvero."""
     e = s["c"][i + 1]; risk = 2 * atr
     if risk <= 0 or e <= 0: return None
     stop, tgt = e - risk, e + 2 * risk
     end = min(len(s["c"]) - 1, i + 1 + HORIZON)
     for k in range(i + 2, end + 1):
-        if s["l"][k] <= stop: return (stop / e - 1) * 100, -1.0, True
-        if s["h"][k] >= tgt: return (tgt / e - 1) * 100, 2.0, False
-    x = s["c"][end]; return (x / e - 1) * 100, (x - e) / risk, False
+        if s["l"][k] <= stop:
+            o = s["o"][k] if s.get("o") else stop; x = min(stop, o) if o > 0 else stop
+            return (x / e - 1) * 100, (x - e) / risk, True, k
+        if s["h"][k] >= tgt: return (tgt / e - 1) * 100, 2.0, False, k
+    x = s["c"][end]; return (x / e - 1) * 100, (x - e) / risk, False, end
+
+def spy_stesso_periodo(spy, d0, d1):
+    """Rendimento % dell'indice negli stessi giorni dell'operazione. Prima si usavano sempre 60 sedute, anche per operazioni chiuse dopo 5: il confronto era falsato."""
+    a, b = bisect_right(spy["d"], d0) - 1, bisect_right(spy["d"], d1) - 1
+    return (spy["c"][b] / spy["c"][a] - 1) * 100 if a >= 0 and b >= a else 0.0
 
 def run(series, spy_t="SPY"):
     spy = series[spy_t]; sd = spy["d"]
     didx = {t: {d: i for i, d in enumerate(s["d"])} for t, s in series.items()}
     stocks = [t for t in series if t != spy_t and not t.startswith("^")]
-    obs = []   # (setup, regime, ret, excess, R, stopHit)
+    obs = []   # (setup, regime, ret, excess, R, stopHit, anno)
     for q in range(WARM, len(sd) - HORIZON - 2, STEP):
-        d = sd[q]; reg = spy_regime(spy["c"][:q + 1]); spy_ret = spy["c"][min(len(sd) - 1, q + 1 + HORIZON)] / spy["c"][q + 1] - 1
+        d = sd[q]; reg = spy_regime(spy["c"][:q + 1])
         cand = []
         for t in stocks:
             i = didx[t].get(d); s = series[t]
@@ -61,8 +70,8 @@ def run(series, spy_t="SPY"):
             if base: tags.append("base")
             if up and rk[t] >= 80: tags.append("rs80")
             if up and rk[t] >= 80 and base: tags.append("rsbase")
-            ex = o[0] - spy_ret * 100
-            for g in tags: obs.append((g, reg, o[0], ex, o[1], o[2]))
+            ex = o[0] - spy_stesso_periodo(spy, s["d"][i + 1], s["d"][o[3]])
+            for g in tags: obs.append((g, reg, o[0], ex, o[1], o[2], d[:4]))
     return obs
 
 def summarize(obs):
@@ -76,7 +85,8 @@ def summarize(obs):
     out = {}
     for g in SETUPS:
         rows = [x for x in obs if x[0] == g]
-        out[g] = {"label": SETUPS[g], "tot": agg(rows), "reg": {r: agg([x for x in rows if x[1] == r]) for r in ("rialzista", "cauto", "ribassista")}}
+        out[g] = {"label": SETUPS[g], "tot": agg(rows), "reg": {r: agg([x for x in rows if x[1] == r]) for r in ("rialzista", "cauto", "ribassista")},
+                  "yr": {y: round(statistics.fmean(v), 2) for y in sorted({x[6] for x in rows}) if len(v := [x[4] for x in rows if x[6] == y]) >= 30}}
     return out
 
 # ---------- Gli stati dell'app (e alcune regole alternative) contro il titolo mediano dello stesso giorno ----------
@@ -235,7 +245,7 @@ def main():
                 for t in tick:
                     sub = (df[t] if multi else df).dropna(subset=["Close", "High", "Low", "Volume"])
                     if len(sub) < 600: continue
-                    series[t] = {"c": [float(x) for x in sub["Close"]], "h": [float(x) for x in sub["High"]], "l": [float(x) for x in sub["Low"]],
+                    series[t] = {"c": [float(x) for x in sub["Close"]], "o": [float(x) if x == x else 0.0 for x in sub["Open"]], "h": [float(x) for x in sub["High"]], "l": [float(x) for x in sub["Low"]],
                                  "v": [int(x) for x in sub["Volume"]], "d": [d.strftime("%Y-%m-%d") for d in sub.index]}
                 break
             except Exception as e:
@@ -250,8 +260,10 @@ def main():
             a = v.get(str(h))
             if a: print(f"[stati] {g:12s} {h:2d} sedute | n {a['n']:6d} sett {a['w']:3d} | batte {a['beat']:4.1f}% | media {a['avg']:+.2f} mediana {a['med']:+.2f} | settimane vinte {a['won']}% | meta1 {a['h1'] and a['h1']['avg']} meta2 {a['h2'] and a['h2']['avg']} | anni {a['yr']} | regimi { {r: z and z['avg'] for r, z in a['reg'].items()} }")
     obs = run(series)
+    tab = summarize(obs)
+    for g, v in tab.items(): print(f"[setup] {g:9s} n {v['tot']['n']:6d} | vinti {v['tot'].get('win')}% | R {v['tot'].get('avgR')} | contro S&P stessi giorni {v['tot'].get('excess')} | per anno {v['yr']}")
     res = {"updated": datetime.now(timezone.utc).isoformat(), "tickers": len(series) - 1, "obs": len(obs),
-           "from": series["SPY"]["d"][WARM], "to": series["SPY"]["d"][-1], "horizon": HORIZON, "states": st, "etf": etf, "setups": summarize(obs)}
+           "from": series["SPY"]["d"][WARM], "to": series["SPY"]["d"][-1], "horizon": HORIZON, "v": 2, "states": st, "etf": etf, "setups": tab}
     OUT.parent.mkdir(exist_ok=True); OUT.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")))
     if scan.cloud_ready(): scan.cloud_put("backtest", "latest", res)
     print(f"OK backtest: {res['tickers']} titoli, {res['obs']} osservazioni, {res['from']} → {res['to']}")
