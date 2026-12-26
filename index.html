@@ -12,13 +12,13 @@
 <link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <style>
-:root{color-scheme:dark;--bg:#0b0b0d;--s1:#141417;--s2:#1d1d22;--bd:#2c2c34;--tx:#f4f1ea;--mu:#9b9ba8;--ac:#f2c14e;--onac:#1a1405;--up:#4ade80;--dn:#f87171;--wn:#fb923c;--r:6px;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+:root{color-scheme:dark;--bg:#0b0b0d;--s1:#141417;--s2:#1d1d22;--bd:#2c2c34;--tx:#f4f1ea;--mu:#9b9ba8;--ac:#f2c14e;--onac:#1a1405;--up:#4ade80;--dn:#f87171;--wn:#fb923c;--r:14px;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;margin:0}
 html{background:#0b0b0d;-webkit-text-size-adjust:100%;scrollbar-width:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 html:has(#intro),body:has(#intro){overflow:hidden}
-body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(84px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+body{background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(104px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
 .num{font-variant-numeric:tabular-nums}.big{font-family:var(--serif)}
 h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--serif);margin:18px 0 8px}h3{font-size:13px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 8px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 10px}.top>.row{flex:0 1 auto;min-width:0}.top .chip{min-width:0;overflow:hidden}.top #srcTxt{overflow:hidden;text-overflow:ellipsis}.top .x{flex:none}.top h1{font-size:clamp(18px,5.4vw,22px)}.top .logo{flex:none}
@@ -26,7 +26,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:99px;background:var(--s2);border:1px solid var(--bd);color:var(--mu);white-space:nowrap}
 .chip.demo{color:var(--wn);border-color:color-mix(in srgb,var(--wn) 45%,var(--bd))}.chip.live{color:var(--up)}
 .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
-.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.card{background:linear-gradient(180deg,#19191d,#121215);box-shadow:inset 0 1px 0 rgba(255,255,255,.07);border:1px solid #26262c;border-radius:var(--r);padding:14px;margin-bottom:10px}
 .bt{width:100%;border-collapse:collapse;font-size:13px}.bt th,.bt td{padding:5px 6px;border-bottom:1px solid var(--bd);text-align:left}.bt th{color:var(--mu);font-weight:600}
 .note{font-size:13px;color:var(--mu)}.warn{color:var(--wn)}.bad{color:var(--dn)}.good{color:var(--up)}
 .banner{border:1px solid color-mix(in srgb,var(--wn) 40%,var(--bd));background:color-mix(in srgb,var(--wn) 8%,var(--s1));border-radius:var(--r);padding:10px 12px;font-size:13px;margin-bottom:12px}
@@ -45,11 +45,16 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .cdres{border-radius:8px;padding:10px 12px;margin:10px 0 8px;font-size:14px}.cdres.ok{background:color-mix(in srgb,var(--up) 12%,var(--s1));border:1px solid color-mix(in srgb,var(--up) 40%,var(--bd))}.cdres.ko{background:color-mix(in srgb,var(--wn) 10%,var(--s1));border:1px solid color-mix(in srgb,var(--wn) 40%,var(--bd))}
 .tw{overflow-x:auto}.cdt{font-size:12.5px}.cdt td,.cdt th{padding:6px 5px}.cdg{padding:12px}
 
-.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--bd);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
-.tabbar>div{display:flex;width:100%;max-width:720px;gap:4px}
-.tabbar button{flex:1;background:none;border:0;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px system-ui;padding:6px 0;border-radius:10px;cursor:pointer}
+.tabbar{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;padding:0 12px;z-index:5;pointer-events:none}
+.tabbar::before{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(92px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 78%);z-index:-1}
+.tabbar>div{pointer-events:auto;display:flex;width:100%;max-width:460px;gap:2px;padding:6px;border-radius:26px;border:1px solid #34343c;background:color-mix(in srgb,#1b1b20 74%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.09)}
+.tabbar button{flex:1;min-height:48px;background:none;border:0;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 11px system-ui;padding:5px 0;border-radius:20px;cursor:pointer;transition:background .2s,color .2s,transform .12s}.tabbar button:active{transform:scale(.94)}
 .tabbar button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tabbar button.on{color:var(--ac);background:none;border-radius:0;box-shadow:inset 0 2px 0 var(--ac)}
+.tabbar button.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 15%,transparent)}
+/* apertura morbida dove il browser la sa fare */
+@supports (interpolate-size:allow-keywords){:root{interpolate-size:allow-keywords}.fold::details-content{height:0;overflow:clip;transition:height .28s ease,content-visibility .28s allow-discrete}.fold[open]::details-content{height:auto}}
+.stp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.stp button,.qk button{min-height:36px;border-radius:10px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font:600 13.5px system-ui;cursor:pointer;transition:transform .1s,background .15s}.stp button{font-size:19px;line-height:1}.stp button:active,.qk button:active{transform:scale(.94);background:color-mix(in srgb,var(--ac) 25%,var(--s2))}.grid2:has(>div>.stp),.grid3:has(>div>.stp){align-items:start}.qk{display:flex;gap:6px;margin-top:6px}.qk button{flex:1;padding:0 4px;white-space:nowrap}
+.ins{display:grid;grid-template-columns:22px 1fr auto;gap:0 10px;align-items:center;margin-top:10px;padding:11px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 38%,transparent);background:color-mix(in srgb,var(--c) 9%,transparent)}.ins>svg{width:20px;height:20px;fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.ins>b{font-size:14px;line-height:1.3}.ins>.k{color:var(--c);font:700 15px/1.2 system-ui;text-align:right}.ins>details{grid-column:2/4}.ins summary{list-style:none;cursor:pointer;color:var(--mu);font-size:13px;padding:5px 0 1px;text-decoration:underline;text-underline-offset:3px;width:max-content}.ins summary::-webkit-details-marker{display:none}.ins details p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--mu)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;background:var(--s1);color:var(--mu);border:1px solid var(--bd);border-radius:99px;padding:6px 13px;font:600 13px system-ui;cursor:pointer}
 .chips button.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
@@ -76,7 +81,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .ichbar{display:flex;gap:2px;align-items:center;margin-top:6px;flex-wrap:wrap}.ichbar button{border:0;background:transparent;color:var(--mu);font:inherit;font-weight:600;font-size:14px;padding:6px 10px;border-radius:999px;min-height:36px}.ichbar button.on{background:var(--s2);color:var(--tx)}.ichbar .sp{flex:1}.ichbr{flex-basis:100%;height:0}
 #ichFull{position:fixed;inset:0;z-index:1000;background:var(--bg);padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;overflow:auto}#ichFull[hidden]{display:none}
 .hlh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px}.hlh b{font-size:15px}
-.hl{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 12px;padding:0 14px 6px;-webkit-overflow-scrolling:touch}
+.hl{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 12px;padding:0 14px 6px;-webkit-overflow-scrolling:touch;scroll-padding-left:14px}
 .hlc{flex:0 0 74%;max-width:290px;scroll-snap-align:start;margin:0;padding:12px}
 .hlc .big{display:block;width:100%;height:64px;margin-top:8px}
 .lg p{margin:0 0 9px}.lg p:last-child{margin:0}
@@ -108,7 +113,7 @@ body:has(.sheet.on){overflow:hidden}
 #btpOut td:last-child{white-space:nowrap}.isn{display:block;background:none;border:0;padding:8px 12px 8px 0;margin:-2px 0 -6px;min-height:32px;color:var(--mu);font:inherit;font-size:12.5px;letter-spacing:.02em;text-align:left;cursor:pointer}.wl{padding:11px 14px}.wl .x{width:30px;height:30px;color:var(--mu)}
 .x{flex:none;background:var(--s2);border:0;color:var(--tx);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer}
 .fold>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:36px 1fr 14px;gap:1px 12px;align-items:center;min-height:44px}.fold>summary::-webkit-details-marker{display:none}.fold>summary .seti{grid-row:1/3}.fold>summary b{font-size:16px;line-height:1.25;align-self:end}.fold>summary .note{grid-column:2;font-size:13px;line-height:1.35;align-self:start}.fold>summary .note b{font-size:inherit}.fold>summary .note b:not(.good):not(.bad):not(.warn){color:var(--tx)}.fold>summary::after{content:'';grid-column:3;grid-row:1/3;width:8px;height:8px;border-right:2px solid var(--ac);border-bottom:2px solid var(--ac);transform:rotate(45deg);transition:transform .22s}.fold[open]>summary::after{transform:rotate(-135deg)}.fold[open]>summary{margin-bottom:14px}.fold[open]{border-color:#3a3a42}.fold[open]>*:not(summary){animation:foldIn .26s ease both}@keyframes foldIn{from{opacity:0;transform:translateY(-6px)}}
-#planPick,#diaryPick,#calcPick{position:sticky;top:0;z-index:6;background:var(--bg);padding-top:8px;padding-bottom:10px;margin-bottom:2px}.pgt{font:600 25px/1.15 var(--serif);margin:6px 0 2px}.pgs{margin:0 0 12px}.alloc i{transform-origin:left;animation:barIn .6s cubic-bezier(.2,.8,.2,1) both}.alloc i+i{border-left:2px solid var(--s1)}@keyframes barIn{from{transform:scaleX(0)}}
+#planPick,#diaryPick,#calcPick{position:sticky;top:0;z-index:6;background:var(--bg);padding-top:8px;padding-bottom:10px;margin-bottom:2px}.pgt{font:600 25px/1.15 var(--serif);margin:6px 0 2px}.pgs{margin:0 0 12px}.alloc i{transition:width .32s ease;transform-origin:left;animation:barIn .6s cubic-bezier(.2,.8,.2,1) both}.alloc i+i{border-left:2px solid var(--s1)}@keyframes barIn{from{transform:scaleX(0)}}
 .lg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.lg3 span{display:block}.lg3 .t{font-size:12.5px;color:var(--mu)}.lg3 .v{font:600 19px/1.2 var(--serif);margin-top:2px}.lg3 .p{font-size:12.5px;color:var(--mu)}
 .chk{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--bd);font-size:14px}.chk:first-child{border-top:0}.chk input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--ac)}
 .empty{text-align:center;color:var(--mu);padding:22px 10px;font-size:14px}
@@ -685,9 +690,9 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
   <details class="card fold" id="entryBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg></span><b>Come entrare</b><span class="note" id="pvEntry"></span></summary><div class="chips" id="entryPick" style="flex-wrap:wrap;overflow:visible"></div><div id="trancheOut"></div></details>
 
   <details class="card fold" id="rulesBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 1.6-2M4 12l1 1 1.6-2M4 18l1 1 1.6-2"/></svg></span><b>Regole del mio trading</b><span class="note" id="pvRules">Quante posizioni e quanto rischio</span></summary>
-    <p class="note" style="margin:0 0 8px">Per le operazioni a breve, separate dagli ETF a lungo termine. Le scrivi una volta, e il Diario ti avvisa se una nuova operazione le supera. Sono regole di gestione del rischio, non consigli su cosa comprare.</p>
+    <details class="pdet" style="margin:-6px 0 8px"><summary>A cosa serve</summary><p class="note" style="margin:0 0 8px">Per le operazioni a breve, separate dagli ETF a lungo termine. Le scrivi una volta, e il Diario ti avvisa se una nuova operazione le supera. Sono regole di gestione del rischio, non consigli su cosa comprare.</p></details>
     <div class="grid2"><div><label for="rCap">Capitale per il trading (€)</label><input id="rCap" type="number" inputmode="decimal" min="0"></div><div><label for="rPos">Posizioni insieme (max)</label><input id="rPos" type="number" inputmode="numeric" min="1" max="10"></div></div>
-    <div class="grid2" style="margin-top:10px"><div><label for="rRisk">Rischio per operazione (% capitale)</label><input id="rRisk" type="number" inputmode="decimal" step="0.1" min="0.1" max="10"></div><div><label for="rVen">Dove opero</label><select id="rVen"><option value="mi">Milano</option><option value="ue">Altre borse in euro (Xetra, Parigi)</option><option value="us">Stati Uniti e altre valute</option></select></div></div>
+    <div class="grid2" style="margin-top:10px"><div><label for="rRisk">Rischio per volta (%)</label><input id="rRisk" type="number" inputmode="decimal" step="0.1" min="0.1" max="10"></div><div><label for="rVen">Dove opero</label><select id="rVen"><option value="mi">Milano</option><option value="ue">Altre borse in euro (Xetra, Parigi)</option><option value="us">Stati Uniti e altre valute</option></select></div></div>
     <div id="rulesOut" style="margin-top:12px"></div>
   </details>
   <details class="card fold" id="simBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3 0 3-9 6-9s3 6 6 6 3-8 6-8"/><path d="M3 21h18"/></svg></span><b>Simulazione del Satellite</b><span class="note" id="pvSim">Quanto può oscillare</span></summary>
@@ -710,7 +715,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
   </details>
 
   <details class="card fold" id="stressBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6 6 3-3 7 8"/><path d="M20 12v5h-5"/></svg></span><b>Prova di stress</b><span class="note" id="pvStress">Quanto perderesti in un crollo</span></summary>
-    <p class="note" style="margin:0 0 8px">Quanto perderebbe il portafoglio se i mercati scendessero di colpo. Scrivi quanto hai (o vuoi avere) in ogni blocco: se non hai ancora toccato nulla, parto dal tuo piano. Sono stime semplificate, non previsioni.</p>
+    <details class="pdet" style="margin:-6px 0 8px"><summary>A cosa serve</summary><p class="note" style="margin:0 0 8px">Quanto perderebbe il portafoglio se i mercati scendessero di colpo. Scrivi quanto hai (o vuoi avere) in ogni blocco: se non hai ancora toccato nulla, parto dal tuo piano. Sono stime semplificate, non previsioni.</p></details>
     <div class="grid2"><div><label for="stAz">Azioni ed ETF azionari (€)</label><input id="stAz" type="number" inputmode="decimal" min="0"></div><div><label for="stBil">Fondo bilanciato 60/40 (€)</label><input id="stBil" type="number" inputmode="decimal" min="0"></div></div>
     <div class="grid2" style="margin-top:10px"><div><label for="stBtp">BTP e obbligazioni (€)</label><input id="stBtp" type="number" inputmode="decimal" min="0"></div><div><label for="stLiq">Monetario e liquidità (€)</label><input id="stLiq" type="number" inputmode="decimal" min="0"></div></div>
     <div class="grid2" style="margin-top:10px"><div><label for="stSing">Singole azioni (€)</label><input id="stSing" type="number" inputmode="decimal" min="0"></div><div></div></div>
@@ -752,7 +757,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
   </div>
   <div class="card" id="costCard" hidden>
     <div style="font-weight:700;font-size:16px">Costo di due ordini insieme</div>
-    <p class="note" style="margin:6px 0 10px">Ad esempio un ETF e un'azione. Mostra quanto costa entrare e uscire e di quanto devono salire per pareggiare. I costi arrivano dal broker scelto nel Piano; qui puoi cambiarli per provare.</p>
+    <p class="note" style="margin:6px 0 10px">Di quanto devono salire per pareggiare i costi. Le tariffe arrivano dal broker scelto nel Piano.</p>
     <div class="grid2">
       <div><label for="kEtf">Importo ETF (€)</label><input id="kEtf" type="number" inputmode="decimal" value="1000"></div>
       <div><label for="kAz">Importo azione (€)</label><input id="kAz" type="number" inputmode="decimal" value="1000"></div>
@@ -870,7 +875,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
   </div>
   <div id="dv-goal" hidden>
   <details class="card fold" id="goalBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l7-7"/></svg></span><b>Quanto mettere da parte</b><span class="note" id="goalSum">In quanto tempo ci arrivi</span></summary>
-    <p class="note" style="margin:0 0 10px">Segna quanto vuoi mettere da parte e in quanto tempo ci arrivi. <b>Non è un conto</b>: l'app non custodisce soldi, fa solo il calcolo. Il tasso lo scrivi tu: controlla quello vero del conto o del prodotto che usi, perché cambia nel tempo.</p>
+    <details class="pdet" style="margin:-6px 0 8px"><summary>A cosa serve</summary><p class="note" style="margin:0 0 10px">Segna quanto vuoi mettere da parte e in quanto tempo ci arrivi. <b>Non è un conto</b>: l'app non custodisce soldi, fa solo il calcolo. Il tasso lo scrivi tu: controlla quello vero del conto o del prodotto che usi, perché cambia nel tempo.</p></details>
     <label for="gName">Nome dell'obiettivo</label><input id="gName" maxlength="30" placeholder="Es. Fondo emergenze" autocomplete="off">
     <div class="grid2" style="margin-top:8px"><div><label for="gSaved">Già messi da parte (€)</label><input id="gSaved" type="number" inputmode="decimal" min="0" step="any"></div><div><label for="gTarget">Obiettivo (€)</label><input id="gTarget" type="number" inputmode="decimal" min="0" step="any"></div></div>
     <div class="grid2" style="margin-top:8px"><div><label for="gMonthly">Versi ogni mese (€)</label><input id="gMonthly" type="number" inputmode="decimal" min="0" step="any"></div><div><label for="gRate">Tasso annuo lordo (%)</label><input id="gRate" type="number" inputmode="decimal" min="0" max="30" step="any"></div></div>
@@ -2075,11 +2080,12 @@ function renderRules(){const el=$('rulesOut');if(!el)return;syncRulesInputs();co
   const c=rulesCalc(v),costOk=c.costPct<=1,stopTight=c.stopMax<3,row=(a,b,cls)=>`<span>${a}</span><span class="${cls||''}">${b}</span>`;
   pv('pvRules',`${v.pos} ${v.pos===1?'posizione':'posizioni'} da ${eur0(c.per)} · costi <b class="${costOk?'good':'warn'}">${nfmt(c.costPct,1)}%</b>`);
   const warn=[];
-  if(!costOk)warn.push(`Con ${eur(c.per)} per posizione i costi di andata e ritorno (${eur(c.rt)}) valgono il ${nfmt(c.costPct,1)}%: parti già in perdita. ${c.minPos?`Sotto l'1% servono almeno ${eur(c.minPos)} a posizione, oppure meno posizioni.`:'Con questi costi sotto l\'1% non si scende mai: cambia borsa o broker.'}`);
-  if(stopTight)warn.push(`Con questo rischio lo stop può stare al massimo a ${nfmt(c.stopMax,1)}% dall'ingresso: così stretto scatta per il normale rumore dei prezzi. Alza il rischio o riduci le posizioni.`);
-  if(v.risk>2)warn.push('Rischiare più del 2% a operazione rende pesanti anche poche perdite di fila.');
+  if(!costOk)warn.push(ins('bad','Costi troppo alti','−'+nfmt(c.costPct,1)+'%',`Con ${eur(c.per)} per posizione, comprare e vendere costa ${eur(c.rt)}: parti già in perdita del ${nfmt(c.costPct,1)}%. ${c.minPos?`Sotto l'1% servono almeno ${eur(c.minPos)} a posizione, oppure meno posizioni.`:'Con questi costi sotto l\'1% non si scende mai: cambia borsa o broker.'}`));
+  if(stopTight)warn.push(ins('warn','Stop troppo vicino',nfmt(c.stopMax,1)+'%',`Con questo rischio lo stop può stare al massimo a ${nfmt(c.stopMax,1)}% dall'ingresso: così stretto scatta per il normale rumore dei prezzi. Alza il rischio o riduci le posizioni.`));
+  if(v.risk>2)warn.push(ins('warn','Rischio alto a operazione',nfmt(v.risk,1)+'%','Rischiare più del 2% a operazione rende pesanti anche poche perdite di fila.'));
+  if(!warn.length)warn.push(ins('good','Regole equilibrate',nfmt(c.costPct,1)+'%','I costi restano sotto l\'1% e lo stop ha spazio per respirare. Vale solo se poi le regole le rispetti.'));
   el.innerHTML=`<div class="card kv num" style="margin:0">${row('Per posizione',eur(c.per))}${row('Perdita massima a operazione',eur(c.maxLoss))}${row('Costo andata e ritorno',eur(c.rt)+' ('+nfmt(c.costPct,1)+'%)',costOk?'good':'bad')}${row('Stop al massimo a',nfmt(c.stopMax,1)+'% dall\'ingresso',stopTight?'bad':'good')}</div>
-  ${warn.map(w=>`<div class="note warn" style="margin-top:8px">${esc(w)}</div>`).join('')}
+  ${warn.join('')}
   <p class="note" style="margin:10px 0 2px"><b style="color:var(--tx)">Le mie regole</b></p><ol class="note" style="margin:0;padding-left:18px;line-height:1.55"><li>Al massimo ${v.pos} ${v.pos===1?'posizione':'posizioni'} insieme, da circa ${esc(eur(c.per))}.</li><li>Perdo al massimo ${esc(eur(c.maxLoss))} (${nfmt(v.risk,1)}%) a operazione, con lo stop scritto prima di entrare.</li><li>Opero solo dove il costo resta sotto l'1%${c.minPos?` (almeno ${esc(eur(c.minPos))} a posizione)`:''}.</li><li>Le cripto stanno fuori dal piano ETF, con un budget a parte.</li></ol>
   <p class="note" style="margin-top:6px">Usa ${esc(costi().lab)}. Verificali sulla schermata d'ordine.</p>`}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#rulesBox'))return;rulesSave()});
@@ -2120,8 +2126,9 @@ function renderPlan(){
   const p=state.plan,cap=Math.max(0,+p.capital||0),sum=(+p.core||0)+(+p.res||0)+(+p.sat||0);
   $('planWarn').textContent=sum===100?'':`Le percentuali sommano ${sum}%: devono fare 100%.`;
   const parts=[['Core',p.core,'var(--ac)'],['Riserva',p.res,'var(--wn)'],['Satellite',p.sat,'var(--up)']];
-  $('allocBar').innerHTML=parts.map(x=>`<i style="width:${Math.max(0,+x[1]||0)}%;background:${x[2]}"></i>`).join('');
-  $('planOut').innerHTML=`<div class="lg3">${parts.map(x=>`<div><span class="t"><span style="color:${x[2]};display:inline">●</span> ${x[0]}</span><span class="v num">${eur0(cap*(+x[1]||0)/100)}</span><span class="p num">${+x[1]||0}%</span></div>`).join('')}</div>`;
+  {const A=$('allocBar'),W=parts.map(x=>Math.max(0,+x[1]||0)+'%');if(A.children.length===3)[...A.children].forEach((e,i)=>{e.style.width=W[i]});else A.innerHTML=parts.map((x,i)=>`<i style="width:${W[i]};background:${x[2]}"></i>`).join('')}
+  $('planOut').innerHTML=`<div class="lg3">${parts.map(x=>`<div><span class="t"><span style="color:${x[2]};display:inline">●</span> ${x[0]}</span><span class="v num" data-al="${x[0]}">${eur0(cap*(+x[1]||0)/100)}</span><span class="p num">${+x[1]||0}%</span></div>`).join('')}</div>`;
+  parts.forEach(x=>conta($('planOut').querySelector(`[data-al="${x[0]}"]`),'al'+x[0],cap*(+x[1]||0)/100,v=>eur0(Math.abs(v)<100?Math.round(v*100)/100:Math.round(v))));
   pv('pvAlloc',`Capitale <b class="num">${eur0(cap)}</b>`);
   renderEntry(cap*(+p.core||0)/100);
   $('checks').innerHTML=CHECKS.map((c,i)=>`<label class="chk"><input type="checkbox" data-ck="${i}" ${p.checks[i]?'checked':''}><span>${esc(c)}</span></label>`).join('');const ck=$('ckSum');if(ck)ck.textContent=CHECKS.filter((c,i)=>p.checks[i]).length+' di '+CHECKS.length+' punti fatti'}
@@ -2168,10 +2175,11 @@ function renderBtp(){
   const r=btpMath(pr,cp,md,N,fee);
   if(!r){out.innerHTML='<div class="empty">Inserisci prezzo, cedola, scadenza futura e nominale.</div>';return}
   const fmt=nfmt,pc=npc,{acc,ytm,cost,cpns,tax,net,netPct,ny,ann}=r,etf=netPct/.74;
-  out.innerHTML=`<div class="card" style="margin:0"><div class="row between"><div><div class="note">Guadagno netto a scadenza</div><div class="num" style="font-weight:700;font-size:22px;color:${net>=0?'var(--up)':'var(--dn)'}">${fmt(net)} €</div></div><div class="num" style="text-align:right"><div class="note">sul capitale versato</div><b style="font-size:18px">${pc(netPct)}</b></div></div>
+  out.innerHTML=`<div class="card" style="margin:0"><div class="row between"><div><div class="note">Guadagno netto a scadenza</div><div class="num" id="btpNet" style="font-weight:700;font-size:22px;color:${net>=0?'var(--up)':'var(--dn)'}">${fmt(net)} €</div></div><div class="num" style="text-align:right"><div class="note">sul capitale versato</div><b style="font-size:18px">${pc(netPct)}</b></div></div>
   <table class="bt" style="margin-top:10px"><tr><td>Rendimento lordo annuo a scadenza</td><td class="num">${fmt(ytm)}%</td></tr><tr><td>Netto annuo (dopo 12,5%)</td><td class="num">${pc(ann)}</td></tr><tr><td>Esborso oggi (con rateo ${fmt(acc)}%)</td><td class="num">${fmt(cost)} €</td></tr><tr><td>Cedole lorde fino a scadenza</td><td class="num">${fmt(N*cpns/100)} €</td></tr><tr><td>Imposta 12,5%</td><td class="num">−${fmt(tax)} €</td></tr><tr><td>Durata</td><td class="num">${fmt(ny,1)} anni</td></tr></table>
   <p class="note" style="margin-top:8px">Per avere lo stesso netto da un ETF (tassa 26%) servirebbe un rendimento lordo totale di circa <b>${pc(etf)}</b> nello stesso periodo, senza contare i costi.</p>
-  <button class="btn sm" type="button" id="btpSave" style="margin-top:8px">Salva la simulazione</button></div>`}
+  <button class="btn sm" type="button" id="btpSave" style="margin-top:8px">Salva la simulazione</button></div>`;
+  conta($('btpNet'),'btp',net,v=>fmt(v)+' €')}
 /* Prezzi BTP letti in automatico da Borsa Italiana (data/btp.json). Servono come riferimento: vale il prezzo della tua banca. */
 const ISIN_BTP=/\b(IT\d{10})\b/;
 function btpLive(isin){const v=state.btp&&state.btp[isin];return v&&+v.p>0?v:null}
@@ -2339,9 +2347,9 @@ function renderSim(){const el=$('simOut');if(!el)return;const p=state.plan,b=sta
   <div class="kv num" style="margin-top:10px"><span>Caso tipico (mediana)</span><span class="${s.p50>=0?'good':'bad'}">${sg(s.p50)}</span><span>Andamento brutto (5° percentile)</span><span class="bad">${sg(s.p5)}</span><span>Andamento buono (95° percentile)</span><span class="good">${sg(s.p95)}</span><span>Probabilità di chiudere in perdita</span><span>${Math.round(s.loss*100)}%</span><span>Calo massimo tipico dal picco</span><span>${eur(s.dd50)}</span><span>Calo massimo in un caso su 20</span><span>${eur(s.dd95)}</span><span>Perdite di fila (tipico / caso su 20)</span><span>${s.st50} / ${s.st95}</span></div>
   <div style="display:flex;align-items:flex-end;gap:2px;height:70px;margin-top:12px;position:relative" aria-label="Distribuzione dei risultati simulati">${h.map(c=>`<i style="flex:1;background:var(--ac);opacity:.75;height:${Math.max(2,c/mh*100)}%"></i>`).join('')}</div>
   <div class="row between note num"><span>${sg(lo)}</span><span>${zero>5&&zero<95?'0 € a '+Math.round(zero)+'%':''}</span><span>${sg(hi)}</span></div>
-  ${sat>0&&s.dd95>sat?`<div class="card warn" style="margin-top:10px;font-size:14px">In un caso su 20 il calo (${eur(s.dd95)}) supera tutto il Satellite (${eur(sat)}).</div>`:''}
-  ${cost>riskEur*.25?`<div class="card warn" style="margin-top:10px;font-size:14px">I costi (${eur(cost)}) pesano più di un quarto del rischio per operazione (${eur(riskEur)}): con importi piccoli le commissioni mangiano il vantaggio. Verifica i costi reali del tuo broker.</div>`:''}
-  <p class="note" style="margin-top:10px">Non è una previsione. Rimescola a caso risultati passati: ${manual?'qui valgono solo le ipotesi che hai scritto tu.':'il backtest non include fallimenti, costi reali e tasse, quindi tende a essere ottimistico.'} Serve a vedere quanto può oscillare il Satellite e se il piano regge una serie di perdite.</p></div>`}
+  ${sat>0&&s.dd95>sat?ins('bad','Può azzerare il Satellite','−'+eur0(s.dd95),`In un caso su 20 il calo (${eur(s.dd95)}) supera tutto il Satellite (${eur(sat)}).`):''}
+  ${cost>riskEur*.25?ins('warn','I costi pesano troppo',Math.round(cost/riskEur*100)+'% del rischio',`I costi (${eur(cost)}) pesano più di un quarto del rischio per operazione (${eur(riskEur)}): con importi piccoli le commissioni mangiano il vantaggio.`):''}
+  ${ins('info','Non è una previsione','',`Rimescola a caso risultati passati: ${manual?'qui valgono solo le ipotesi che hai scritto tu.':'il backtest non include fallimenti, costi reali e tasse, quindi tende a essere ottimistico.'} Serve a vedere quanto può oscillare il Satellite e se il piano regge una serie di perdite.`)}</div>`}
 
 /* ============ DIARIO ============ */
 // ---- Oggi in un colpo d'occhio: tutto ciò che richiede attenzione, in una scheda sola in cima al Radar ----
@@ -2429,7 +2437,7 @@ function renderDiary(){{const n=state.watch.length,a=state.watch.filter(w=>w&&+w
 
 /* ============ IMPOSTAZIONI ============ */
 /* IMPOSTAZIONI: un elenco, ogni riga dice già com'è impostata e si apre da sola. Il tasto indietro torna all'elenco */
-const SET_G=[['Il tuo telefono',['push','pin','intro']],['Dati e collegamenti',['sync','fh','loghi','merc','dati']],['Informazioni',['avv','legal']]];
+const SET_G=[['Il tuo telefono',['push','pin','tocco','intro']],['Dati e collegamenti',['sync','fh','loghi','merc','dati']],['Informazioni',['avv','legal']]];
 const SET={
  push:{n:'Notifiche',i:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/>',s(){if(!Push.can())return['Non disponibili su questo browser'];if(!(Push.on()&&Notification.permission==='granted'))return['Spente'];const n=Push.CAT.length-Push.off().length;return[(Push.ok()?'Attive':'Quasi pronte')+' · '+(n===Push.CAT.length?'tutti gli avvisi':n+' tipi su '+Push.CAT.length),Push.ok()?1:2]},
   b:()=>`<div class="card" id="pushBox">${Push.html()}</div>`},
@@ -2440,6 +2448,8 @@ const SET={
    :`<label for="pinNew">Blocco con PIN (da 4 a 12 cifre)</label><input id="pinNew" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Scegli un PIN"><button class="btn sm" style="margin-top:8px" data-pin-set>Attiva il blocco</button>`}
    <div id="secMsg" class="note" style="margin-top:8px" role="status"></div>
    <p class="note" style="margin-top:8px">Il PIN nasconde l\'app a chi prende in mano il telefono. Non cifra i dati salvati: la protezione di base resta il blocco schermo del dispositivo.</p></div>`},
+ tocco:{n:'Vibrazione al tocco',i:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6"/>',s:()=>!navigator.vibrate?['Non disponibile su questo telefono']:lsGet('ar_tocco',true)===false?['Spenta']:['Accesa',1],
+  b:()=>`<div class="card"><p class="note" style="margin:0 0 10px">Un colpetto leggero quando tocchi pillole, tasti rapidi e riquadri. Se hai spento la vibrazione dal telefono, vince il telefono.</p><button class="btn ghost" style="width:100%" data-tocco>${lsGet('ar_tocco',true)===false?'Accendi':'Spegni'} la vibrazione</button></div>`},
  intro:{n:'Animazione iniziale',i:'<path d="M6 19v-5M12 19V9M18 19V4"/><path d="M4 21h16"/>',s(){const n=(L,k)=>{const a=L.find(z=>z[0]===k);return a?(k==='caso'?'a sorpresa':a[1].replace(/ \(.*\)$/,'')):''},v=introScelta();return[v==='no'?'Nessuna':(v==='caso'?'Logo a sorpresa':n(INTRO_V,v))+(v==='classica'?'':' · '+(introX()==='caso'?'ingresso a sorpresa':n(INTRO_X,introX())))]},
   b:()=>`<div class="card"><label for="introV">Quale vuoi vedere</label><select id="introV">${INTRO_V.map(a=>`<option value="${a[0]}" ${introScelta()===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select>
     <label for="introX" style="margin-top:10px">Come si entra nella home</label><select id="introX">${INTRO_X.map(a=>`<option value="${a[0]}" ${introX()===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select>
@@ -2738,10 +2748,26 @@ var TAB_ORDER=['radar','candles','plan','calc','diary'];
     sx=t.clientX;sy=t.clientY;st=Date.now();ok=true},{passive:true});
   document.addEventListener('touchend',function(e){if(!ok)return;ok=false;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,body=document.getElementById('sheetBody');
     if(Date.now()-st>800||dy<110||dy<1.8*Math.abs(dx)||(body&&body.scrollTop>1))return;closeSheet()},{passive:true})})();
+/* TOCCO: micro-vibrazione su pillole, tasti rapidi e riquadri. Si spegne dalle Impostazioni */
+function tocco(n){if(lsGet('ar_tocco',true)===false||!navigator.vibrate||!(navigator.userActivation?navigator.userActivation.hasBeenActive:true))return;try{navigator.vibrate(n||8)}catch(e){}}
+/* numero che scorre fino al valore nuovo: solo se cambia mentre lo guardi */
+const CNT={};
+function conta(e,key,v,fmt){if(!e)return;const da=CNT[key];CNT[key]=v;e.textContent=fmt(v);if(da==null||da===v||!isFinite(da)||!isFinite(v)||!e.offsetParent||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const t0=performance.now(),id=e.__c=(e.__c||0)+1,f=t=>{if(e.__c!==id||!e.isConnected)return;const k=Math.min(1,Math.max(0,(t-t0)/320)),q=1-Math.pow(1-k,3);e.textContent=fmt(k<1?da+(v-da)*q:v);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+/* tasti rapidi sotto i campi più usati: meno tastiera */
+const QUICK={pCap:[-500,500,1000,5000]},STEP={cCap:[500,0,1e9],rCap:[100,0,1e9],bNom:[1000,1000,1e7],pAmt:[500,0,1e7],gMonthly:[25,0,1e7],pCore:[5,0,100],pRes:[5,0,100],pSat:[5,0,100],rPos:[1,1,10],rRisk:[.5,.5,10],simN:[1,1,200],simWin:[5,0,100],simRisk:[.5,.5,5],cRisk:[.5,.5,5],kEtf:[500,0,1e6],kAz:[500,0,1e6]};
+function quickInit(){const lab=v=>(v>0?'+':'−')+nfmt(Math.abs(v),0)+' €',nm=e=>{const l=document.querySelector(`label[for="${e.id}"]`);return l?l.textContent:''};
+  for(const id in QUICK){const e=$(id);if(e)e.insertAdjacentHTML('afterend',`<div class="qk">${QUICK[id].map(v=>`<button type="button" data-qk="${id}|${v}|0|1e9">${lab(v)}</button>`).join('')}</div>`)}
+  for(const id in STEP){const e=$(id),[p,a,b]=STEP[id];if(e)e.insertAdjacentHTML('afterend',`<div class="stp"><button type="button" data-qk="${id}|${-p}|${a}|${b}" aria-label="Meno: ${esc(nm(e))}">−</button><button type="button" data-qk="${id}|${p}|${a}|${b}" aria-label="Più: ${esc(nm(e))}">+</button></div>`)}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-qk],.chips button,.fold>summary,.tabbar button');if(!t)return;tocco();if(!t.dataset.qk)return;
+  const [id,d,a,b]=t.dataset.qk.split('|'),i=$(id);if(document.activeElement===i)i.blur();i.value=String(Math.round(Math.min(+b,Math.max(+a,(+i.value||0)+ +d))*100)/100);i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))});
+/* avviso in tre livelli: verdetto, numero chiave, spiegazione solo a chi la vuole */
+const INS_I={bad:'<path d="M12 4L2.8 20h18.4z"/><path d="M12 10v4.5M12 17.4v.1"/>',warn:'<path d="M12 4L2.8 20h18.4z"/><path d="M12 10v4.5M12 17.4v.1"/>',good:'<circle cx="12" cy="12" r="9"/><path d="M8 12.2l2.8 2.8L16 9.5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/>'};
+function ins(k,t,n,d){return`<div class="ins" style="--c:var(--${{bad:'dn',warn:'wn',good:'up',info:'ac'}[k]})"><svg viewBox="0 0 24 24" aria-hidden="true">${INS_I[k]}</svg><b>${t}</b><span class="k num">${n||''}</span>${d?`<details><summary>Perché?</summary><p>${d}</p></details>`:''}</div>`}
 /* riga di sintesi dei riquadri chiusi: il dato si legge senza aprire */
 function pv(id,h){const e=$(id);if(e)e.innerHTML=h}
 /* Piano: la pillola apre il suo riquadro, chiude gli altri e ci va */
-function planView(id){const T=$(id);if(!T)return;document.querySelectorAll('#t-plan .fold').forEach(d=>{d.open=d===T});const top=T.getBoundingClientRect().top+scrollY-($('planPick').offsetHeight+6);scrollTo({top:Math.max(0,top),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});planOn(id)}
+function planView(id){const T=$(id);if(!T)return;document.querySelectorAll('#t-plan .fold').forEach(d=>{d.open=d===T});const va=()=>scrollTo({top:Math.max(0,T.getBoundingClientRect().top+scrollY-($('planPick').offsetHeight+6)),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});va();clearTimeout(planView.t);planView.t=setTimeout(va,340);planOn(id)}
 function planOn(id){document.querySelectorAll('#planPick button').forEach(b=>{const on=b.dataset.pl===id;b.classList.toggle('on',on);if(on){const p=b.parentElement;p.scrollTo({left:b.offsetLeft-p.offsetLeft-60,behavior:'smooth'})}})}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.open&&d.matches&&d.matches('#t-plan .fold'))planOn(d.id)},true);
 /* Diario: una sezione alla volta */
@@ -2796,6 +2822,7 @@ document.addEventListener('click',e=>{
   if(g('[data-close]')||e.target===$('sheet'))return closeSheet();
   if(el=g('.item[data-t]'))return openSheet(el.dataset.t);
   if((el=g('[data-today-t]'))&&!g('[data-wdel]')&&!g('[data-copy]'))return openSheet(el.dataset.todayT);
+  if(g('[data-tocco]')){lsSet('ar_tocco',lsGet('ar_tocco',true)===false);openSettings('tocco');return tocco(18)}
   if(el=g('[data-pl]'))return planView(el.dataset.pl);
   if(el=g('[data-dv]')){diaryView(el.dataset.dv);return scrollTo(0,0)}
   if(el=g('[data-cv]')){calcView(el.dataset.cv);return scrollTo(0,0)}
@@ -2883,7 +2910,7 @@ $('jTk').addEventListener('input',resetCool);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='introV'&&INTRO_V.some(a=>a[0]===e.target.value))try{localStorage.setItem('ar_introv',e.target.value)}catch(x){}if(e.target&&e.target.id==='introX'&&INTRO_X.some(a=>a[0]===e.target.value))try{localStorage.setItem('ar_introx',e.target.value)}catch(x){}});
 
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{const k=e.data&&e.data.apri;if(typeof k==='string'){const go=()=>document.getElementById('intro')?setTimeout(go,150):apriDa(k);setTimeout(go,350)}});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){const u=$('updBar');if(u)u.hidden=false}})}catch(e){}}
-syncPlanInputs();renderPlan();renderSim();renderCalc();renderCosti();profFill();renderBtp();renderBtpDiary();renderPaper();renderDiary();
+quickInit();syncPlanInputs();renderPlan();renderSim();renderCalc();renderCosti();profFill();renderBtp();renderBtpDiary();renderPaper();renderDiary();
 /* la sincronizzazione col cloud parte a intro finita: il suo rendering pesante non deve bloccare l'animazione */
 /* prima si scaricano i file (leggero), poi parte il disegno, e i titoli si preparano a disegno finito: sul telefono quel lavoro dura più di un secondo e bloccava il raggio */
 ['market','events','btp','signals'].forEach(k=>preJ('data/'+k+'.json'));preCloud();
