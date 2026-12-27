@@ -897,3 +897,5 @@ Prima di vendere mancano, da scrivere con un legale: nome e contatto di chi vend
 - I segnali tecnici che i bilanci di oggi scartano (`entra_x`): −1,44 punti, 46,7%. Quindi il filtro attuale serve.
 
 Limite: mancano le società fallite o acquisite, e provando tante regole una buona per caso capita.
+
+**Confronta con altri broker, 27/12/2026.** Pulsante in Costi e tasse, Regole del trading e Controllo, solo se comprare e vendere costa più dell'1% (non una soglia in euro: 5 € su 10.000 non sono tanti). Apre lo stesso ordine con i cinque broker, in ordine alfabetico, senza link e senza compensi (`cfrBtn`, `cfrOpen`). Dice anche quando cambiare non serve, perché conta l'importo.
