@@ -12,7 +12,7 @@ with sync_playwright() as p:
     chk(ev("document.querySelectorAll('.setr').length===Object.keys(SET).filter(k=>k!=='fb'&&k!=='esempio').length&&!document.querySelector('[data-set=fb],[data-set=esempio]')&&!$('sheetBody').querySelector('input,select,details')"), 'elenco con tutte le voci, niente già aperto')
     chk(ev("[...document.querySelectorAll('.setr')].every(e=>e.querySelector('svg')&&e.querySelector('.sett .note').textContent.length>3&&e.getBoundingClientRect().height>=56)"), 'ogni riga ha icona e stato, e si tocca bene')
     if len(sys.argv) > 1: pg.screenshot(path=sys.argv[1] + '-lista.png')
-    ids = {'push': '#pushBox', 'pin': '#pinNew', 'intro': '#introV', 'sync': '#cfgUrl', 'fh': '#fhK', 'loghi': '#bfId', 'merc': '.card', 'dati': '[data-wipe]', 'avv': '.card', 'legal': '[data-legal-back]'}
+    ids = {'push': '#pushBox', 'pin': '#pinNew', 'intro': '#introV', 'sync': '#cfgUrl', 'fh': '#fhK', 'loghi': '#bfId', 'merc': '.card', 'dati': '[data-wipe]', 'legal': '[data-legal-back]'}
     for k, sel in ids.items():
         pg.click('[data-set=%s]' % k); pg.wait_for_timeout(250); n = pg.locator('#sheetBody ' + sel).count(); st = ev("[$('sheetBody').querySelectorAll('h2').length,$('sheetBody').querySelector('h2').textContent,document.documentElement.scrollWidth<=innerWidth,/undefined|\\$\\{|\\[object/.test($('sheetBody').innerText)]")
         if len(sys.argv) > 1 and k in ('push', 'intro', 'dati', 'sync'): pg.screenshot(path=sys.argv[1] + '-%s.png' % k)

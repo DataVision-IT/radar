@@ -24,7 +24,12 @@ with sync_playwright() as p:
     chk(pg.locator('.tabbar button:visible').all_inner_texts() == ['Piano', 'Calcola', 'Diario'], 'tre sezioni: Piano, Calcola, Diario'); chk(vis('#t-plan') and not vis('#t-radar'), 'si apre sul Piano')
     chk(not [u for u in rq if '/data/' in u or '127.0.0.1' not in u and not u.startswith('data:')], 'nessun dato di borsa scaricato %s' % [u for u in rq if '/data/' in u][:2])
     chk(vis('#legalBar') and vis('#inizio') and '0 di 4' in pg.inner_text('#inizio'), 'avvertenza e percorso in quattro passi'); foto('1')
+    pg.click('#legalBar [data-legal]'); pg.wait_for_timeout(200); LG = []
+    for k in ('privacy', 'termini', 'rimborsi', 'resp'): pg.click(f'[data-leg={k}]'); pg.evaluate("document.querySelectorAll('#legBody details').forEach(d=>d.open=true)"); LG.append(pg.inner_text('#legBody'))
+    LX = ' '.join(LG); chk('resta su questo telefono' in LG[0] and 'Garante' in LG[0] and 'maggiorenne' in LG[1] and 'niente da rimborsare' in LG[2] and 'colpa grave' in LG[3], 'privacy, termini, rimborsi e responsabilità prima di iniziare')
+    chk(not any(w in LX for w in ('Yahoo', 'Supabase', 'Telegram', 'watchlist', 'undefined', '${')), 'testi della versione pubblica: niente servizi che non usa'); pg.evaluate("legVai('termini')"); foto('legale'); pg.click('[data-close]'); pg.wait_for_timeout(150); chk(vis('#legalBar'), 'leggere le condizioni non chiude l\'avviso')
     pg.click('[data-ack]'); chk(not vis('#legalBar'), 'avvertenza letta'); foto('2')
+    v = pg.evaluate("lsGet('tp_ack',0)===LEGAL_VER"); chk(v is True, 'si ricorda quale versione delle condizioni e\' stata letta')
     pre = pg.evaluate("[...document.querySelectorAll('.tab input,.tab textarea')].filter(e=>e.type!=='checkbox'&&e.value!==''&&!['cFx','kTax','stMult','stDur','stDurB'].includes(e.id)&&!e.closest('.no-pub')).map(e=>e.id+'='+e.value)"); chk(not pre, 'nessuna cifra già scritta %s' % pre)
     chk(not re.search(r'\d+ ?€|\d%', pg.evaluate("[...document.querySelectorAll('.fold>summary .note')].filter(e=>!e.closest('.no-pub')).map(e=>e.textContent).join(' ')")), 'nemmeno nelle righe di sintesi')
     chk(pg.evaluate("+getComputedStyle($('planPick')).zIndex<+getComputedStyle(document.querySelector('.tabbar')).zIndex"), 'le pillole non coprono la barra in basso')

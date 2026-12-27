@@ -566,7 +566,7 @@ Dati: lo scanner scrive `data/candles.json` a ogni scansione (figure di oggi, ul
 Limiti: dati giornalieri, non in tempo reale; le statistiche coprono circa un anno; non è un segnale di acquisto o vendita.
 
 
-### 7.1 decies Informazioni legali
+### 7.1 decies Informazioni legali (dal 27/12/2026: vedi "Privacy e condizioni" in fondo)
 In Impostazioni, sezione "Informazioni legali": cos'è e cosa non è l'app, rischi, interessi e conflitti, fonti dei dati, privacy, costi e tasse, cosa fare se qualcosa non va. Testo in `LEGAL` dentro `index.html`, versione in `LEGAL_VER`: va aggiornato se cambia una fonte, un accordo o il modo in cui l'app tratta i dati. Test: `tests/prova_legale.py`. Valido per l'uso personale: per altri utenti servono termini d'uso, privacy e reclami rivisti da un legale.
 
 
@@ -883,3 +883,7 @@ Indirizzo: quello del sito con `prova/` in fondo. Si ricava da sola a ogni pubbl
 - **Bilanci: il giro a vuoto.** Un titolo mai letto ha un punteggio provvisorio più alto: entrava in elenco, veniva letto, scendeva e al suo posto ne entrava un altro mai letto. Risultato: sempre 121 azioni su 415 senza bilanci. Ora `data/aziende.json` ricorda per 12 giorni i dati di chi è già stato letto e la lista dei prossimi 250 da leggere (`con_memoria`, `memoria`, `prossimi`). I titoli letti solo perché li segui tu non ci finiscono.
 
 **Ordine delle liste, 27/12/2026.** Diario › Watchlist, Prova e Operazioni hanno «Ordina»: aggiunti di recente (come prima), nome, variazione di oggi, più vicini all'avviso, risultato, prima le aperte, oppure «A mano». A mano le schede diventano righe basse: si trascina la maniglia o si usano le frecce, poi Fatto. La scelta sta in `plan.ord`, quindi segue sincronizzazione e copia dei dati. Un titolo nuovo entra in cima. Prova: `tests/prova_ordine.py`.
+
+**Privacy e condizioni, 27/12/2026.** Una sola voce in Impostazioni con quattro schede: Privacy, Termini, Rimborsi, Responsabilità (`LEGAL`, `openLegal(scheda)`). In cima tre righe, sotto i dettagli chiusi. Ha assorbito «Avvertenze e fonti». Le due edizioni hanno testi diversi: la pubblica non nomina servizi che non usa. Nella pubblica l'avviso iniziale porta alle condizioni, e ricompare se cambia `LEGAL_VER`.
+
+Prima di vendere mancano, da scrivere con un legale: nome e contatto di chi vende, partita IVA, prezzo e rinnovo, recesso (funzione di recesso nell'app se si vende senza store) e rimborsi, legge e reclami. I testi di oggi valgono per una prova gratuita.
