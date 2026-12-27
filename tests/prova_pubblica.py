@@ -29,6 +29,12 @@ with sync_playwright() as p:
     LX = ' '.join(LG); chk('resta su questo telefono' in LG[0] and 'Garante' in LG[0] and 'maggiorenne' in LG[1] and 'niente da rimborsare' in LG[2] and 'colpa grave' in LG[3], 'privacy, termini, rimborsi e responsabilità prima di iniziare')
     chk(not any(w in LX for w in ('Yahoo', 'Supabase', 'Telegram', 'watchlist', 'undefined', '${')), 'testi della versione pubblica: niente servizi che non usa'); pg.evaluate("legVai('termini')"); foto('legale'); pg.click('[data-close]'); pg.wait_for_timeout(150); chk(vis('#legalBar'), 'leggere le condizioni non chiude l\'avviso')
     pg.click('[data-ack]'); chk(not vis('#legalBar'), 'avvertenza letta'); foto('2')
+    # link pagati: spenti; accesi per prova, seguono le regole
+    Q = lambda q: pg.evaluate(q); chk(Q("AFF.attivo") is False and Q("[affOn(),affBox(true),brkFine().includes('Nessun compenso')]") == [False, '', True], 'link pagati spenti: niente si vede')
+    Q("AFF.attivo=true"); chk(Q("affOn()") is False, 'acceso senza indirizzi: resta tutto nascosto'); Q("AFF.url={sc:'https://esempio.it/x?a=1',tr:'javascript:alert(1)',di:'http://esempio.it'}")
+    chk(Q("Object.keys(BRK).filter(affUrl)") == ['sc'], 'solo indirizzi https'); Q("state.plan.prof=profClean({bk:'int',fix:3,pct:.24,min:3.5,est:10,fx:0});cfrOpen(500,'mi')"); t = pg.inner_text('#sheetBody'); nm = Q("[...document.querySelectorAll('#cfrT span:nth-child(odd)')].map(e=>e.textContent.replace(' (il tuo)',''))")
+    chk('Pubblicità' in t and 'link pagati' in t and 'Nessun compenso' not in t and nm == sorted(nm) and len(nm) == 5 and t.index('Trade Republic') < t.index('Pubblicità') and Q("document.querySelector('#affBox a').rel").startswith('sponsored'), 'accesi: elenco intero, conto prima, pubblicità dichiarata'); foto('aff')
+    Q("cfrOpen(50,'mi')"); chk(not Q("!!$('affBox')"), 'se cambiare non serve, nessuna pubblicità'); Q("AFF.attivo=false;AFF.url={};$('sheet').classList.remove('on')")
     v = pg.evaluate("lsGet('tp_ack',0)===LEGAL_VER"); chk(v is True, 'si ricorda quale versione delle condizioni e\' stata letta')
     pre = pg.evaluate("[...document.querySelectorAll('.tab input,.tab textarea')].filter(e=>e.type!=='checkbox'&&e.value!==''&&!['cFx','kTax','stMult','stDur','stDurB'].includes(e.id)&&!e.closest('.no-pub')).map(e=>e.id+'='+e.value)"); chk(not pre, 'nessuna cifra già scritta %s' % pre)
     chk(not re.search(r'\d+ ?€|\d%', pg.evaluate("[...document.querySelectorAll('.fold>summary .note')].filter(e=>!e.closest('.no-pub')).map(e=>e.textContent).join(' ')")), 'nemmeno nelle righe di sintesi')
@@ -58,7 +64,7 @@ with sync_playwright() as p:
     for v in ('pos', 'costi', 'btp'): pg.click('.tabbar [data-tab="calc"]'); pg.click(f'[data-cv="{v}"]'); leggi()
     pg.click('.tabbar [data-tab="plan"]'); chk(not vis('#inizio'), 'percorso finito: il riquadro sparisce'); pg.evaluate("scrollTo(0,0)"); foto('6')
     pg.evaluate("goTab('radar')"); chk(vis('#t-plan'), 'il Radar non si apre nemmeno chiedendolo') if True else None
-    pg.click('#fbGo'); pg.click('[data-fb="chiaro|0"]'); pg.click('[data-fb="paga|1"]'); pg.fill('#fbNo', 'Il target'); x = pg.evaluate("fbTxt()"); chk('serve? Sì' in x and '3-5 €' in x and 'Il target' in x and '20000' not in x and '20.000' not in x, 'risposte pronte da inviare, senza importi'); foto('7')
+    pg.click('#fbGo'); pg.click('[data-fb="chiaro|0"]'); pg.click('[data-fb="paga|1"]'); pg.click('[data-fb="cosa|0"]'); pg.fill('#fbNo', 'Il target'); x = pg.evaluate("fbTxt()"); chk('pagheresti? Simulazioni' in x and 'serve? Sì' in x and '3-5 €' in x and 'Il target' in x and '20000' not in x and '20.000' not in x, 'risposte pronte da inviare, senza importi'); foto('7')
     pg.click('[data-set-back]'); TX.append(pg.inner_text('#sheetBody')); foto('8')
     for k in ('dati', 'legal'): pg.evaluate(f"openSettings('{k}')"); pg.evaluate("document.querySelectorAll('#sheetBody details').forEach(d=>d.open=true)"); TX.append(pg.inner_text('#sheetBody'))
     T = '\n'.join(TX); v = sorted(set(re.findall(r'DA VALUTARE|DA SEGUIRE|TREND SU|TREND GIÙ|Supabase|Telegram|Finnhub|Yahoo|watchlist|Watchlist|dal Radar|nel Radar|XEON|VNGA|SWDA|VWCE|Vanguard|BTP 3%|Enel|NVDA|di esempio|Infinity|undefined|NaN', T)))

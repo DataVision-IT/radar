@@ -899,3 +899,10 @@ Prima di vendere mancano, da scrivere con un legale: nome e contatto di chi vend
 Limite: mancano le società fallite o acquisite, e provando tante regole una buona per caso capita.
 
 **Confronta con altri broker, 27/12/2026.** Pulsante in Costi e tasse, Regole del trading e Controllo, solo se comprare e vendere costa più dell'1% (non una soglia in euro: 5 € su 10.000 non sono tanti). Apre lo stesso ordine con i cinque broker, in ordine alfabetico, senza link e senza compensi (`cfrBtn`, `cfrOpen`). Dice anche quando cambiare non serve, perché conta l'importo.
+
+**Come guadagna l'app: decisioni del 27/12/2026.**
+
+- **Versione gratuita:** link pagati ai broker, pronti ma spenti (`AFF`). Per accenderli: contratti, partita IVA, `LEGAL_VER` nuovo. Regole nel commento sopra `AFF`; `tests/prova_pubblica.py` le controlla.
+- **Parte a pagamento:** da decidere con la prova di gennaio. Nelle domande c'è «Per quale parte pagheresti?». Restano gratis per tutti il Controllo prima di comprare, i costi e l'esportazione dei propri dati: non si fa pagare la sicurezza e non si tengono in ostaggio i dati.
+- **Licenza col marchio del cliente:** senza link pagati.
+- Un blocco scritto solo nell'app si aggira, perché il codice è leggibile. Il pagamento vero passa dallo store o da un controllo su un server: si costruisce dopo aver scelto dove si vende.
