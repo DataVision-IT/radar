@@ -76,6 +76,10 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .srow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px}.why{font-size:13.5px;margin:0 0 9px}.why b{color:var(--ac)}
 .trsw{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 2px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--s1);color:var(--tx);font:inherit;font-size:14px;text-align:left}.trsw[hidden]{display:none}.trsw .note{margin-left:auto}.trsw i{flex:none;width:34px;height:20px;border-radius:10px;background:var(--bd);position:relative}.trsw i::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--mu);transition:transform .15s}.trsw[aria-pressed=true] i{background:color-mix(in srgb,var(--ac) 45%,transparent)}.trsw[aria-pressed=true] i::after{transform:translateX(14px);background:var(--ac)}.rgw{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}.rgw span{font-size:11.5px;line-height:1;color:var(--mu)}.ring{width:44px;flex:none;text-align:center}.ring b{display:block;font:600 22px/1 var(--serif)}.ring i{display:block;height:3px;background:var(--s2);margin-top:5px;border-radius:2px;overflow:hidden}.ring u{display:block;height:100%;text-decoration:none}
 .spark{width:96px;height:36px;flex:none}
+.ordb{display:flex;align-items:center;gap:8px;margin:12px 0 8px}.ordb[hidden]{display:none}.ordb label{margin:0;flex:none}.ordb select{flex:1;min-width:0;min-height:44px}.ordb .btn{flex:none;min-height:44px}
+.ordr{display:flex;align-items:center;gap:4px;min-height:52px;padding:0 4px 0 12px;margin:0 0 6px;background:var(--s1);border:1px solid var(--bd);border-radius:12px;-webkit-user-select:none;user-select:none}
+.ordr.su{border-color:var(--ac);background:var(--s2)}.ordr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ordr .nm b{font-size:14px}
+.ordr button{flex:none;width:44px;height:48px;background:none;border:0;color:var(--mu);font-size:18px}.ordr button:disabled{opacity:.25}.ordr .ordh{touch-action:none;color:var(--ac);cursor:grab}
 .cmp{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px 8px;font-size:13.5px;align-items:baseline}.cmp .h{font-weight:700}.cmp .l{color:var(--mu)}
 .idxr{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 8px}.idxr .grow{min-width:0}.idxr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ichro{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-height:20px;margin:8px 0 2px;font-size:13px}.ichsvg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
@@ -845,6 +849,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
     <div style="border-top:1px solid var(--bd,#2a2a30);margin-top:14px;padding-top:12px"><button class="btn ghost sm" type="button" id="wMilan">Aggiungi 7 titoli di Milano da seguire</button>
     <p class="note" id="wMilanMsg" style="margin:6px 0 0">Quotati in euro, quindi senza costo del cambio: DIA, Ferrari, Leonardo, Intesa, UniCredit, Enel, Eni. Senza livello di prezzo: guardi il segnale nel Radar. Quelli già presenti restano com'erano.</p></div>
   </details>
+  <div class="ordb" id="ordW" hidden></div>
   <div id="watchList"></div>
   <details class="card fold" id="calBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></span><b>Conti e dividendi in arrivo</b><span class="note" id="pvCal"></span></summary><div id="calCard"></div></details>
   </div>
@@ -861,6 +866,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
     <p class="note" id="pSetMsg" style="margin:6px 0 0">XEON, Vanguard 40/60/80 e VWCE: 1.000 € ciascuno nella prova e avviso "scende del 5%" in watchlist. Quelli già presenti restano com'erano.</p>
     <button class="btn" style="margin-top:6px" id="pAdd" type="button">Aggiungi al portafoglio di prova</button>
   </details>
+  <div class="ordb" id="ordP" hidden></div>
   <div id="paperList"></div>
   </div>
   <div id="dv-ops" hidden>
@@ -882,6 +888,7 @@ function introProva(v){if(document.getElementById('intro')||v==='no')return;var 
   </details>
   <div id="stats"></div>
   <div id="insights"></div>
+  <div class="ordb" id="ordJ" hidden></div>
   <div id="tradeList"></div>
   </div>
   <div id="dv-btp" hidden>
@@ -2357,7 +2364,7 @@ function paperHead(val,inv,bp,split){const tr=inv>0?(val/inv-1)*100:0;
   return`<div class="card"><div class="row between"><div><div class="note">Valore del portafoglio di prova</div><div class="num" style="font-weight:700;font-size:20px">${nfmt(val)} €</div></div><div class="num" style="text-align:right"><div class="note">su ${nfmt(inv,0)} € investiti</div><b class="${tr>=0?'good':'bad'}" style="font-size:18px">${npc(tr)}</b></div></div>${bp.n?`<p class="note num" style="margin:8px 0 0">${split}</p>`:''}`}
 /* ISIN nei riquadri: un tocco lo copia, senza aprire la scheda */
 function isinTag(t,it){const p=state.plan.recentIsin,v=(it&&it.isin)||(p&&typeof p==='object'?p[t]:'')||'';return ISIN_RE.test(v)?`<button type="button" class="isn num" data-copy="${v}" aria-label="Copia ISIN ${v}">ISIN ${v} · copia</button>`:''}
-function renderPaper(){renderGoal();syncSetButtons();const el=$('paperList');if(!el)return;const L=paperList().sort((a,b)=>String(b.date).localeCompare(String(a.date))),bp=btpPaper();if(!L.length&&!bp.n){el.innerHTML='';return}
+function renderPaper(){renderGoal();syncSetButtons();const el=$('paperList');if(!el)return;const L=ordina('p',paperList()),bp=btpPaper();if(ordBar('p'))return;if(!L.length&&!bp.n){el.innerHTML='';return}
   if(!L.length){el.innerHTML=paperHead(bp.val,bp.inv,bp,'Solo BTP, presi dalla sezione "BTP e titoli di Stato".')+'<p class="note" style="margin:8px 0 0">Valore al prezzo di mercato, senza le cedole incassate e senza tasse. Aggiungi qui sopra azioni o ETF per vederli nello stesso totale.</p></div>';return}
   const spy=paperItem('SPY'),sd=spy&&spy.c?seriesDates(spy):null;let inv=0,val=0;
   const cards=L.map(p=>{const it=paperItem(p.t),pn=it&&it.m?pxNow(it):null,cur=pn?+pn.p:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
@@ -2530,17 +2537,49 @@ function renderCal(){const el=$('calCard');if(!el)return;const L=calList();pv('p
   el.innerHTML=L.map(e=>{const n=daysTo(e.d),dt=new Date(e.d+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}),open=state.items.some(i=>i.t===e.t);
     return`<div class="row between" style="gap:8px;padding:6px 0;border-top:1px solid var(--bd,#2a2a30)${open?';cursor:pointer':''}"${open?` data-today-t="${esc(e.t)}"`:''}><div><b>${esc(e.t)}</b> <span class="note">${esc(e.k)}</span></div><div style="text-align:right"><span class="num">${esc(dt)}</span> <span class="badge ${n<=3?'b-WATCH':'b-NEUTRO'}">${n===0?'oggi':n===1?'domani':'tra '+n+' gg'}</span></div></div>`}).join('')
    +'<p class="note" style="margin:8px 0 0">Ai conti il prezzo può saltare in entrambe le direzioni. Allo stacco del dividendo il prezzo scende di circa l\'importo pagato. La vigilia dei conti ricevi un avviso nel riepilogo delle 8 su Telegram.</p>'}
+/* ORDINE DELLE LISTE: lo scegli tu per Watchlist, Prova e Operazioni. "A mano" si sposta trascinando la maniglia o con le frecce. Sta in plan.ord, quindi segue la sincronizzazione e la copia dei dati */
+const ORD={w:{el:'watchList',b:'ordW',id:a=>a.t,d:a=>a.addedAt,m:[['rec','Aggiunti di recente'],['nome','Nome, dalla A'],['var','Variazione di oggi'],['avv','Più vicini all\'avviso'],['mano','A mano']]},
+  p:{el:'paperList',b:'ordP',id:a=>a.id,d:a=>a.date,m:[['rec','Più recenti'],['nome','Nome, dalla A'],['ris','Risultato migliore'],['mano','A mano']]},
+  j:{el:'tradeList',b:'ordJ',id:a=>a.id,d:a=>a.openedAt,m:[['rec','Più recenti'],['ap','Prima le aperte'],['nome','Nome, dalla A'],['mano','A mano']]}};
+let ORDS=null,ORDD=null;   // lista in spostamento, riga trascinata
+function ordCfg(k){const o=state.plan&&state.plan.ord&&typeof state.plan.ord==='object'?state.plan.ord[k]:null,m=o&&ORD[k].m.some(a=>a[0]===o.m)?o.m:'rec';return{m,l:o&&Array.isArray(o.l)?o.l.filter(v=>typeof v==='string').slice(0,300):[]}}
+function ordLista(k){return k==='w'?(state.watch||[]).filter(a=>a&&a.t):k==='p'?paperList():(state.journal||[]).filter(a=>a&&a.t)}
+function ordina(k,L){const O=ORD[k],c=ordCfg(k),rec=(a,b)=>String(O.d(b)||'').localeCompare(String(O.d(a)||'')),R=L.slice().sort(rec),su=f=>{const V=new Map(R.map(a=>{const v=f(a);return[a,typeof v==='number'&&isFinite(v)?v:-Infinity]}));return R.sort((a,b)=>V.get(b)===V.get(a)?0:V.get(b)>V.get(a)?1:-1)},it=a=>state.items.find(i=>i.t===a.t);
+  if(c.m==='nome')return R.sort((a,b)=>String(a.t).localeCompare(String(b.t)));
+  if(c.m==='var')return su(a=>{const x=it(a);return x&&x.m?num(pxNow(x).chg):NaN});
+  if(c.m==='avv')return su(a=>{const p=priceOf(a.t);return +a.target>0&&p>0?-Math.abs(a.target/p-1):NaN});
+  if(c.m==='ris')return su(a=>{const x=it(a);return x&&x.m?pxNow(x).p/+a.price-1:NaN});
+  if(c.m==='ap')return su(a=>a.status==='open'?1:0);
+  if(c.m==='mano'){const P=new Map(c.l.map((v,i)=>[v,i]));return R.sort((a,b)=>(P.has(O.id(a))?P.get(O.id(a)):-1)-(P.has(O.id(b))?P.get(O.id(b)):-1))}   // chi è nuovo sta in cima finché non lo sposti
+  return R}
+function ordSalva(k,o){const n=Object.assign({},state.plan.ord&&typeof state.plan.ord==='object'?state.plan.ord:{});n[k]=Object.assign(ordCfg(k),o);state.plan.ord=n;savePlan()}
+function ordDis(k){if(k==='p')renderPaper();else renderDiary()}
+/* barra sopra la lista; se si sta spostando, le schede diventano righe basse e il disegno normale aspetta */
+function ordBar(k){const b=$(ORD[k].b);if(!b)return false;const L=ordLista(k),c=ordCfg(k),mv=ORDS===k&&L.length>1;if(ORDS===k&&!mv)ORDS=null;b.hidden=L.length<2;const S=[L.length<2,mv,c.m].join();
+  if(b.dataset.s!==S){b.dataset.s=S;b.innerHTML=mv?'<span class="note" style="flex:1">Trascina la maniglia, o usa le frecce</span><button class="btn sm" type="button" data-ord-ok>Fatto</button>'
+    :`<label for="ord_${k}" class="note">Ordina</label><select id="ord_${k}" data-ord="${k}">${ORD[k].m.map(a=>`<option value="${a[0]}" ${a[0]===c.m?'selected':''}>${esc(a[1])}</option>`).join('')}</select>${c.m==='mano'?`<button class="btn ghost sm" type="button" data-ord-go="${k}">Sposta</button>`:''}`}
+  if(mv&&!ORDD)ordRighe(k);return mv}
+function ordRighe(k){const L=ordina(k,ordLista(k));$(ORD[k].el).innerHTML=L.map((a,i)=>{const x=state.items.find(z=>z.t===a.t);return`<div class="ordr" data-oid="${esc(ORD[k].id(a))}"><div class="nm"><b>${esc(a.t)}</b> <span class="note">${esc(x?x.n:k==='j'&&a.status==='closed'?'chiusa':'')}</span></div><button type="button" data-ord-su aria-label="Sposta su ${esc(a.t)}" ${i?'':'disabled'}>▲</button><button type="button" data-ord-giu aria-label="Sposta giù ${esc(a.t)}" ${i<L.length-1?'':'disabled'}>▼</button><button type="button" class="ordh" tabindex="-1" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h12M4 13h12"/></svg></button></div>`}).join('')}
+function ordFissa(k){const R=[...$(ORD[k].el).querySelectorAll('.ordr')];ordSalva(k,{m:'mano',l:R.map(r=>r.dataset.oid)});R.forEach((r,i)=>{r.querySelector('[data-ord-su]').disabled=!i;r.querySelector('[data-ord-giu]').disabled=i===R.length-1})}
+document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.ord;if(!k||!ORD[k])return;const m=e.target.value,prima=ordina(k,ordLista(k)).map(ORD[k].id),c=ordCfg(k);ordSalva(k,m==='mano'&&!c.l.length?{m,l:prima}:{m});ORDS=m==='mano'?k:null;ordDis(k)});
+document.addEventListener('click',e=>{const q=s=>e.target.closest&&e.target.closest(s);let b;if(b=q('[data-ord-go]')){ORDS=b.dataset.ordGo;return ordDis(ORDS)}if(q('[data-ord-ok]')){const k=ORDS;ORDS=null;return k&&ordDis(k)}
+  if(ORDS&&(b=q('[data-ord-su],[data-ord-giu]'))){const r=b.closest('.ordr'),p=r.parentNode;if('ordSu' in b.dataset){if(r.previousElementSibling)p.insertBefore(r,r.previousElementSibling)}else if(r.nextElementSibling)p.insertBefore(r.nextElementSibling,r);ordFissa(ORDS);if(!b.disabled)b.focus()}});
+function ordTira(y){const r=ORDD.r,p=r.parentNode;for(let n=0;n<60;n++){const a=r.previousElementSibling,b=r.nextElementSibling,A=a&&a.getBoundingClientRect(),B=b&&b.getBoundingClientRect();if(A&&y<A.top+A.height*.6)p.insertBefore(a,b);else if(B&&y>B.top+B.height*.4)p.insertBefore(b,r);else break}}   // si spostano i vicini, non la riga presa: toglierla dalla pagina farebbe perdere il dito
+document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.ordh');if(!h||!ORDS)return;e.preventDefault();ORDD={r:h.closest('.ordr'),y:e.clientY,id:e.pointerId};ORDD.r.classList.add('su');try{h.setPointerCapture(e.pointerId)}catch(_){}
+  const giro=()=>{if(!ORDD)return;const y=ORDD.y,v=y<110?-7:y>innerHeight-170?7:0;if(v){scrollBy(0,v);ordTira(y)}requestAnimationFrame(giro)};requestAnimationFrame(giro)});
+document.addEventListener('pointermove',e=>{if(!ORDD||e.pointerId!==ORDD.id)return;ORDD.y=e.clientY;ordTira(e.clientY)});
+for(const v of ['pointerup','pointercancel'])document.addEventListener(v,e=>{if(!ORDD||e.pointerId!==ORDD.id)return;ORDD.r.classList.remove('su');ORDD=null;ordFissa(ORDS)});
 function renderDiary(){{const n=state.watch.length,a=state.watch.filter(w=>w&&+w.target>0).length;pv('pvWatch',n?`<b>${n}</b> ${n===1?'seguito':'seguiti'}${a?` · ${a} con avviso`:''}`:'Con un prezzo di avviso, se vuoi')}syncSetButtons();try{renderToday()}catch(e){}try{renderCal()}catch(e){}
-  const W=state.watch.slice().sort((a,b)=>(b.addedAt||'').localeCompare(a.addedAt||''));
-  $('watchList').innerHTML=W.length?W.map(w=>{const p=priceOf(w.t),dn=w.dir==='down',hit=p!=null&&w.target>0&&(dn?p<=w.target:p>=w.target);
+  const W=ordina('w',ordLista('w'));
+  if(!ordBar('w'))$('watchList').innerHTML=W.length?W.map(w=>{const p=priceOf(w.t),dn=w.dir==='down',hit=p!=null&&w.target>0&&(dn?p<=w.target:p>=w.target);
     const it=state.items.find(x=>x.t===w.t),o=it?pxNow(it):null,use=o&&o.p>0&&Math.abs(o.p/(p||o.p)-1)<1e-9?o:null,lab=use?use.lab:p!=null?quoteAge(w.t):'',info=[w.target?(dn?'Avviso se scende a ':'Avviso se sale a ')+f2(w.target):'',w.note||'',w.addedAt?'seguito dal '+new Date(w.addedAt).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'}):''].filter(Boolean).join(' · ');
     return`<div class="card wl"${it?` data-today-t="${esc(w.t)}" style="cursor:pointer"`:''}><div class="row between"><span class="tk">${av(it||{t:w.t})}${esc(w.t)}</span><div class="row" style="gap:10px;text-align:right">${p!=null?`<div class="num"><b>${f2(p)}</b>${use&&use.chg===use.chg&&use.chg!=null?` <span class="${pxCls(use)}" style="font-size:13px">${sgn(use.chg)}</span>`:''}${lab?`<div class="note" style="font-size:12px">${esc(lab)}</div>`:''}</div>`:(state.data&&state.data.source!=='demo'?'<span class="note">in attesa del prossimo scan</span>':'')}<button class="x" data-wdel="${esc(w.t)}" aria-label="Rimuovi ${esc(w.t)}">×</button></div></div>
     ${hit?'<div style="margin-top:6px"><span class="badge b-ENTRA">'+(dn?'LIVELLO RAGGIUNTO':'TARGET RAGGIUNTO')+'</span></div>':''}${ahLine(w.t,1)}${it?andLine(it):''}${info?`<div class="note num" style="margin-top:4px">${esc(info)}</div>`:''}${isinTag(w.t,it)}</div>`}).join(''):'<div class="empty">Watchlist vuota. Aggiungi titoli dal Radar o qui sopra.</div>';
-  const J=state.journal.slice().sort((a,b)=>(b.openedAt||'').localeCompare(a.openedAt||'')),closed=J.filter(j=>j.status==='closed');
+  const J=state.journal.slice().sort((a,b)=>(b.openedAt||'').localeCompare(a.openedAt||'')),closed=J.filter(j=>j.status==='closed'),JO=ordina('j',ordLista('j'));
   if(closed.length){const pl=closed.map(j=>(j.exit-j.entry)*j.shares),tot=pl.reduce((a,b)=>a+b,0),wins=pl.filter(x=>x>0).length;
     $('stats').innerHTML=`<div class="card kv num"><span>Operazioni chiuse</span><span>${closed.length}</span><span>${PUB?'In guadagno':'Win rate'}</span><span>${Math.round(wins/closed.length*100)}%</span><span>Risultato (valuta del titolo)</span><span class="${tot>=0?'good':'bad'}">${tot>=0?'+':'−'}${f2(Math.abs(tot))}</span></div>`}else $('stats').innerHTML='';
   renderInsights(closed);
-  $('tradeList').innerHTML=J.length?J.map(j=>{const risk=(j.entry-j.stop)*j.shares,rr=j.target>j.entry?Math.round((j.target-j.entry)/(j.entry-j.stop)*100)/100:null,open=j.status==='open',p=priceOf(j.t),cur=open?p:j.exit,pnl=cur!=null?(cur-j.entry)*j.shares:null,R=cur!=null?(cur-j.entry)/(j.entry-j.stop):null;
+  if(!ordBar('j'))$('tradeList').innerHTML=JO.length?JO.map(j=>{const risk=(j.entry-j.stop)*j.shares,rr=j.target>j.entry?Math.round((j.target-j.entry)/(j.entry-j.stop)*100)/100:null,open=j.status==='open',p=priceOf(j.t),cur=open?p:j.exit,pnl=cur!=null?(cur-j.entry)*j.shares:null,R=cur!=null?(cur-j.entry)/(j.entry-j.stop):null;
     return`<div class="card"><div class="row between"><div><span class="tk">${esc(j.t)}</span> <span class="badge ${open?'b-WATCH':'b-NEUTRO'}">${open?'APERTA':'CHIUSA'}</span>${j.cool?' <span class="badge b-EVITA">DOPO UNA PERDITA</span>':''}${open&&p!=null&&p<=j.stop?' <span class="badge b-EVITA">STOP RAGGIUNTO</span>':''}${open&&p!=null&&j.target>0&&p>=j.target?' <span class="badge b-ENTRA">TARGET RAGGIUNTO</span>':''}</div><span class="note">${j.openedAt?new Date(j.openedAt).toLocaleDateString('it-IT'):''}</span></div>${isinTag(j.t,state.items.find(i=>i.t===j.t))}
     <div class="kv num" style="margin-top:8px"><span>${esc(j.shares)} az. a</span><span>${f2(j.entry)}</span><span>Stop</span><span class="bad">${f2(j.stop)}</span>${j.target?`<span>Target</span><span class="good">${f2(j.target)}</span>`:''}<span>Rischio</span><span>${f2(risk)}</span>${rr!==null?`<span>R:R</span><span class="${rr>=2?'good':'warn'}">1 : ${f2(rr)}</span>`:''}${pnl!=null?`<span>${open?'P/L latente':'P/L finale'}</span><span class="${pnl>=0?'good':'bad'}">${pnl>=0?'+':'−'}${f2(Math.abs(pnl))} (${R>=0?'+':'−'}${f2(Math.abs(R))}R)</span>`:''}</div>
     ${open?exitBlock(j):''}
@@ -2855,7 +2894,7 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='cdSearch'){sta
    Non parte da elementi che scorrono di lato (carosello, chip, tabelle, grafico), da campi di testo, dai bordi dello schermo (gesto "indietro" di Android) né con una scheda aperta. */
 var TAB_ORDER=PUB?['plan','calc','diary']:['radar','candles','plan','calc','diary'];
 (function(){var sx=0,sy=0,st=0,ok=false;
-  var skip='input,textarea,select,button.x,[contenteditable],.hl,.chips,.ichsvg,#ichHost,table,[data-noswipe],iframe,.tabbar,input[type=range]';
+  var skip='input,textarea,select,button.x,.ordr,[contenteditable],.hl,.chips,.ichsvg,#ichHost,table,[data-noswipe],iframe,.tabbar,input[type=range]';
   document.addEventListener('touchstart',function(e){ok=false;if(e.touches.length!==1)return;var t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();
     if(sx<28||sx>window.innerWidth-28)return;
     if(document.querySelector('.sheet.on,dialog[open]'))return;
