@@ -801,6 +801,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
       <div><label for="kEtf">Importo ETF (€)</label><input id="kEtf" type="number" inputmode="decimal" value="1000"></div>
       <div><label for="kAz">Importo azione (€)</label><input id="kAz" type="number" inputmode="decimal" value="1000"></div>
     </div>
+    <div style="margin-top:10px"><label for="kVen">Dove è quotata l'azione</label><select id="kVen"><option value="us">USA o altra valuta</option><option value="it">Milano, grande società italiana</option><option value="mi">Milano, piccola o con sede all'estero</option><option value="ue">Altra borsa in euro</option></select></div>
     <div class="grid3" style="margin-top:10px">
       <div><label for="kFix">Fissa a ordine (€)</label><input id="kFix" type="number" inputmode="decimal" step="any" value="1"></div>
       <div><label for="kPct">Commissione (%)</label><input id="kPct" type="number" inputmode="decimal" step="any" value="0"></div>
@@ -817,7 +818,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
       <div><label for="kTax">Tasse (%)</label><input id="kTax" type="number" inputmode="decimal" step="any" value="26"></div>
     </div>
     <div id="kOut" style="margin-top:10px"></div>
-    <details class="pdet"><summary>Come è fatto il calcolo</summary><p class="note" style="margin-top:8px">Stima semplificata: tasse sul guadagno al netto dei costi, cambio pagato all'ingresso e all'uscita. L'imposta di bollo (0,2% l'anno del valore) è scritta a parte, perché dipende da quanto tieni. Non include ritenute sui dividendi esteri né la differenza tra prezzo di acquisto e di vendita. Per azioni di Milano metti a 0 cambio ed estero. Massimo 0 = nessun tetto. I rialzi sono ipotesi tue, non previsioni.</p></details>
+    <details class="pdet"><summary>Come è fatto il calcolo</summary><p class="note" style="margin-top:8px">Stima semplificata. Cambio pagato all'ingresso e all'uscita. Sugli ETF la tassa si calcola su tutto il guadagno; sulle azioni prima si tolgono le commissioni. Chi compra azioni di società con sede in Italia che valgono oltre 500 milioni paga anche la tassa sugli acquisti (Tobin tax): 0,2% nel 2026, 0,4% previsto dal 2027. L'imposta di bollo (0,2% l'anno del valore) è scritta a parte, perché dipende da quanto tieni. Non include ritenute sui dividendi esteri né la differenza tra prezzo di acquisto e di vendita. Massimo 0 = nessun tetto. I rialzi sono ipotesi tue, non previsioni.</p></details>
   </div>
   <div class="card" id="btpCard" hidden>
     <div style="font-weight:700;font-size:16px">Calcolatore BTP</div>
@@ -2143,7 +2144,7 @@ const closeSheet=()=>{state.openT=null;$('sheet').classList.remove('on')};
 function profClean(o){o=o&&typeof o==='object'?o:{};const n=(v,mx)=>{if(v===''||v==null)return '';v=+v;return Number.isFinite(v)?Math.min(mx,Math.max(0,v)):''};
   return{years:n(o.years,60),goal:n(o.goal,1000),broker:String(o.broker||'').replace(/[<>]/g,'').slice(0,30),fix:n(o.fix,1000),pct:n(o.pct,20),fx:n(o.fx,20),tax:n(o.tax,99),min:n(o.min,1000),est:n(o.est,1000),max:n(o.max,1000),bk:o.bk==='alt'||typeof o.bk==='string'&&Object.prototype.hasOwnProperty.call(BRK,o.bk)?o.bk:''}}
 /* COSTI DEL BROKER, uno solo per tutta l'app. Tariffe pronte lette a dicembre 2026: sono un punto di partenza, vale la schermata d'ordine */
-const BRK={di:{broker:'Directa',fix:5,pct:0,min:0,max:0,est:4,fx:0,pac:0,n:'profilo Semplice; ne ha altri due a commissione variabile o a scalare'},
+const BRK={di:{broker:'Directa',fix:5,pct:0,min:0,max:0,est:4,fx:0,pac:0,n:'profilo Semplice; ne ha altri due a commissione variabile o a scalare. In America 9 $ a ordine, qui contati 9 €'},
   fi:{broker:'Fineco',fix:0,pct:.19,min:2.95,max:19,est:0,fx:.3,pac:2.95,n:'conto Trading; molti ETF in promozione senza commissioni'},
   int:{broker:'Intesa Sanpaolo',fix:3,pct:.24,min:3.5,max:0,est:10,fx:0,pac:null,n:'stima dalla schermata d\'ordine'},
   sc:{broker:'Scalable Capital',fix:.99,pct:0,min:0,max:0,est:0,fx:0,pac:0,n:'piano gratuito, sulla borsa meno cara; altrove 1,99 €'},
@@ -2152,9 +2153,16 @@ function costi(){const p=profClean(state.plan.prof),o={ex:!p.bk};for(const k in 
   o.lab=o.ex?'costi di esempio: scegli il tuo broker nel Piano':p.broker?'costi di '+p.broker:'i costi che hai scritto nel Piano';return o}
 /* costo di un ordine da a euro. ven: mi = Milano, ue = altra borsa in euro, us = altra valuta */
 function ordCost(a,ven,c){c=c||costi();const q=Math.max(c.min,a*c.pct/100);return c.fix+(c.max>0?Math.min(c.max,q):q)+(ven==='mi'?0:c.est)+(ven==='us'?a*c.fx/100:0)}
+/* IMPOSTA SUGLI ACQUISTI (Tobin tax): azioni di societa' con sede in Italia e oltre 500 milioni di valore. Solo su chi compra, non su ETF e titoli di Stato, non deducibile.
+   0,1% fino al 2025, 0,2% nel 2026, 0,4% dal 2027 (legge di bilancio 2027: approvata dalla Camera il 22/12/2026, voto finale del Senato da confermare) */
+function tobP(d){d=d||new Date().toISOString().slice(0,10);return d<'2026-01-01'?.1:d<'2027-01-01'?.2:.4}
+const TOB_NO=/^(STLAM|RACE|STMMI|CPR|IVG|TEN)\.MI$/;   // quotate a Milano, sede all'estero: se manca l'ISIN
+function tob(x){if(!x||x.s==='ETF')return false;if(PUB&&x.ven)return x.ven==='mi';return/\.MI$/.test(x.t||'')&&(/^[A-Z]{2}/.test(x.isin||'')?/^IT/.test(x.isin):!TOB_NO.test(x.t))}
+function giro(a,ven,tb,c){return 2*ordCost(a,ven,c)+(tb?a*tobP()/100:0)}   // comprare e poi vendere
+const tobTxt=()=>`tassa sugli acquisti di azioni italiane, ${nfmt(tobP(),1)}%`;
 function pacCost(a){const b=BRK[profClean(state.plan.prof).bk];return b&&b.pac!=null?b.pac:ordCost(a,'mi')}
 /* tabella neutra, in ordine alfabetico: quanto costa lo stesso ordine con ogni broker */
-const BRK_TAX='<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Le tasse.</b> Tutti e cinque possono calcolarle e pagarle al posto tuo (regime amministrato), così non le metti in dichiarazione. Con Scalable e Intesa controlla di aver scelto questa opzione quando apri il conto.</p>';
+const BRK_TAX='<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Le tasse.</b> Tutti e cinque possono calcolarle e pagarle al posto tuo (regime amministrato), così non le metti in dichiarazione. La tassa sugli acquisti di azioni italiane (Tobin tax) si aggiunge a queste commissioni ed è uguale con tutti. Con Scalable e Intesa controlla di aver scelto questa opzione quando apri il conto.</p>';
 /* LINK PAGATI AI BROKER: SPENTI. Si accendono solo nell'edizione gratuita pubblica, con contratti firmati e partita IVA: attivo:true e un indirizzo https per ogni broker che paga. Nelle copie in licenza restano spenti.
    Regole fisse: elenco completo e alfabetico anche per chi non paga, conti uguali, link dopo il conto e solo se cambiare conviene, parola «Pubblicità» in chiaro. Le condizioni si aggiornano da sole; LEGAL_VER va cambiato a mano */
 const AFF={attivo:false,url:{}},affOn=()=>PUB&&!MK&&AFF.attivo===true&&Object.keys(BRK).some(affUrl),affUrl=k=>{const u=AFF.url[k];return typeof u==='string'&&/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/[^\s"'<>]*)?$/i.test(u)?u:''},
@@ -2179,7 +2187,7 @@ function brkTable(){const e=$('brkOut');if(!e)return;const a=Math.min(1e6,Math.m
 const noCost=()=>PUB&&costi().ex;
 function venOf(t){return/\.MI$/.test(t||'')?'mi':curOf(t||'')==='€'?'ue':'us'}
 /* importo minimo perché comprare e vendere costi al massimo l'1%; null se con questi costi non succede mai */
-function minOrd(ven){const f=a=>2*ordCost(a,ven,c)/a,c=costi();if(f(1e7)>.01)return null;let lo=1,hi=1e7;if(f(lo)<=.01)return lo;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(f(m)>.01)lo=m;else hi=m}return hi}
+function minOrd(ven,tb){const f=a=>giro(a,ven,tb,c)/a,c=costi();if(f(1e7)>.01)return null;let lo=1,hi=1e7;if(f(lo)<=.01)return lo;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(f(m)>.01)lo=m;else hi=m}return hi}
 function profFill(){const p=profClean(state.plan.prof);[['pYears','years'],['pGoal','goal'],['pBroker','broker'],['pFix','fix'],['pPct','pct'],['pFx','fx'],['pTax','tax'],['pMin','min'],['pEst','est'],['pMax','max'],['pBk','bk']].forEach(([id,k])=>{const e=$(id);if(e&&document.activeElement!==e)e.value=p[k]});applyProfile()}
 function profBk(){const b=$('pBk').value,o=BRK[b],p=profClean(state.plan.prof);const v={broker:o?o.broker:b?'':''};BRK_K.forEach(k=>v[k]=o?o[k]:b?p[k]:'');state.plan.prof=profClean(Object.assign(p,v,{bk:b}));savePlan();if(state.items.length)renderRadar();if(document.activeElement)document.activeElement.blur();profFill()}
 function profRead(save){state.plan.prof=profClean({years:$('pYears').value,goal:$('pGoal').value,broker:$('pBroker').value,fix:$('pFix').value,pct:$('pPct').value,fx:$('pFx').value,tax:$('pTax').value,min:$('pMin').value,est:$('pEst').value,max:$('pMax').value,bk:$('pBk').value});const p=state.plan.prof,o=BRK[p.bk];if(o&&BRK_K.some(k=>p[k]!==o[k])){p.bk='alt';$('pBk').value='alt'}else if(!p.bk&&BRK_K.some(k=>p[k]!=='')){p.bk='alt';$('pBk').value='alt'}if(save)savePlan();applyProfile()}
@@ -2188,7 +2196,7 @@ function applyProfile(){const p=profClean(state.plan.prof);
   const cap=+state.plan.capital;if(cap>0&&$('cCap')&&document.activeElement!==$('cCap'))$('cCap').value=cap;
   const sm=$('profSum');if(sm){const any=Object.values(p).some(v=>v!=='');sm.textContent=p.broker||(any?'Broker e profilo · compilato':'Broker e profilo')}
   const c=costi(),bn=$('pBkNote'),ps=$('profSub');if(noCost()){if(ps)ps.textContent='Per avere i costi veri in tutta l\'app';if(bn)bn.innerHTML='Scegli il broker, oppure scrivi tu i costi qui sotto.'}else{if(ps)ps.textContent=c.ex?'Costi di esempio: scegli il tuo':'1.000 € a Milano: '+eur(ordCost(1000,'mi'))+' a ordine';if(bn)bn.innerHTML=(c.ex?'<b style="color:var(--wn)">Stai usando costi di esempio.</b> ':BRK[p.bk]?'Tariffe lette a dicembre 2026: controllale sulla schermata d\'ordine. ':'')+`Un ordine da 1.000 € costa <b class="num">${eur(ordCost(1000,'mi'))}</b> a Milano e <b class="num">${eur(ordCost(1000,'us'))}</b> su un titolo USA.`}
-  const sc=$('simCost');if(sc&&!sc.dataset.manual&&PUB){const q=rulesCalc(rulesVals()).per;sc.value=!noCost()&&q>0&&isFinite(q)?(2*ordCost(q,'mi')).toFixed(2):''}else if(sc&&!sc.dataset.manual)sc.value=(2*ordCost(rulesCalc(rulesVals()).per||0,'mi')).toFixed(2);
+  const sc=$('simCost');if(sc&&!sc.dataset.manual&&PUB){const q=rulesCalc(rulesVals()).per;sc.value=!noCost()&&q>0&&isFinite(q)?giro(q,'mi',true).toFixed(2):''}else if(sc&&!sc.dataset.manual)sc.value=giro(rulesCalc(rulesVals()).per||0,'mi',true).toFixed(2);
   const sn=$('simNote');if(sn&&noCost())sn.textContent='R è quanto rischi in una operazione: 2 R vuol dire guadagnare il doppio di quello che rischi.';else if(sn)sn.textContent='Costi: comprare e vendere una posizione a Milano ('+c.lab+'). Puoi cambiarli per provare.';
   renderCalc();renderCosti();renderRules();renderSim();renderBtp();renderPaper();brkTable()}
 function syncPlanInputs(){const p=state.plan;[['pCap','capital'],['pCore','core'],['pRes','res'],['pSat','sat']].forEach(([id,k])=>{if(document.activeElement!==$(id))$(id).value=p[k]});profFill()}
@@ -2198,7 +2206,7 @@ function rulesClean(o){if(!o||typeof o!=='object')return null;const out={},lim={
   if(out.pos!=null)out.pos=Math.floor(out.pos);if(Object.prototype.hasOwnProperty.call(RULE_VEN,o.ven))out.ven=o.ven;return out}
 function rulesDefaults(){const p=state.plan;return{cap:Math.round(Math.max(0,+p.capital||0)*(+p.sat||0)/100),pos:PUB?0:2,risk:PUB?0:1,ven:'mi'}}
 function rulesVals(){return Object.assign(rulesDefaults(),state.rules||{})}
-function rulesCalc(v){const per=v.cap/v.pos,maxLoss=v.cap*v.risk/100,rt=2*ordCost(per,v.ven),costPct=per>0?rt/per*100:null,minPos=minOrd(v.ven),stopMax=per>0?maxLoss/per*100:null;
+function rulesCalc(v){const per=v.cap/v.pos,maxLoss=v.cap*v.risk/100,tb=v.ven==='mi',rt=giro(per,v.ven,tb),costPct=per>0?rt/per*100:null,minPos=minOrd(v.ven,tb),stopMax=per>0?maxLoss/per*100:null;
   return{per,maxLoss,rt,costPct,minPos,stopMax}}
 function rulesCheck(v,sh,en,st){if(!(v.pos>0&&v.risk>0))return[];const out=[],open=state.journal.filter(j=>j&&j.status==='open').length,c=rulesCalc(v),risk=(en-st)*sh,size=sh*en;
   if(open>=v.pos)out.push(`hai già ${open} ${open===1?'posizione aperta':'posizioni aperte'} (massimo ${v.pos})`);
@@ -2219,7 +2227,7 @@ function renderRules(){const el=$('rulesOut');if(!el)return;syncRulesInputs();co
   el.innerHTML=`<div class="card kv num" style="margin:0">${row('Per posizione',eur(c.per))}${row('Perdita massima a operazione',eur(c.maxLoss))}${row('Costo andata e ritorno',eur(c.rt)+' ('+nfmt(c.costPct,1)+'%)',costOk?'good':'bad')}${row('Stop al massimo a',nfmt(c.stopMax,1)+'% dall\'ingresso',stopTight?'bad':'good')}</div>
   ${warn.join('')}${!costOk&&!noCost()?cfrBtn(c.per,v.ven):''}
   <p class="note" style="margin:10px 0 2px"><b style="color:var(--tx)">Le mie regole</b></p><ol class="note" style="margin:0;padding-left:18px;line-height:1.55"><li>Al massimo ${v.pos} ${v.pos===1?'posizione':'posizioni'} insieme, da circa ${esc(eur(c.per))}.</li><li>Perdo al massimo ${esc(eur(c.maxLoss))} (${nfmt(v.risk,1)}%) a operazione, con lo stop scritto prima di entrare.</li><li>Opero solo dove il costo resta sotto l'1%${c.minPos?` (almeno ${esc(eur(c.minPos))} a posizione)`:''}.</li>${PUB?'':'<li>Le cripto stanno fuori dal piano ETF, con un budget a parte.</li>'}</ol>
-  <p class="note" style="margin-top:6px">Usa ${esc(costi().lab)}. Verificali sulla schermata d'ordine.</p>`}
+  <p class="note" style="margin-top:6px">Usa ${esc(costi().lab)}. Verificali sulla schermata d'ordine.${v.ven==='mi'?` Comprende la ${tobTxt()}: per ETF, società piccole o con sede all'estero non si paga.`:''}</p>`}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#rulesBox'))return;rulesSave()});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#rulesBox'))return;rulesSave()});
 function rulesSave(){state.rules=rulesClean({cap:$('rCap').value,pos:$('rPos').value,risk:$('rRisk').value,ven:$('rVen').value});lsSet('ar_rules',state.rules);renderRules()}
@@ -2298,20 +2306,21 @@ function btpMath(pr,cp,md,N,fee,settle){
   const addM=(d,m)=>{const x=new Date(d.getTime());const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+m);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
   let d=new Date(mat.getTime());const cf=[];
   while(d>now){cf.unshift(new Date(d.getTime()));d=addM(d,-6);if(cf.length>200)break}
-  const prev=d,nxt=cf[0],dayMs=864e5,acc=cp/2*((now-prev)/dayMs)/((nxt-prev)/dayMs),dirty=pr+acc;
-  const yrs=cf.map(x=>(x-now)/dayMs/365),flows=cf.map((x,i)=>cp/2+(i===cf.length-1?100:0));
-  const pv=y=>flows.reduce((a,f,i)=>a+f/Math.pow(1+y,yrs[i]),0);let lo=-.5,hi=1;for(let k=0;k<80;k++){const m=(lo+hi)/2;if(pv(m)>dirty)lo=m;else hi=m}
-  const ytm=(lo+hi)/2*100,cost=N*dirty/100+fee,cpns=cp/2*cf.length,gross=N*(cpns+100-dirty)/100-fee,taxable=Math.max(0,N*(cpns-acc+(100-pr))/100),tax=taxable*.125,net=gross-tax,ny=yrs[yrs.length-1];
-  return{acc,ytm,cost,cpns,tax,net,netPct:net/cost*100,ny,ann:(Math.pow(1+net/cost,1/ny)-1)*100,N}}
+  const prev=d,nxt=cf[0],dayMs=864e5,gg=(a,b)=>Math.round((a-b)/dayMs),acc=cp/2*gg(now,prev)/gg(nxt,prev),dirty=pr+acc;
+  const yrs=cf.map(x=>gg(x,now)/365),flows=cf.map((x,i)=>cp/2+(i===cf.length-1?100:0));
+  const tir=(F,P)=>{let lo=-.99,hi=10;for(let k=0;k<90;k++){const m=(lo+hi)/2;if(F.reduce((a,f,i)=>a+f/Math.pow(1+m,yrs[i]),0)>P)lo=m;else hi=m}return(lo+hi)/2*100};
+  const ytm=tir(flows,dirty),cost=N*dirty/100+fee,cpns=cp/2*cf.length,gross=N*(cpns+100-dirty)/100-fee,minus=Math.max(0,N*(pr-100)/100),taxable=N*(Math.max(0,cpns-acc)+Math.max(0,100-pr))/100,tax=taxable*.125,net=gross-tax,ny=yrs[yrs.length-1];
+  return{acc,ytm,cost,cpns,tax,minus,net,netPct:net/cost*100,ny,ann:tir(flows.map((f,i)=>f-.125*(Math.max(0,cp/2-(i?0:acc))+(i===cf.length-1?Math.max(0,100-pr):0))),dirty+fee/N*100),N}}   /* netto annuo: stesso metodo del lordo, sui soldi che arrivano davvero dopo la tassa */
 const nfmt=(n,d=2)=>{n=num(n);return n!==n?'–':nff(d+'-'+d,{minimumFractionDigits:d,maximumFractionDigits:d}).format(n).replace('-','−')},npc=n=>(n>0?'+':'')+nfmt(n)+'%';
 function renderBtp(){
   if(!$('bFee').dataset.manual&&!noCost()){const n=+$('bNom').value,p=+$('bPrice').value;if(n>0&&p>0)$('bFee').value=ordCost(n*p/100,'mi').toFixed(2)}
   const out=$('btpOut'),pr=+$('bPrice').value,cp=+$('bCpn').value,N=+$('bNom').value,fee=+$('bFee').value||0,md=$('bMat').value;
   const r=btpMath(pr,cp,md,N,fee);
   if(!r){out.innerHTML='<div class="empty">Inserisci prezzo, cedola, scadenza futura e nominale.</div>';return}
-  const fmt=nfmt,pc=npc,{acc,ytm,cost,cpns,tax,net,netPct,ny,ann}=r,etf=netPct/.74;
+  const fmt=nfmt,pc=npc,{acc,ytm,cost,cpns,tax,minus,net,netPct,ny,ann}=r,etf=netPct>0?netPct/.74:netPct;
   out.innerHTML=`<div class="card" style="margin:0"><div class="row between"><div><div class="note">Guadagno netto a scadenza</div><div class="num" id="btpNet" style="font-weight:700;font-size:22px;color:${net>=0?'var(--up)':'var(--dn)'}">${fmt(net)} €</div></div><div class="num" style="text-align:right"><div class="note">sul capitale versato</div><b style="font-size:18px">${pc(netPct)}</b></div></div>
   <table class="bt" style="margin-top:10px"><tr><td>Rendimento lordo annuo a scadenza</td><td class="num">${fmt(ytm)}%</td></tr><tr><td>Netto annuo (dopo 12,5%)</td><td class="num">${pc(ann)}</td></tr><tr><td>Esborso oggi (con rateo ${fmt(acc)}%)</td><td class="num">${fmt(cost)} €</td></tr><tr><td>Cedole lorde fino a scadenza</td><td class="num">${fmt(N*cpns/100)} €</td></tr><tr><td>Imposta 12,5%</td><td class="num">−${fmt(tax)} €</td></tr><tr><td>Durata</td><td class="num">${fmt(ny,1)} anni</td></tr><tr><td>Bollo (0,2% l'anno), circa</td><td class="num">−${fmt(N*pr/100*BOLLO*ny)} €</td></tr><tr><td><b>Netto dopo il bollo</b></td><td class="num"><b>${fmt(net-N*pr/100*BOLLO*ny)} €</b></td></tr></table>
+  ${minus>0?`<p class="note" style="margin-top:8px"><b style="color:var(--tx)">Lo paghi più di 100.</b> A scadenza perdi ${fmt(minus)} € sul prezzo. Questa perdita non riduce la tassa sulle cedole: la usi solo contro altri guadagni su titoli (non ETF), entro quattro anni.</p>`:''}
   <p class="note" style="margin-top:8px">Per avere lo stesso netto da un ETF (tassa 26%) servirebbe un rendimento lordo totale di circa <b>${pc(etf)}</b> nello stesso periodo, senza contare i costi.</p>
   <button class="btn sm" type="button" id="btpSave" style="margin-top:8px">Salva la simulazione</button></div>`;
   conta($('btpNet'),'btp',net,v=>fmt(v)+' €')}
@@ -2396,7 +2405,7 @@ function renderPaper(){renderGoal();syncSetButtons();const el=$('paperList');if(
     <div class="kv num" style="margin-top:8px"><span>Entrata</span><span>${nfmt(+p.price)} · ${esc(String(p.date).split('-').reverse().join('/'))} (${d} gg)</span><span>Ora</span><span>${cur>0?nfmt(cur)+(pn.lab?' <span class="note">'+esc(pn.lab)+'</span>':''):'–'}</span><span>Risultato</span><span class="${ret==null?'':ret>=0?'good':'bad'}">${ret==null?'–':npc(ret)+' ('+(ret>=0?'+':'')+nfmt(v-p.amt)+' € su '+nfmt(+p.amt,0)+' €)'}</span>${vs}</div><div class="note" style="margin-top:8px;color:var(--ac)">Tocca per il grafico dal vivo ›</div></div>`}).join('');
   const invT=inv+bp.inv,valT=val+bp.val,tr=invT>0?(valT/invT-1)*100:0;
   let eqA=0,eqN=0;L.forEach(p=>{const e=eqShare(paperItem(p.t));if(e!=null){eqA+=+p.amt*e;eqN+=+p.amt}});const eqW=eqN>0&&invT>0?eqA/invT:null;
-  const oldest=L.reduce((m,p)=>String(p.date)<m?String(p.date):m,'9999-99-99'),days=Math.max(0,Math.round((Date.now()-Date.parse(oldest+'T12:00:00Z'))/864e5)),fee=L.reduce((a,p)=>a+ordCost(+p.amt,venOf(p.t)),0),fpc=inv>0?fee/inv*100:0,trF=invT>0?((valT-fee)/invT-1)*100:0;
+  const oldest=L.reduce((m,p)=>String(p.date)<m?String(p.date):m,'9999-99-99'),days=Math.max(0,Math.round((Date.now()-Date.parse(oldest+'T12:00:00Z'))/864e5)),fee=L.reduce((a,p)=>a+ordCost(+p.amt,venOf(p.t))+(tob(paperItem(p.t)||{t:p.t})?+p.amt*tobP(String(p.date))/100:0),0),fpc=inv>0?fee/inv*100:0,trF=invT>0?((valT-fee)/invT-1)*100:0;
   const sum=`<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Dopo ${days} ${days===1?'giorno':'giorni'}: ${npc(tr)} (${valT-invT>=0?'+':'−'}${nfmt(Math.abs(valT-invT))} €).</b>${days<30?' È troppo presto per giudicare: in pochi giorni conta il caso. Rivedi i risultati dopo almeno tre mesi.':''}</p>
   ${eqW!=null?`<p class="note" style="margin:6px 0 0"><b style="color:var(--tx)">Azioni nel portafoglio: circa ${nfmt(eqW,0)}%.</b> È questa quota, più dei singoli fondi, a decidere quanto sale e quanto scende. Se le azioni perdessero il 20%, perderesti circa ${nfmt(invT*eqW/100*0.2,0)} € (${npc(-eqW*0.2)}): è una stima semplice, la Prova di stress nel Piano è più precisa.</p>`:''}
   <p class="note" style="margin:6px 0 0"><b style="color:var(--tx)">Commissioni non incluse.</b> ${L.length} ${L.length===1?'acquisto costa':'acquisti costano'} circa ${nfmt(fee)} € (${nfmt(fpc,2)}%): dopo le commissioni il risultato è ${npc(trF)}. Usa ${esc(costi().lab)}.</p>
@@ -2419,21 +2428,22 @@ function renderBtpDiary(){let ns=0;const el=$('btpList');if(!el)return;const L=b
     <div class="kv num" style="margin-top:8px"><span>Nominale</span><span>${nfmt(+b.nom,0)} €</span><span>${sim?'Prezzo provato':'Prezzo d\'acquisto'}</span><span>${nfmt(+b.price)}</span><span>Cedola annua</span><span>${nfmt(+b.cpn)}%</span><span>Scadenza</span><span>${esc(String(b.mat).split('-').reverse().join('/'))}${scaduto?'':' · tra '+dd+' gg'}</span>${r?`<span>Netto a scadenza</span><span class="${r.net>=0?'good':'bad'}">${nfmt(r.net)} € (${npc(r.netPct)})</span><span>Netto annuo</span><span>${npc(r.ann)}</span>`:''}</div>${sim?`<p class="note" style="margin:8px 0 0">Non l'hai comprato: non entra nei totali.</p><button class="btn sm ghost" type="button" data-btp-buy="${esc(b.id)}" style="margin-top:8px">L'ho comprato</button>`:btpMkt(b)}
     ${!sim&&dd>0&&dd<=90?'<div class="note" style="margin-top:6px">Scade a breve: il rimborso a 100 arriva sul tuo conto titoli. Decidi prima dove reinvestire.</div>':''}</div>`}).join('')+(ns===L.length?'':`<div class="note num" style="margin:-4px 0 10px">Totale investito in BTP: ${nfmt(tot)} €${ns?', senza le simulazioni':''}. Rendimento calcolato al prezzo d'acquisto, tenuto fino a scadenza.</div>`)}
 function costiCalc(p){
-  const n=v=>{v=Number(v);return isFinite(v)&&v>=0?v:NaN},etf=n(p.etf),az=n(p.az),fix=n(p.fix),pct=n(p.pct),fxp=n(p.fx),mi=n(p.min==null?0:p.min),es=n(p.est==null?0:p.est),mx=n(p.max==null?0:p.max),gE=Number(p.gE),gA=Number(p.gA),tx=n(p.tax);
+  const n=v=>{v=Number(v);return isFinite(v)&&v>=0?v:NaN},etf=n(p.etf),az=n(p.az),fix=n(p.fix),pct=n(p.pct),fxp=n(p.fx),mi=n(p.min==null?0:p.min),es=n(p.est==null?0:p.est),mx=n(p.max==null?0:p.max),gE=Number(p.gE),gA=Number(p.gA),tx=n(p.tax),ven=p.ven||'us';
   if(!(etf+az>0)||[fix,pct,fxp,tx,mi,es,mx].some(v=>v!==v)||!isFinite(gE)||!isFinite(gA)||tx>=100)return null;
-  const C={fix,pct,min:mi,max:mx,est:es,fx:fxp},legE=etf>0?ordCost(etf,'mi',C):0,legA=az>0?ordCost(az,'us',C):0,inv=etf+az,round=2*(legE+legA);
-  const one=(amt,leg,g)=>{if(!(amt>0))return{gross:0,cost:0,tax:0,net:0};const gross=amt*g/100,cost=2*leg,tax=Math.max(0,gross-cost)*tx/100;return{gross,cost,tax,net:gross-cost-tax}};
-  const E=one(etf,legE,gE),A=one(az,legA,gA),net=E.net+A.net;
-  const need=T=>T/(1-tx/100)+round/inv*100,gl=Number(p.goal),yr=Number(p.years);
-  return{inv,legE,legA,entry:legE+legA,round,beE:etf>0?2*legE/etf*100:null,beA:az>0?2*legA/az*100:null,beAll:round/inv*100,E,A,net,netPct:net/inv*100,need5:need(5),need10:need(10),needG:gl>0?need(gl):null,goal:gl>0?gl:null,years:yr>0?yr:null,annual:gl>0&&yr>0?(Math.pow(1+gl/100,1/yr)-1)*100:null}}
+  const C={fix,pct,min:mi,max:mx,est:es,fx:fxp},legE=etf>0?ordCost(etf,'mi',C):0,legA=az>0?ordCost(az,ven==='it'?'mi':ven,C):0,tobA=ven==='it'?az*tobP()/100:0,inv=etf+az,round=2*(legE+legA)+tobA,k=1-tx/100;
+  /* ETF: il guadagno e' un reddito di capitale, le commissioni non lo riducono. Azioni: le commissioni si tolgono dal guadagno, la tassa sugli acquisti no */
+  const one=(amt,com,tb,g,ded)=>{if(!(amt>0))return{gross:0,cost:0,tax:0,net:0};const gross=amt*g/100,cost=com+tb,tax=Math.max(0,gross-(ded?com:0))*tx/100;return{gross,cost,tax,net:gross-cost-tax}};
+  const E=one(etf,2*legE,0,gE,false),A=one(az,2*legA,tobA,gA,true),net=E.net+A.net;
+  const need=T=>T/k+(2*legE/k+2*legA+tobA/k)/inv*100,gl=Number(p.goal),yr=Number(p.years);
+  return{inv,legE,legA,tobA,entry:legE+legA+tobA,round,beE:etf>0?2*legE/etf*100:null,beA:az>0?(2*legA+tobA)/az*100:null,beAll:round/inv*100,E,A,net,netPct:net/inv*100,need5:need(5),need10:need(10),needG:gl>0?need(gl):null,goal:gl>0?gl:null,years:yr>0?yr:null,annual:gl>0&&yr>0?(Math.pow(1+gl/100,1/yr)-1)*100:null}}
 function renderCosti(){const el=$('kOut');if(!el)return;
   if(PUB&&$('kFix').value===''&&$('kPct').value===''){el.innerHTML='<div class="empty">Scegli il broker nel Piano, oppure scrivi qui le sue commissioni.</div>';return}
   const soloC=PUB&&$('kGE').value===''&&$('kGA').value==='';
-  const r=costiCalc({etf:$('kEtf').value,az:$('kAz').value,fix:$('kFix').value,pct:$('kPct').value,fx:$('kFx').value,min:$('kMin').value,est:$('kEst').value,max:$('kMax').value,gE:$('kGE').value,gA:$('kGA').value,tax:$('kTax').value,goal:(state.plan.prof||{}).goal,years:(state.plan.prof||{}).years});
+  const r=costiCalc({etf:$('kEtf').value,az:$('kAz').value,fix:$('kFix').value,pct:$('kPct').value,fx:$('kFx').value,min:$('kMin').value,est:$('kEst').value,max:$('kMax').value,ven:$('kVen').value,gE:$('kGE').value,gA:$('kGA').value,tax:$('kTax').value,goal:(state.plan.prof||{}).goal,years:(state.plan.prof||{}).years});
   if(!r){el.innerHTML='<div class="empty">Inserisci almeno un importo e valori validi (non negativi).</div>';return}
   const pc=v=>v==null?'–':f2(v)+'%';
-  el.innerHTML=`<div class="kv num"><span>Costo per entrare</span><span>${eur(r.entry)}</span><span>Costo totale, entrata e uscita</span><span>${eur(r.round)} (${pc(r.beAll)} del capitale)</span><span>L'ETF deve salire di</span><span>${pc(r.beE)}</span><span>L'azione deve salire di</span><span>${pc(r.beA)}</span></div>
-  <p class="note" style="margin:6px 0 10px">Sono le soglie per pareggiare i costi: sotto, anche se sale, ci rimetti.</p>${r.beAll>1?`<div style="margin:-4px 0 12px">${cfrBtn(Math.max(+$('kEtf').value||0,+$('kAz').value||0),(+$('kAz').value||0)>(+$('kEtf').value||0)?'us':'mi')}</div>`:''}${soloC?'<p class="note" style="margin:0 0 10px">Scrivi un rialzo di ipotesi per vedere quanto resta dopo costi e tasse.</p>':''}
+  el.innerHTML=`<div class="kv num"><span>Costo per entrare</span><span>${eur(r.entry)}</span><span>Costo totale, entrata e uscita</span><span>${eur(r.round)} (${pc(r.beAll)} del capitale)</span>${r.tobA>0?`<span>Dentro c'è la tassa sugli acquisti (${nfmt(tobP(),1)}%)</span><span>${eur(r.tobA)}</span>`:''}<span>L'ETF deve salire di</span><span>${pc(r.beE)}</span><span>L'azione deve salire di</span><span>${pc(r.beA)}</span></div>
+  <p class="note" style="margin:6px 0 10px">Sono le soglie per pareggiare i costi: sotto, anche se sale, ci rimetti.</p>${r.beAll>1?`<div style="margin:-4px 0 12px">${cfrBtn(Math.max(+$('kEtf').value||0,+$('kAz').value||0),(+$('kAz').value||0)>(+$('kEtf').value||0)&&$('kVen').value==='us'?'us':'mi')}</div>`:''}${soloC?'<p class="note" style="margin:0 0 10px">Scrivi un rialzo di ipotesi per vedere quanto resta dopo costi e tasse.</p>':''}
   <div class="kv num"${soloC?' hidden style="display:none"':''}><span>Con i guadagni ipotizzati</span><span></span><span>Guadagno lordo</span><span>${eur(r.E.gross+r.A.gross)}</span><span>Costi</span><span class="bad">−${eur(r.round)}</span><span>Tasse</span><span class="bad">−${eur(r.E.tax+r.A.tax)}</span><span>Bollo, ogni anno</span><span class="bad">−${eur(r.inv*BOLLO)}</span><span><b>Netto, prima del bollo</b></span><span class="${r.net>=0?'good':'bad'}"><b>${r.net>=0?'+':'−'}${eur(Math.abs(r.net))} (${r.net>=0?'+':'−'}${f2(Math.abs(r.netPct))}%)</b></span></div>
   <div class="card" style="margin-top:10px;font-size:14px">Per chiudere a <b>+5% netto</b> serve un rialzo medio lordo del <b>${f2(r.need5)}%</b>; per <b>+10% netto</b> del <b>${f2(r.need10)}%</b>.</div>${r.needG!=null?`<div class="card" style="margin-top:10px;font-size:14px">Per il <b>tuo obiettivo</b> di +${f2(r.goal)}% netto${r.years?` in ${f2(r.years)} ${r.years===1?'anno':'anni'} (circa ${f2(r.annual)}% netto all'anno)`:''} serve un rialzo lordo medio del <b>${f2(r.needG)}%</b>.</div>`:''}`}
 function renderCalc(){
@@ -2442,12 +2452,12 @@ function renderCalc(){
   if(!(cap>0&&rk>0&&en>0&&st>0)){out.innerHTML=`<div class="empty">${PUB?'Scrivi capitale, rischio, ingresso e stop-loss: ti dico quante azioni al massimo.':'Inserisci ingresso e stop-loss per calcolare la dimensione della posizione.'}</div>`;return}
   if(!(fx>0)){out.innerHTML='<div class="card warn"><b>Manca il cambio.</b> Senza, il numero di azioni sarebbe sbagliato: scrivi quanto vale 1 € nella valuta del titolo.</div>';return}
   if(st>=en){out.innerHTML='<div class="card bad"><b>Lo stop-loss deve stare sotto il prezzo d\'ingresso</b> (operazioni long).</div>';return}
-  const budget=cap*rk/100,perShare=(en-st),rawSh=Math.floor(budget*fx/perShare),satCap=cap*sat/100,shSat=Math.floor(satCap*fx/en),sh=Math.max(0,Math.min(rawSh,shSat));
-  const cost=sh*en/fx,realRisk=sh*perShare/fx,kv=id=>Math.max(0,+$(id).value||0),fee=2*ordCost(cost,fx!==1?'us':state.calcT?venOf(state.calcT):'mi',{fix:kv('kFix'),pct:kv('kPct'),min:kv('kMin'),est:kv('kEst'),max:kv('kMax'),fx:kv('kFx')});   // stessi costi della scheda qui sotto
+  const budget=cap*rk/100,perShare=(en-st),rawSh=Math.floor(budget*fx/perShare+1e-6),satCap=cap*sat/100,shSat=Math.floor(satCap*fx/en+1e-6),sh=Math.max(0,Math.min(rawSh,shSat));
+  const cost=sh*en/fx,realRisk=sh*perShare/fx,kv=id=>Math.max(0,+$(id).value||0),kv0=$('kVen').value,sx0=state.calcT&&state.items.find(i=>i.t===state.calcT),fee=giro(cost,fx!==1?'us':state.calcT?venOf(state.calcT):'mi',fx===1&&(state.calcT?tob(sx0||{t:state.calcT}):kv0==='it'),{fix:kv('kFix'),pct:kv('kPct'),min:kv('kMin'),est:kv('kEst'),max:kv('kMax'),fx:kv('kFx')});   // stessi costi della scheda qui sotto
   const rr=tg>en?Math.round((tg-en)/perShare*100)/100:null,reward=tg>en?sh*(tg-en)/fx:null;
   const flags=[],sx=state.calcT&&state.items.find(i=>i.t===state.calcT),sg=sx&&sx.sc&&sx.sc.signal;
   if(sg&&sg!=='ENTRA'&&sx.s!=='ETF')flags.push(['warn',`${esc(state.calcT)} è ${sg==='EVITA'?'in TREND GIÙ':sg==='WATCH'?'solo DA SEGUIRE':'NEUTRO'}: per l'app non è il momento di entrare. Questo calcolo dice quanto rischieresti, non di comprare.`]);
-  if(rk>1.5)flags.push(['bad',`Rischio ${f2(rk)}% oltre il massimo tollerato (1-1,5%).`]);
+  if(rk>2)flags.push(['bad',`Rischio ${f2(rk)}%: sopra il 2% a operazione bastano poche perdite di fila per far male.`]);
   if(rr!==null&&rr<2)flags.push(['bad',`R:R 1:${f2(rr)} sotto il minimo 1:2: il trade non vale il rischio.`]);
   if(rr===null)flags.push(['warn','Inserisci un target sopra l\'ingresso per vedere il rapporto rischio/rendimento.']);
   if(rawSh>shSat)flags.push(['warn',`Il rischio consentirebbe ${rawSh} azioni, ma il tetto Satellite (${eur(satCap)}) ne limita l'acquisto a ${shSat}.`]);
@@ -2994,9 +3004,9 @@ function chkFind(q){q=String(q||'').trim();if(!q)return null;const u=q.toUpperCa
 /* ogni voce: [livello 0 verde 1 giallo 2 rosso, titolo, numero, spiegazione] */
 function chkCalc(c,x){const p=state.plan,cap=Math.max(0,+p.capital||0),etf=x.s==='ETF',eq=eqShare(x),mon=etf&&acOf(x)==='Monetario',v=x.ven||venOf(x.t),lun=c.h==='lungo',R=[],F=PUB?null:fxFor(x.t),px=PUB?+x.m.price:+pxNow(x).p,a=c.amt;
   // 1 costi
-  const giro=ordCost(a,v)*2,pc=giro/a*100,bol=a*BOLLO,ter=num(x.ter),lim=lun?2:1;
+  const tb=tob(x),gr=giro(a,v,tb),pc=gr/a*100,bol=a*BOLLO,ter=num(x.ter),lim=lun?2:1;
   if(noCost())R.push(['Costi',1,'Manca il broker','',`Sceglilo in Piano › Broker: senza, non so quanto ti costa comprare e vendere. Il bollo intanto è ${eur(bol)} l'anno.`]);
-  else R.push(['Costi',pc<=lim?0:pc<=lim*2?1:2,pc<=lim?'Costi sotto controllo':pc<=lim*2?'Costi un po\' alti':'I costi mangiano il guadagno',eur(giro),`Comprare e vendere costa ${eur(giro)}, il ${nfmt(pc,1)}% dell'importo (${esc(costi().lab)}). In più ogni anno: bollo ${eur(bol)}${ter===ter&&ter>0?` e gestione ${eur(a*ter/100)}, già compresa nel prezzo`:''}. ${pc>lim?(m=>m?`Per stare sotto l'1% servono almeno ${eur(m)}.`:'Con questi costi sotto l\'1% non si scende mai.')(minOrd(v)):'Le tasse si pagano solo sul guadagno, quando vendi.'}`]);
+  else R.push(['Costi',pc<=lim?0:pc<=lim*2?1:2,pc<=lim?'Costi sotto controllo':pc<=lim*2?'Costi un po\' alti':'I costi mangiano il guadagno',eur(gr),`Comprare e vendere costa ${eur(gr)}, il ${nfmt(pc,1)}% dell'importo (${esc(costi().lab)}).${tb?` Ci sono dentro ${eur(a*tobP()/100)} di ${tobTxt()}: se la società vale meno di 500 milioni o ha sede all'estero non si paga.`:''} In più ogni anno: bollo ${eur(bol)}${ter===ter&&ter>0?` e gestione ${eur(a*ter/100)}, già compresa nel prezzo`:''}. ${pc>lim?(m=>m?`Per stare sotto l'1% servono almeno ${eur(m)}.`:'Con questi costi sotto l\'1% non si scende mai.')(minOrd(v,tb)):'Le tasse si pagano solo sul guadagno, quando vendi.'}`]);
   // 2 riserva
   R.push(['Riserva',c.ris==='si'?0:c.ris==='no'?2:1,c.ris==='si'?'Hai una riserva a parte':c.ris==='no'?'Prima la riserva':'Rispondi sulla riserva','',c.ris==='si'?'Se capita un imprevisto non sei costretto a vendere nel momento sbagliato.':'Senza soldi da parte, il primo imprevisto ti obbliga a vendere, magari in perdita. Di solito si parla di 3-6 mesi di spese.']);
   // 3 peso
@@ -3125,7 +3135,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.datas
 $('sortSel').addEventListener('change',()=>{state.sort=$('sortSel').value;state.shown=12;renderRadar()});
 ['cCap','cRisk','cEntry','cStop','cTarget','cSat','cFx'].forEach(id=>$(id).addEventListener('input',renderCalc));
 ['kEtf','kAz','kFix','kPct','kFx','kMin','kMax','kEst','kGE','kGA','kTax'].forEach(id=>$(id).addEventListener('input',renderCosti));
-['kFix','kPct','kFx','kMin','kMax','kEst'].forEach(id=>$(id).addEventListener('input',renderCalc));
+['kFix','kPct','kFx','kMin','kMax','kEst'].forEach(id=>$(id).addEventListener('input',renderCalc));$('kVen').addEventListener('change',()=>{renderCosti();renderCalc()});
 ['pYears','pGoal','pBroker','pFix','pPct','pFx','pTax','pMin','pMax','pEst'].forEach(id=>$(id).addEventListener('input',()=>profRead(true)));$('brkAmt').addEventListener('input',brkTable);$('pBk').addEventListener('change',profBk);$('simCost').addEventListener('input',()=>{$('simCost').dataset.manual='1'});
 $('bFee').addEventListener('input',()=>{$('bFee').dataset.manual='1'});
 ['bPrice','bCpn','bMat','bNom','bFee'].forEach(id=>$(id).addEventListener('input',renderBtp));

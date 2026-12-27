@@ -22,7 +22,7 @@ with sync_playwright() as p:
     t = ev("$('kOut').textContent")
     chk('tuo obiettivo' in t and '+8,00% netto in 3,00 anni' in t, 'riga dell\'obiettivo personale (%s)' % t[-160:])
     r = ev("costiCalc({etf:1000,az:0,fix:1,pct:0,fx:0,gE:5,gA:0,tax:26,goal:8,years:3})")
-    chk(abs(r['annual'] - ((1.08 ** (1/3)) - 1) * 100) < 1e-9 and abs(r['needG'] - (8/0.74 + 0.2)) < 1e-9, 'obiettivo annualizzato e rialzo lordo necessario')
+    chk(abs(r['annual'] - ((1.08 ** (1/3)) - 1) * 100) < 1e-9 and abs(r['needG'] - (8/0.74 + 0.2/0.74)) < 1e-9, 'obiettivo annualizzato e rialzo lordo necessario')
     pg.fill('#pBroker', '<img src=x onerror=alert(1)>'); pg.wait_for_timeout(100)
     chk('<' not in ev("state.plan.prof.broker") and ev("document.querySelectorAll('#profCard img').length") == 0, 'testo ostile nel broker neutralizzato')
     pg.fill('#pFix', '-5'); pg.fill('#pYears', '999'); pg.wait_for_timeout(100)

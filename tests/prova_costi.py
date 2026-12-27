@@ -13,9 +13,9 @@ with sync_playwright() as p:
     r = ev("costiCalc({etf:1000,az:1000,fix:1,pct:0,fx:0.25,gE:7,gA:15,tax:26})")
     chk(abs(r['entry'] - 4.5) < 1e-9 and abs(r['round'] - 9) < 1e-9, 'costi: entrata 4,50 e totale 9,00 € (%s)' % r['round'])
     chk(abs(r['beE'] - 0.2) < 1e-9 and abs(r['beA'] - 0.7) < 1e-9 and abs(r['beAll'] - 0.45) < 1e-9, 'soglie di pareggio ETF 0,2%, azione 0,7%, totale 0,45%')
-    # netto: ETF 68 -> 50.32 ; azione 150-7=143 -> 105.82
-    chk(abs(r['net'] - 156.14) < 1e-6 and abs(r['netPct'] - 7.807) < 1e-6, 'netto dopo costi e tasse 156,14 € (%s)' % r['net'])
-    chk(abs(r['need5'] - (5/0.74 + 0.45)) < 1e-9, 'rialzo lordo necessario per +5% netto')
+    # netto: ETF 70 - 18.20 di tassa (le commissioni non la riducono) - 2 = 49.80 ; azione 150-7=143 -> 105.82
+    chk(abs(r['net'] - 155.62) < 1e-6 and abs(r['netPct'] - 7.781) < 1e-6, 'netto dopo costi e tasse 155,62 € (%s)' % r['net'])
+    chk(abs(r['need5'] - (5/0.74 + (2/0.74 + 7)/2000*100)) < 1e-9, 'rialzo lordo necessario per +5% netto')
     l = ev("costiCalc({etf:1000,az:0,fix:1,pct:0.1,fx:0,gE:-10,gA:0,tax:26})")
     chk(l['E']['tax'] == 0 and l['E']['net'] < -100 and l['beA'] is None, 'perdita: nessuna tassa, importo zero ignorato')
     chk(ev("costiCalc({etf:-5,az:100,fix:1,pct:0,fx:0,gE:1,gA:1,tax:26})") is None and ev("costiCalc({etf:'x',az:'',fix:1,pct:0,fx:0,gE:1,gA:1,tax:26})") is None and ev("costiCalc({etf:100,az:0,fix:1,pct:0,fx:0,gE:1,gA:1,tax:100})") is None, 'input negativi, testo o tasse al 100%: rifiutati')

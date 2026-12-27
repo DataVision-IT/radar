@@ -900,6 +900,15 @@ Limite: mancano le società fallite o acquisite, e provando tante regole una buo
 
 **Confronta con altri broker, 27/12/2026.** Pulsante in Costi e tasse, Regole del trading e Controllo, solo se comprare e vendere costa più dell'1% (non una soglia in euro: 5 € su 10.000 non sono tanti). Apre lo stesso ordine con i cinque broker, in ordine alfabetico, senza link e senza compensi (`cfrBtn`, `cfrOpen`). Dice anche quando cambiare non serve, perché conta l'importo.
 
+### Conti rifatti da zero (27/12/2026)
+
+`tests/prova_conti.py` rifà ogni calcolatore con un secondo programma e altri metodi, su più di mille casi a sorte, a ogni prova prima di pubblicare. Corretto in quell'occasione:
+
+- **Tassa sugli acquisti di azioni italiane (Tobin tax):** mancava. `tobP(data)`: 0,1% fino al 2025, 0,2% nel 2026, 0,4% dal 2027. Il 2027 dipende dal voto finale del Senato sulla legge di bilancio (atteso 29-30/12/2026): se cambia, si corregge lì. Vale per società con sede in Italia oltre 500 milioni, solo su chi compra, non su ETF e titoli di Stato.
+- **BTP sopra 100:** la perdita a scadenza riduceva la tassa sulle cedole. Non è ammesso: cedole e perdite sono redditi diversi per il fisco. Ora la tassa è piena e la perdita è scritta a parte.
+- **ETF:** le commissioni non riducono la tassa sul guadagno.
+- Giorni del rateo contati interi (il cambio dell'ora spostava qualche millesimo), numero di azioni quando la divisione è esatta, avviso di rischio uguale ovunque (2%).
+
 **Come guadagna l'app: decisioni del 27/12/2026.**
 
 - **Versione gratuita:** link pagati ai broker, pronti ma spenti (`AFF`). Per accenderli: contratti, partita IVA, `LEGAL_VER` nuovo. Regole nel commento sopra `AFF`; `tests/prova_pubblica.py` le controlla.

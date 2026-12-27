@@ -70,6 +70,7 @@ jobs:
       - run: python tests/prova_controllo.py
       - run: python tests/prova_pubblica.py
       - run: python tests/prova_marchio.py
+      - run: python tests/prova_conti.py
       - run: python tests/prova_porta.py
       - run: python tests/prova_storico.py
       - run: python tests/prova_coerenza.py
