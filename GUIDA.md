@@ -887,3 +887,13 @@ Indirizzo: quello del sito con `prova/` in fondo. Si ricava da sola a ogni pubbl
 **Privacy e condizioni, 27/12/2026.** Una sola voce in Impostazioni con quattro schede: Privacy, Termini, Rimborsi, Responsabilità (`LEGAL`, `openLegal(scheda)`). In cima tre righe, sotto i dettagli chiusi. Ha assorbito «Avvertenze e fonti». Le due edizioni hanno testi diversi: la pubblica non nomina servizi che non usa. Nella pubblica l'avviso iniziale porta alle condizioni, e ricompare se cambia `LEGAL_VER`.
 
 Prima di vendere mancano, da scrivere con un legale: nome e contatto di chi vende, partita IVA, prezzo e rinnovo, recesso (funzione di recesso nell'app se si vende senza store) e rimborsi, legge e reclami. I testi di oggi valgono per una prova gratuita.
+
+**Prezzo, cassa libera e settore: provati, non entrano nel punteggio (27/12/2026).** 816 società americane, dal 2018, rendimento a 60 sedute contro la media delle altre. Regole scelte prima di guardare i risultati (`prova_bilanci.py`).
+
+- Regola di oggi (ENTRA con i bilanci): +0,78 punti, batte la metà nel 51,9% dei casi, 7 anni buoni su 9.
+- La stessa con i quattro controlli nuovi al posto dei bilanci (`entra_n`): −0,60 punti, 49,7%, 4 anni su 9. Peggiora.
+- Solo «a buon prezzo» (`entra_v`): −0,40. Solo «margine sopra il settore» (`entra_s`): −0,03.
+- Solo «molta cassa libera» (`entra_l`): +0,50, 54,2%, 6 anni su 9, ma −8 punti nel 2020. Da ricontrollare ogni mese, non basta per cambiare.
+- I segnali tecnici che i bilanci di oggi scartano (`entra_x`): −1,44 punti, 46,7%. Quindi il filtro attuale serve.
+
+Limite: mancano le società fallite o acquisite, e provando tante regole una buona per caso capita.
