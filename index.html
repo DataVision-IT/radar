@@ -1213,7 +1213,7 @@ async function lateData(){const n=LATE;if(!n)return false;let R=null;try{R=await
   LATE=null;chipTxt();renderSalute();return false}
 function chipTxt(){const live=state.data&&state.data.source!=='demo',up=live?new Date(state.data.updated):null,stale=live&&(Date.now()-up)/36e5>72,oggi=live&&up.toDateString()===new Date().toDateString();
   $('srcChip').className='chip '+(live&&!stale?'live':'demo');
-  $('srcTxt').textContent=live?((LATE?'Aggiorno · ':stale?'Dati vecchi · ':oggi?'Live · oggi ':'Live · ')+up.toLocaleString('it-IT',oggi?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'Dati demo'}
+  $('srcTxt').textContent=live?((LATE?'Aggiorno · ':stale?'Dati vecchi · ':oggi?'Dati delle ':'Dati · ')+up.toLocaleString('it-IT',oggi?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'Dati demo'}
 function applyData(R){
   let d=R[0];
 if(!DOK(d))d=null;

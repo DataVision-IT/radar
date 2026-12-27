@@ -32,7 +32,7 @@ with sync_playwright() as p:
     chk(dv < 5, 'rete ferma per 9 secondi: si entra lo stesso (%.1f s)' % dv); r = pg.evaluate("[state.items.some(i=>i.n==='Versione vecchia'),$('srcTxt').textContent,$('todayCard').textContent,$('saluteBar').hidden]")
     chk(r[0] and r[1].startswith('Aggiorno') and r[3], 'intanto mostra l\'ultima analisi e lo dice (%s)' % r[1]); chk('Controllo notizie' in r[2] and 'Niente di urgente' not in r[2], 'non dice «niente di urgente» prima di aver controllato')
     pg.wait_for_function("state.items.some(i=>i.n==='Versione nuova')", timeout=20000); pg.wait_for_timeout(1500); r = pg.evaluate("[$('srcTxt').textContent,$('todayCard').textContent]")
-    chk(r[0].startswith('Live'), 'arriva la nuova e la sostituisce (%s)' % r[0]); chk('Wall Street sale' in r[1] and '*' not in r[1] and 'Controllo' not in r[1], 'notizie arrivate, senza asterisco')
+    chk(r[0].startswith('Dati delle'), 'arriva la nuova e la sostituisce (%s)' % r[0]); chk('Wall Street sale' in r[1] and '*' not in r[1] and 'Controllo' not in r[1], 'notizie arrivate, senza asterisco')
     S['lento'] = 0; pg.evaluate("()=>{state.watch=[{t:state.items[0].t,target:5,dir:'down',addedAt:'2026-12-16T10:00:00Z',note:'nota'}];renderDiary()}"); w = pg.evaluate("$('watchList').textContent")
     chk('Avviso se scende a 5,00 · nota · seguito dal 16/12' in w, 'watchlist compatta (%s)' % w[:120])
     pg.evaluate("document.querySelector('#srcTxt').textContent='Dati vecchi · 23/12, 20:53'"); g = pg.evaluate("[$('cfgBtn').getBoundingClientRect().right,innerWidth]"); chk(g[0] <= g[1] - 10, 'ingranaggio dentro lo schermo %s' % g)
