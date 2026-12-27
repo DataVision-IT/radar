@@ -27,6 +27,7 @@ import notizie
 import analisti
 import aziende as aziendemod
 import anni
+import dentro
 import notifiche
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1565,6 +1566,11 @@ def quick_main():
                 yw, yd = anni.update(cloud_get("extras", "anni"), want_y, now)
                 if yd: cloud_put("extras", "anni", yw); print(f"[anni] {yd} titoli letti, {len(yw['t'])} pronti; VNGA60.MI: {(yw['t'].get('VNGA60.MI') or {}).get('y')}", file=sys.stderr)
             except Exception as e: print(f"[anni] non aggiornati: {type(e).__name__}", file=sys.stderr)
+            try:
+                is_etf = lambda t: t in ETF_META or t in ETF_T; miei_e = [t for t in rec[:5] + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t + rec if is_etf(t)]
+                dw, dd = dentro.update(cloud_get("extras", "dentro"), miei_e + anni.SEMPRE + [t for t in ETF_META if t.endswith(".MI")] + [t for t, _ in ETFS], now)
+                if dd: cloud_put("extras", "dentro", dw); print(f"[dentro] {dd} ETF letti, {len(dw['t'])} pronti", file=sys.stderr)
+            except Exception as e: print(f"[dentro] non aggiornato: {type(e).__name__}", file=sys.stderr)
             state = cloud_get("alerts", "state") or {}
             msgs_all += quick_alerts({t: v for t, v in merged.items() if t in mine}, watch, journal, state, now.date().isoformat())
             msgs_all += move_alerts({t: v for t, v in merged.items() if t in mv}, mv, state, now)
