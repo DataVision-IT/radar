@@ -1166,7 +1166,7 @@ function noteRecent(t,isin){t=String(t||'');if(!/^[A-Z0-9][A-Z0-9.\-]{0,11}$/.te
 
 /* ============ RADAR ============ */
 const okItem=it=>it.m||(it.c&&it.c.length>=210);
-const prepItem=it=>{const m=it.m||metrics(it);return{...it,m,sc:score(it,m),x:Object.assign({},it.x)}};
+const prepItem=it=>{const m=it.m||metrics(it),sc=score(it,m);if(sc.signal==='ENTRA'&&it.t in CALCIO)sc.signal='WATCH';return{...it,m,sc,x:Object.assign({},it.x)}};   // squadre di calcio: mai un segnale
 function exitBlock(j){const e=state.extras&&state.extras.exits&&state.extras.exits[j.id];if(!e||!Array.isArray(e.reasons))return'';
   const trail=Number.isFinite(+e.trail)&&e.trail?` · stop mobile suggerito <b class="num">${f2(+e.trail)}</b>`:'';
   if(!e.reasons.length)return`<div class="note" style="margin-top:8px">Verifica uscita: nessun segnale${trail}.</div>`;
@@ -1450,7 +1450,7 @@ function etfVerdict(x){const g=etfGr(x),m=x.m,up=m.price>m.sma200,E=state.bt&&st
   ${S&&S.su&&S.giu&&ok(S.su.drop)&&ok(S.giu.drop)?`<p style="margin:8px 0 0;font-size:13.5px;line-height:1.5"><b>Quanto può scendere nei prossimi 3 mesi?</b> Con il trend ${up?'su':'giù'} un calo oltre il 10% è capitato nel ${nfmt(up?S.su.drop:S.giu.drop,0)}% dei casi (con il trend ${up?'giù':'su'}: ${nfmt(up?S.giu.drop:S.su.drop,0)}%).</p>`:''}
   ${E?`<p class="note" style="margin:10px 0 0;font-size:12px">Media di ${esc(E.n)} ETF e fondi simili (${esc(String(E.label||'').toLowerCase())}), i più vecchi dal ${esc(String(E.from||'').slice(0,4))}, dividendi inclusi, nella loro valuta, senza tasse. Un ETF su un solo settore o Paese può andare molto peggio. Il passato non garantisce il futuro.</p>`:''}</div>`}
 /* squadre di calcio: l'unico avviso di settore, perché chi le cerca spesso lo fa per tifo. p: si scambia poco (media di dicembre 2026 sotto 0,5 milioni al giorno) */
-const CALCIO={'JUVE.MI':0,'SSL.MI':1,'MANU':0,'BVB.DE':1,'AJAX.AS':1,'CCP.L':0};
+var CALCIO={'JUVE.MI':0,'SSL.MI':1,'MANU':0,'BVB.DE':1,'AJAX.AS':1,'CCP.L':0};
 function calcioNote(x){if(!(x.t in CALCIO))return'';return`<div class="card" id="calcioBox" style="margin-top:12px;font-size:14px;line-height:1.5"><b>È una squadra di calcio</b><p style="margin:6px 0 0">Oltre ai conti, qui pesano risultati, coppe europee, mercato giocatori e aumenti di capitale. Dopo le partite del fine settimana il prezzo può aprire lontano dall'ultima chiusura, saltando lo stop.${CALCIO[x.t]?' Si scambia poco: usa un ordine con prezzo limite.':''}</p></div>`}
 function classNote(x){if(x.s!=='ETF')return'';const n=CLS_NOTE[acOf(x)];return n?`<div class="card" style="font-size:14px"><b>${esc(acOf(x))}: cosa tenere presente</b><p class="note" style="margin:6px 0 0">${n}</p></div>`:''}
 function vfBlock(x){const v=x&&x.vf;if(!v||typeof v!=='object')return'';

@@ -54,6 +54,7 @@ SP500_CSV = "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/ma
 WIKI = {"sp400": "https://en.wikipedia.org/wiki/List_of_S%26P_400_companies",
         "ndx": "https://en.wikipedia.org/wiki/Nasdaq-100"}
 MIN_DOLLAR_VOL = 2_000_000   # volume medio 20 giorni in valuta (solo azioni)
+CALCIO = {"JUVE.MI": "Juventus", "SSL.MI": "Lazio", "MANU": "Manchester United", "BVB.DE": "Borussia Dortmund", "AJAX.AS": "Ajax", "CCP.L": "Celtic"}   # chi le cerca le trova anche se si scambiano poco; non danno mai un segnale
 MIN_PRICE = 2.0              # niente penny stock (prezzo minimo, solo azioni)
 CANDIDATES_MAX = 240
 DOWNLOAD_BUDGET = 22 * 60    # secondi: oltre questo tempo si smette di scaricare liste extra (il job ha un limite di 45 minuti e servono ancora fondamentali e ISIN)
@@ -544,7 +545,7 @@ def series_from_df(df, tickers):
                 if t in PINNED: print(f"[prezzi] {t}: solo {len(sub)} sedute con dati completi, non analizzato", file=sys.stderr)
                 continue
             sub = sub.tail(260)
-            if t not in ETF_T and t not in TRADE_ETF and t not in EXTRA and (float(sub["Close"].iloc[-1]) < MIN_PRICE or
+            if t not in ETF_T and t not in TRADE_ETF and t not in EXTRA and t not in CALCIO and (float(sub["Close"].iloc[-1]) < MIN_PRICE or
                                    float((sub["Close"].tail(20) * sub["Volume"].tail(20)).mean()) < MIN_DOLLAR_VOL): continue   # scarta subito i titoli illiquidi: meno memoria
             nd = 4 if float(sub["Close"].iloc[-1]) < 5 else 2      # sotto i 5 $ servono più decimali (cripto e titoli a prezzo basso)
             r2 = lambda s: [round(float(x), nd) for x in s]
@@ -843,13 +844,13 @@ def analyse(series, uni, prev, watch, insiders, args):
         if t not in meta or t == "^VIX": continue
         n, sec = meta[t]
         c = s["c"]
-        if sec != "ETF" and t not in EXTRA and (c[-1] < MIN_PRICE or sum(a*b for a, b in zip(c[-20:], s["v"][-20:])) / 20 < MIN_DOLLAR_VOL): continue
+        if sec != "ETF" and t not in EXTRA and t not in CALCIO and (c[-1] < MIN_PRICE or sum(a*b for a, b in zip(c[-20:], s["v"][-20:])) / 20 < MIN_DOLLAR_VOL): continue
         if len(c) < 16: continue   # meno di 16 sedute: RSI e volatilità a 14 giorni non hanno senso
         m = metrics(s)
         if m["sma200"] <= 0 or not math.isfinite(m["rsi"]): continue
         if len(c) < 200:   # appena quotato: avviso ben visibile e nessun segnale ENTRA
             s["dq"] = list(s.get("dq") or []) + [f"Quotata da poco: solo {len(c)} sedute di storia. Le medie a 50 e 200 giorni sono calcolate sui giorni disponibili e il punteggio è poco affidabile. Aspetta più storia prima di fidarti dei segnali."]
-        rows[t] = {"t": t, "n": n, "s": sec, "fund": None, "m": m, "ser": s, "short": len(c) < 200}
+        rows[t] = {"t": t, "n": n, "s": sec, "fund": None, "m": m, "ser": s, "short": len(c) < 200 or t in CALCIO}
     stocks = [t for t, r in rows.items() if r["s"] != "ETF"]
     ranks = rs_rank([(t, perf(rows[t]["ser"]["c"])) for t in stocks])
     for t in stocks: rows[t]["rs"] = ranks[t]
@@ -959,7 +960,7 @@ def pack(rows, watch_t):
     last_dates = Counter(r["ser"]["d"][-1] for r in rows.values() if not r["t"].endswith("-USD") and r["ser"].get("d"))
     ref = last_dates.most_common(1)[0][0] if last_dates else None
     for r in keep:
-        it = {"t": r["t"], "n": PIN_NAMES.get(r["t"]) or (gemmod.MI_NAME.get(r["t"][:-3]) if r["t"].endswith(".MI") and r["n"] in ("", None, r["t"]) else None) or candelemod.nome_corto(r["n"], 60) or r["n"], "s": r["s"], "fund": r["fund"], "m": {k: round(v, 4) for k, v in r["m"].items()}}
+        it = {"t": r["t"], "n": PIN_NAMES.get(r["t"]) or CALCIO.get(r["t"]) or (gemmod.MI_NAME.get(r["t"][:-3]) if r["t"].endswith(".MI") and r["n"] in ("", None, r["t"]) else None) or candelemod.nome_corto(r["n"], 60) or r["n"], "s": r["s"], "fund": r["fund"], "m": {k: round(v, 4) for k, v in r["m"].items()}}
         if r.get("fundAt"): it["fundAt"] = r["fundAt"]
         if r.get("cal"): it["cal"] = r["cal"]
         if "rs" in r: it["rs"] = r["rs"]

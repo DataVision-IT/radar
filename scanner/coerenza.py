@@ -25,7 +25,7 @@ def mercato(M, now, prima=None):
         m = x.get("m") or {}; p, c = m.get("price"), x.get("c") or []
         if not ok(p) or p <= 0: male.append(x["t"]); continue
         if (c and ok(c[-1]) and abs(c[-1] / p - 1) > .005) or not 0 <= m.get("rsi", 50) <= 100 or (ok(m.get("high52")) and p > m["high52"] * 1.005): male.append(x["t"])
-        s = scan.score(x, m); ent += s["signal"] == "ENTRA" and x.get("s") != "ETF"
+        s = scan.score(x, m); ent += s["signal"] == "ENTRA" and x.get("s") != "ETF" and x["t"] not in scan.CALCIO
         if s["signal"] == "ENTRA" and not (p > m["sma200"] and m["sma50"] > m["sma200"]): male.append(x["t"])
         if x.get("asof") and not x["t"].endswith("-USD"): gruppi[x["t"].rsplit(".", 1)[1] if "." in x["t"] else "US"].append((x["asof"], x["t"]))
     if male: o.append("prezzo e grafico non coincidono: %d (%s)" % (len(male), ", ".join(male[:4])))
@@ -98,7 +98,7 @@ def main():
         except Exception as e: guai.append("%s: il controllo non è riuscito (%s)" % (nome, type(e).__name__)); print("[coerenza]", nome, type(e).__name__, str(e)[:120])
     def m():
         M = J("data/market.json"); r, n = mercato(M, now, memo); nuovo.update(n)
-        app["sig"] = {x["t"]: [(s := scan.score(x, x["m"]))["signal"], s["total"]] for x in M["items"] if x.get("m")}; print("[coerenza]", M.get("updated"), n); return r
+        app["sig"] = {x["t"]: [(s := scan.score(x, x["m"]))["signal"], s["total"]] for x in M["items"] if x.get("m") and x["t"] not in scan.CALCIO}; print("[coerenza]", M.get("updated"), n); return r
     prova("mercato", m); prova("segnali", lambda: segnali(J("data/signals.json"), now))
     if nuvola:
         def b(): B = scan.cloud_get("backtest", "latest"); app["bt"] = B; return storico(B, now)
