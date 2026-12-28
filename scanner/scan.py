@@ -28,6 +28,7 @@ import analisti
 import aziende as aziendemod
 import anni
 import dentro
+import lungo
 import notifiche
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1502,11 +1503,15 @@ def news_wanted(tickers):
         if n and n.upper() != t: out.append((t, n))
     return out
 
+def aperti(n=6):
+    """Gli ultimi titoli aperti nell'app: anche loro hanno il grafico della giornata."""
+    L = (cloud_get("settings", "plan") or {}).get("recent"); return [t for t in (str(r).upper() for r in (L if isinstance(L, list) else []) if isinstance(r, str)) if TICKER_RE.fullmatch(t)][:n]
+
 def quick_main():
     if not cloud_ready() or not rooms():
         print("Controllo rapido: mancano SUPABASE_URL, SUPABASE_KEY o ROOM_CODE, niente da fare."); return
-    per = each_room(lambda: (load_watch_one(), load_journal(), paper_tickers(), gem_targets())); mvs = each_room(move_rules)
-    tickers = sorted({str(x["t"]).upper() for w, j, pp, gg in per for x in w + j + [{"t": t} for t in pp]} | {t for r in mvs for t in r})
+    per = each_room(lambda: (load_watch_one(), load_journal(), paper_tickers(), gem_targets())); mvs = each_room(move_rules); ape = each_room(aperti)
+    tickers = sorted({str(x["t"]).upper() for w, j, pp, gg in per for x in w + j + [{"t": t} for t in pp]} | {t for r in mvs for t in r} | {t for r in ape for t in r})
     now = datetime.now(timezone.utc)
     quotes = {}
     if tickers:
@@ -1543,9 +1548,9 @@ def quick_main():
     msgs_all = []; news_n = 0
     orig = os.environ.get("ROOM_CODE", "")
     try:
-        for room, (watch, journal, paper, gem_t), mv in zip(rooms(), per, mvs):
+        for room, (watch, journal, paper, gem_t), mv, ap in zip(rooms(), per, mvs, ape):
             os.environ["ROOM_CODE"] = room
-            mine = sorted({str(x["t"]).upper() for x in watch + journal + [{"t": t} for t in paper]} | set(mv))
+            mine = sorted({str(x["t"]).upper() for x in watch + journal + [{"t": t} for t in paper]} | set(mv) | set(ap))
             old = (cloud_get("quotes", "latest") or {}).get("q", {})
             merged = {**{t: v for t, v in old.items() if t in mine or t in hot or t.endswith("@GEM")}, **{t: v for t, v in HOT["q"].items() if t in hot}, **{t: v for t, v in quotes.items() if t in mine}}
             for t, i in gem_t:
@@ -1569,6 +1574,11 @@ def quick_main():
                 yw, yd = anni.update(cloud_get("extras", "anni"), want_y, now)
                 if yd: cloud_put("extras", "anni", yw); print(f"[anni] {yd} titoli letti, {len(yw['t'])} pronti", file=sys.stderr)
             except Exception as e: print(f"[anni] non aggiornati: {type(e).__name__}", file=sys.stderr)
+            try:
+                miei_l = [t for t in rec + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t if t and TICKER_RE.fullmatch(t)]
+                lw, ld = lungo.update(cloud_get("lungo", "_idx"), miei_l, list(HOT.get("names") or {}), lambda t, d: cloud_put("lungo", t, d), now)
+                if ld: cloud_put("lungo", "_idx", lw); print(f"[lungo] {ld} storici letti, {len(lw['t'])} pronti", file=sys.stderr)
+            except Exception as e: print(f"[lungo] non aggiornato: {type(e).__name__}", file=sys.stderr)
             try:
                 is_etf = lambda t: t in ETF_META or t in ETF_T; miei_e = [t for t in rec[:5] + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t + rec if is_etf(t)]
                 dw, dd = dentro.update(cloud_get("extras", "dentro"), miei_e + anni.SEMPRE + [t for t in ETF_META if t.endswith(".MI")] + [t for t, _ in ETFS], now)

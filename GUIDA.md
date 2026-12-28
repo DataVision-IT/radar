@@ -900,6 +900,12 @@ Limite: mancano le società fallite o acquisite, e provando tante regole una buo
 
 **Confronta con altri broker, 27/12/2026.** Pulsante in Costi e tasse, Regole del trading e Controllo, solo se comprare e vendere costa più dell'1% (non una soglia in euro: 5 € su 10.000 non sono tanti). Apre lo stesso ordine con i cinque broker, in ordine alfabetico, senza link e senza compensi (`cfrBtn`, `cfrOpen`). Dice anche quando cambiare non serve, perché conta l'importo.
 
+### Grafico: oggi, 5 anni e tutto lo storico (28/12/2026)
+
+- **1G per ogni titolo che apri:** il giro rapido scarica la giornata anche per gli ultimi 6 titoli aperti, non solo per quelli seguiti. Compare da sola a scheda aperta.
+- **5A e Tutto:** `scanner/lungo.py` legge tutta la vita in borsa del titolo. Cinque anni con una chiusura a settimana; «Tutto» al massimo 520 punti, con massimo e minimo sempre inclusi. Dividendi inclusi. Fasce rosse: 2000, 2008, Covid, 2022 (dal massimo al minimo dell'S&P 500). Prima dell'arrivo dei dati il pulsante «Tutto» non c'è.
+- **Dove stanno i dati:** un documento per titolo nella raccolta privata `lungo` di Supabase, scaricato solo quando apri la scheda. Fino al 30/12/2026 solo i titoli aperti o seguiti, poi anche tutti gli altri del Radar, pochi per giro; si rileggono ogni 6 giorni. Prima, «Tutto» mostrava solo un anno.
+
 ### Ricerca in alto e parole semplici (28/12/2026)
 
 La ricerca sta in cima al Radar. Mentre si scrive, il resto della pagina si nasconde e i risultati compaiono subito sotto; i filtri accesi non tolgono risultati; ✕ o il tasto indietro riportano alla pagina di prima. Nei testi: punteggio, punto d'ingresso, slancio, "Ultima settimana" al posto di score, setup, momentum, "Ultimi 1S". La riga "Milano in euro" dice da quale chiusura parte la percentuale, perché Milano e New York hanno festivi e orari diversi. Regola: ogni schermata si guarda con gli occhi di chi apre l'app per la prima volta (`tests/prova_ricerca.py`).

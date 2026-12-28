@@ -89,7 +89,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .ichsvg text{font-size:9px;fill:var(--mu);font-family:inherit}.ichsvg .chip{fill:var(--s2)}.ichsvg .chipt{fill:var(--tx);font-size:9.5px}
 .grr{margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}.grr p{margin:4px 0 0;font-size:13.5px;line-height:1.5}.rsb{display:block;position:relative;height:6px;border-radius:3px;margin:4px 0 8px;background:linear-gradient(90deg,var(--mu) 0 30%,var(--s2) 30% 70%,var(--mu) 70% 100%)}.rsb i{position:absolute;top:-3px;width:4px;height:12px;margin-left:-2px;border-radius:2px;background:var(--ac)}
 .ichpulse{opacity:.22;r:7px}
-.ichbar{display:flex;gap:2px;align-items:center;margin-top:6px;flex-wrap:wrap}.ichbar button{border:0;background:transparent;color:var(--mu);font:inherit;font-weight:600;font-size:14px;padding:6px 10px;border-radius:999px;min-height:36px}.ichbar button.on{background:var(--s2);color:var(--tx)}.ichbar .sp{flex:1}.ichbr{flex-basis:100%;height:0}
+.ichbar{display:flex;gap:2px;align-items:center;margin-top:6px;flex-wrap:wrap}.ichbar button{border:0;background:transparent;color:var(--mu);font:inherit;font-weight:600;font-size:14px;padding:6px 10px;border-radius:999px;min-height:36px}.ichbar button.on{background:var(--s2);color:var(--tx)}.ichbar .sp{flex:1}.ichbar button[data-ich-r]{padding:6px 0;min-width:32px;min-height:44px;flex:0 1 auto}.ichbar button[data-ich-r="Tutto"]{min-width:47px}.ichbar button[data-ich-full]{padding:6px 8px}.ichbr{flex-basis:100%;height:0}
 #ichFull{position:fixed;inset:0;z-index:1000;background:var(--bg);padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;overflow:auto}#ichFull[hidden]{display:none}
 .hlh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px}.hlh b{font-size:15px}
 .hl{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px 12px;padding:0 14px 6px;-webkit-overflow-scrolling:touch;scroll-padding-left:14px}
@@ -1059,8 +1059,8 @@ state.stress=stressClean(lsGet('ar_stress',null));
 state.qz=qzClean(lsGet('ar_qz',null));
 state.rules=rulesClean(lsGet('ar_rules',null));
 state.cmp=cmpClean(lsGet('ar_cmp',null));
-var ICH_L={'1S':'Ultima settimana','1M':'Ultimo mese','3M':'Ultimi 3 mesi','6M':'Ultimi 6 mesi','1A':'Ultimo anno','Tutto':'Tutto lo storico'};
-var ICH_R=[['1G',0],['1S',5],['1M',21],['3M',63],['6M',126],['1A',252],['Tutto',1e9]],GG=['dom','lun','mar','mer','gio','ven','sab'];
+var ICH_L={'1S':'Ultima settimana','1M':'Ultimo mese','3M':'Ultimi 3 mesi','6M':'Ultimi 6 mesi','1A':'Ultimo anno','5A':'Ultimi 5 anni','Tutto':'Tutto lo storico'};
+var ICH_R=[['1G',0],['1S',5],['1M',21],['3M',63],['6M',126],['1A',252],['5A',1e9],['Tutto',1e9]],GG=['dom','lun','mar','mer','gio','ven','sab'];
 state.ich=ichClean(lsGet('ar_ich2',null));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const safeId=s=>String(s).replace(/[^A-Za-z0-9]/g,'_');
@@ -1097,13 +1097,13 @@ function fermaVista(fn){const tab=document.querySelector('.tab.on'),H=document.d
   requestAnimationFrame(()=>requestAnimationFrame(()=>{H.style.overflowAnchor=''}));return r}
 var pullFull=0,PREC=null,PULLED=false;
 /* i documenti del cloud si chiedono già durante l'animazione iniziale: a home aperta notizie e prezzi sono pronti */
-function preCloud(){if(state.pendingCfg||!Cloud.on()||outbox.length)return;PREC={at:Date.now(),p:fetch(Cloud.u('?select=col,id,data&id=not.in.(trade,trade_figi,trade_vol)'),{headers:Cloud.h()}).catch(()=>null)}}
+function preCloud(){if(state.pendingCfg||!Cloud.on()||outbox.length)return;PREC={at:Date.now(),p:fetch(Cloud.u('?select=col,id,data&col=neq.lungo&id=not.in.(trade,trade_figi,trade_vol)'),{headers:Cloud.h()}).catch(()=>null)}}
 async function pull(){if(!Cloud.on()||pulling||flushing||outbox.length)return;pulling=true;
   /* i documenti pesanti (notizie, test sullo storico, extra) si rileggono ogni 90 secondi, il resto ogni volta: meno traffico sul telefono */
   const full=Date.now()-pullFull>9e4;
-  try{const pc=PREC;PREC=null;let r=full&&pc&&Date.now()-pc.at<3e4?await pc.p:null;if(!r||!r.ok)r=await fetch(Cloud.u('?select=col,id,data'+(full?'&id=not.in.(trade,trade_figi,trade_vol)':'&col=in.(journal,watch,settings,quotes)')),{headers:Cloud.h()});if(!r.ok)throw new Error('HTTP '+r.status);
+  try{const pc=PREC;PREC=null;let r=full&&pc&&Date.now()-pc.at<3e4?await pc.p:null;if(!r||!r.ok)r=await fetch(Cloud.u('?select=col,id,data'+(full?'&col=neq.lungo&id=not.in.(trade,trade_figi,trade_vol)':'&col=in.(journal,watch,settings,quotes)')),{headers:Cloud.h()});if(!r.ok)throw new Error('HTTP '+r.status);
     const rows=await r.json();if(outbox.length)return;if(full)pullFull=Date.now();
-    const qr=rows.find(x=>x.col==='quotes'&&x.id==='latest');if(qr&&qr.data){const nq=!state.quotes||state.quotes.updated!==qr.data.updated;state.quotes=qr.data;if(nq)Live.dirty=true}
+    const qr=rows.find(x=>x.col==='quotes'&&x.id==='latest');if(qr&&qr.data){const nq=!state.quotes||state.quotes.updated!==qr.data.updated;const ox=state.openT&&state.items.find(i=>i.t===state.openT),g0=ox&&!!ichIntra(ox.t);state.quotes=qr.data;if(nq)Live.dirty=true;if(ox&&ox.c){if(!g0&&ichIntra(ox.t))ichRifai(ox);if(!ox.lg&&(ox._lgN||0)<12)lungo(ox)}}
     const er=rows.find(x=>x.col==='extras'&&x.id==='latest');if(er&&er.data&&(!state.extras||state.extras.updated!==er.data.updated)){state.extras=er.data;fermaVista(()=>{if(mergeExtras())renderRadar();try{renderDiary()}catch(e){}})}
     const nr=rows.find(x=>x.col==='extras'&&x.id==='news');if(nr&&nr.data&&(!state.news||state.news.updated!==nr.data.updated)){state.news=nr.data;fermaVista(()=>{paintNews();renderSalute();try{renderToday()}catch(e){}})}
     const an=rows.find(x=>x.col==='extras'&&x.id==='analisti');if(an&&an.data&&(!state.an||state.an.updated!==an.data.updated)){state.an=an.data;paintNews()}
@@ -1879,22 +1879,23 @@ function grafRead(x){const P=x.c&&protSerie(x),m=x.m||{};if(!P||!(m.sma200>0))re
 /* per gli ETF da tenere anni gli indicatori di breve partono spenti e hanno una scelta a parte */
 function ichView(x){const s=state.ich;return etfGr(x)?{...s,st:s.est,rsi:s.ersi}:s}
 function ichHTML(x,full){const L=x.c.length,st=ichView(x);
-  const chips=ICH_R.filter(a=>a[0]==='1G'?!!ichIntra(x.t):a[1]>=1e9?L>126:L>a[1]).map(a=>`<button type="button" data-ich-r="${a[0]}" class="${a[0]===(st.r==='1G'&&!ichIntra(x.t)?'3M':st.r)?'on':''}">${a[0]}</button>`).join('');
-  const IG=st.r==='1G'&&ichIntra(x.t),hasVol=!IG&&Array.isArray(x.v)&&x.v.length===L,okS=!IG&&L>=50,okR=IG?IG.c.length>20:L>40,okP=!IG&&protSerie(x),bV=hasVol?`<button type="button" data-ich-vol class="${st.vol?'on':''}" aria-pressed="${st.vol}">Volumi</button>`:'',bS=!okR?'':`<button type="button" data-ich-rsi class="${st.rsi?'on':''}" aria-pressed="${st.rsi}">Slancio</button>`;   // sugli ETF lo slancio è l'ultimo
+  const chips=ICH_R.filter(a=>ichHa(x,a[0])).map(a=>`<button type="button" data-ich-r="${a[0]}" class="${a[0]===ichR(x,st.r)?'on':''}">${a[0]}</button>`).join('');
+  const IG=st.r==='1G'&&ichIntra(x.t),LG=ichLg(x,ichR(x,st.r)),hasVol=!IG&&!LG&&Array.isArray(x.v)&&x.v.length===L,okS=!IG&&!LG&&L>=50,okR=LG?false:IG?IG.c.length>20:L>40,okP=!IG&&!LG&&protSerie(x),bV=hasVol?`<button type="button" data-ich-vol class="${st.vol?'on':''}" aria-pressed="${st.vol}">Volumi</button>`:'',bS=!okR?'':`<button type="button" data-ich-rsi class="${st.rsi?'on':''}" aria-pressed="${st.rsi}">Slancio</button>`;   // sugli ETF lo slancio è l'ultimo
   return`<div class="ich" data-t="${esc(x.t)}"><div class="ichro"><span class="note" data-ichd></span><span class="num" data-ichc></span></div><div data-ichg></div><div class="note" data-icha style="margin:2px 0 0;font-size:12.5px"></div>
   ${(okS&&st.sma||st.st&&okP)?`<div class="note" style="margin:2px 0 0;font-size:12px">${okS&&st.sma?'<span data-sma="50" style="display:inline-block;color:var(--wn);margin-right:10px">— SMA50</span><span data-sma="200" style="display:inline-block;color:var(--dn)">— SMA200</span>':''}${st.st&&okP?`${okS&&st.sma?' &nbsp; ':''}<span style="color:var(--tx)">┄ Protezione</span>`:''}</div>`:''}
-  <div class="ichbar">${chips}<span class="sp"></span><button type="button" data-ich-full="${full?'close':'open'}" aria-label="${full?'Chiudi schermo intero':'Schermo intero'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full?'<path d="M6 6l12 12M18 6L6 18"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'}</svg></button><span class="ichbr"></span>${okS?`<button type="button" data-ich-sma class="${st.sma?'on':''}" aria-pressed="${st.sma}">Medie</button>`:''}${okP?`<button type="button" data-ich-st class="${st.st?'on':''}" aria-pressed="${st.st}">Protezione</button>`:''}${etfGr(x)?bV+bS:bS+bV}</div>${!IG&&L<50?`<div class="note" data-ichyoung style="font-size:12px;margin-top:4px">Quotata da ${L} sedute: ${okR?'le medie arrivano':'slancio e medie arrivano'} con più storia (${okR?'':'41 e '}50 sedute).</div>`:''}</div>`}
+  <div class="ichbar">${chips}<span class="sp"></span><button type="button" data-ich-full="${full?'close':'open'}" aria-label="${full?'Chiudi schermo intero':'Schermo intero'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full?'<path d="M6 6l12 12M18 6L6 18"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'}</svg></button><span class="ichbr"></span>${okS?`<button type="button" data-ich-sma class="${st.sma?'on':''}" aria-pressed="${st.sma}">Medie</button>`:''}${okP?`<button type="button" data-ich-st class="${st.st?'on':''}" aria-pressed="${st.st}">Protezione</button>`:''}${etfGr(x)?bV+bS:bS+bV}</div>${!LG&&!PUB&&Cloud.on()&&!x.lg&&L>252&&x._lgN?'<div class="note" data-ichatt style="font-size:12px;margin-top:4px">Gli anni passati arrivano fra qualche minuto.</div>':''}${!IG&&L<50?`<div class="note" data-ichyoung style="font-size:12px;margin-top:4px">Quotata da ${L} sedute: ${okR?'le medie arrivano':'slancio e medie arrivano'} con più storia (${okR?'':'41 e '}50 sedute).</div>`:''}</div>`}
 function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.querySelector('[data-ichg]');if(!x||!g)return;const st=ichView(x),full=box.closest('#ichFull')!=null;
-  const IN=st.r==='1G'?ichIntra(x.t):null,R=st.r==='1G'&&!IN?'3M':st.r;
-  let c=IN?IN.c:(x.c||[]).map(Number),D=IN?IN.t:seriesDates(x),V=Array.isArray(x.v)&&x.v.length===c.length?x.v:null;
+  const R=ichR(x,st.r),IN=R==='1G'?ichIntra(x.t):null,LG=IN?null:ichLg(x,R),NO=IN||LG;
+  let c=IN?IN.c:LG?LG.c:(x.c||[]).map(Number),D=IN?IN.t:LG?LG.D:seriesDates(x),V=!LG&&Array.isArray(x.v)&&x.v.length===c.length?x.v:null;
   const o=pxNow(x),lv=o.k==='live'||o.k==='rec'||o.k==='last',lq=liveQuote(x.t),qa=state.quotes&&state.quotes.q&&state.quotes.q[x.t],ms=lq?Date.parse(lq.at):lv&&qa?Date.parse(qa.at):0;   /* l'ultimo punto è il prezzo mostrato in alto */
-  if(lv&&ms&&o.p>0){const day=mktDay(x.t,ms);if(IN){if(day===mktDay(x.t,D[D.length-1])&&ms>D[D.length-1]){c=c.concat(o.p);D=D.concat(ms)}}
+  if(LG){const z=x.m.price>0?(lv&&o.p>0?o.p:x.m.price):0,q=lv&&ms?ms:Date.parse((x.asof||'')+'T12:00:00Z');if(z&&q>D[D.length-1]+432e5&&Math.abs(z/c[c.length-1]-1)<.5){c=c.concat(z);D=D.concat(q)}}
+  else if(lv&&ms&&o.p>0){const day=mktDay(x.t,ms);if(IN){if(day===mktDay(x.t,D[D.length-1])&&ms>D[D.length-1]){c=c.concat(o.p);D=D.concat(ms)}}
     else if(day>(x.asof||'9')){c=c.concat(o.p);if(D)D=D.concat(Date.parse(day+'T12:00:00Z'));if(V)V=V.concat(0)}else if(day===x.asof)c=c.slice(0,-1).concat(o.p)}
   const L=c.length;if(L<2||!c.every(q=>q>0&&isFinite(q))){g.innerHTML='';return}
   const spec=IN?['1G',L]:(ICH_R.find(a=>a[0]===R)||ICH_R[3]),n=Math.max(2,Math.min(L,spec[1]+1)),from=L-n,v=c.slice(from),base=IN&&IN.pc>0?IN.pc:v[0];
-  const W=330,H=full?Math.max(230,Math.round(W*innerHeight*.56/innerWidth)):206,pl=2,pr=46,pt=16,pb=20,vh=!IN&&st.vol&&V?38:0;
-  const s50=st.sma&&!IN?smaSeries(c,50).slice(from):null,s200=st.sma&&!IN?smaSeries(c,200).slice(from):null;
-  const PR=st.st&&!IN?protSerie(x):null,pv=PR?PR.v.concat(Array(Math.max(0,L-PR.v.length)).fill(PR.v[PR.v.length-1])).slice(from):null,pd=PR?PR.d.concat(Array(Math.max(0,L-PR.d.length)).fill(PR.d[PR.d.length-1])).slice(from):null,rv=st.rsi&&L>(IN?20:40)?rsiSerie(c).slice(from):null,RH=rv?88:0;
+  const W=330,H=full?Math.max(230,Math.round(W*innerHeight*.56/innerWidth)):206,pl=2,pr=46,pt=16,pb=20,vh=!NO&&st.vol&&V?38:0;
+  const s50=st.sma&&!NO?smaSeries(c,50).slice(from):null,s200=st.sma&&!NO?smaSeries(c,200).slice(from):null;
+  const PR=st.st&&!NO?protSerie(x):null,pv=PR?PR.v.concat(Array(Math.max(0,L-PR.v.length)).fill(PR.v[PR.v.length-1])).slice(from):null,pd=PR?PR.d.concat(Array(Math.max(0,L-PR.d.length)).fill(PR.d[PR.d.length-1])).slice(from):null,rv=!LG&&st.rsi&&L>(IN?20:40)?rsiSerie(c).slice(from):null,RH=rv?88:0;
   const p0=Math.min(base,...v),p1=Math.max(base,...v),gap=((p1-p0)||p1*.01)*.3,fit=a=>{const q=(a||[]).filter(z=>z!=null);return q.filter(z=>z>=p0-gap&&z<=p1+gap).length>=q.length/2?q:[]},all=[base,...v,...(pv||[]).filter(q=>q!=null),...fit(s50),...fit(s200)],mn=Math.max(Math.min(...all),p0-gap),mx=Math.min(Math.max(...all),p1+gap),cid='ichc'+(full?'F':'');   /* comanda il prezzo: medie e protezione allargano la scala al massimo del 30% per parte, il resto esce dal riquadro */
   [['50',s50],['200',s200]].forEach(([k,a])=>{const e=box.querySelector('[data-sma="'+k+'"]'),q=a&&a[n-1];if(e)e.textContent=q==null?'':'— SMA'+k+' '+f2(q)+(q>mx?' ↑ più in alto':q<mn?' ↓ più in basso':'')});
   const X=i=>pl+i/(n-1)*(W-pl-pr),Y=q=>pt+(1-(q-mn)/((mx-mn)||1))*(H-pt-pb-vh),up=v[n-1]>=base,col=up?'var(--up)':'var(--dn)';
@@ -1904,12 +1905,13 @@ function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.q
   let bars='';if(vh){const vs=V.slice(from).map(Number),vm=Math.max(...vs)||1,bw=Math.max(1,(W-pl-pr)/n*.62);bars=vs.map((q,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(H-pb-(q>0?q/vm:0)*vh).toFixed(1)}" width="${bw.toFixed(1)}" height="${((q>0?q/vm:0)*vh).toFixed(1)}" fill="var(--mu)" opacity=".28"/>`).join('')}
   const ax=D?[0,Math.round((n-1)/2),n-1].map((i,k)=>`<text x="${X(i)}" y="${H-5}" text-anchor="${k===0?'start':k===2?'end':'middle'}">${esc(IN?ichTime(D[from+i]):ichFmtDate(D[from+i],false))}</text>`).join(''):'';
   const grid=[.25,.5,.75].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${pt+(H-pt-pb-vh)*f}" y2="${pt+(H-pt-pb-vh)*f}" stroke="var(--bd)" stroke-width=".5" opacity=".7"/>`).join('');
+  let crisi='',ncr=0;if(LG&&D){let ux=-99;[['2000-03-24','2002-10-09','2000'],['2007-10-09','2009-03-09','2008'],['2020-02-19','2020-03-23','Covid'],['2022-01-03','2022-10-12','2022']].forEach(([a,b,n0])=>{const A=Date.parse(a),B=Date.parse(b),i=D.findIndex((d,k)=>k>=from&&d>=A);let j=-1;for(let k=from;k<L;k++)if(D[k]<=B)j=k;if(D[from]>A+40*864e5||i<0||j<i)return;const x0=X(i-from),x1=Math.max(X(j-from),x0+2.5);ncr++;crisi+=`<rect data-crisi="${n0}" x="${x0.toFixed(1)}" y="${pt}" width="${(x1-x0).toFixed(1)}" height="${H-pt-pb}" fill="var(--dn)" opacity=".16"/>`;const c0=(x0+x1)/2;if(c0-ux>26){ux=c0;crisi+=`<text class="chipl" x="${c0.toFixed(1)}" y="${pt-4}" text-anchor="middle">${n0}</text>`}})}
   let prot='';if(pv){prot=[1,-1].map(k=>`<path d="${ln(pv.map((q,i)=>pd[i]===k?q:null))}" fill="none" stroke="var(--tx)" stroke-width="1.3" stroke-dasharray="4 2.5" opacity=".8"/>`).join('');for(let i=1;i<n;i++)if(pd[i]&&pd[i-1]&&pd[i]!==pd[i-1]&&pv[i-1]!=null){const u=pd[i]>0,xx=X(i),yy=Math.max(pt+2,Math.min(H-pb-vh-2,Y(v[i])+(u?9:-9)));prot+=`<path class="flip" d="M${(xx-4.2).toFixed(1)} ${(yy+(u?4:-4)).toFixed(1)}h8.4l-4.2 ${u?-7.5:7.5}z" fill="${u?'var(--up)':'var(--dn)'}" stroke="var(--bg)" stroke-width=".8"/>`}}
   let slan='';if(rv){const y0=H+20,hh=RH-26,rn=rv[n-1],YR=q=>y0+(1-q/100)*hh;let d='',pen=false;rv.forEach((q,i)=>{if(q==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+YR(q).toFixed(1);pen=true});
     slan=`<rect x="${pl}" y="${YR(70)}" width="${W-pl-pr}" height="${YR(30)-YR(70)}" fill="var(--s2)" opacity=".55"/>${[70,30].map(q=>`<line x1="${pl}" x2="${W-pr}" y1="${YR(q)}" y2="${YR(q)}" stroke="var(--mu)" stroke-width=".6" stroke-dasharray="2 3" opacity=".7"/>${rn!=null&&Math.abs(YR(rn)-YR(q))<12?'':`<text x="${W-pr+4.5}" y="${YR(q)+3}">${q}</text>`}`).join('')}<path d="${d}" fill="none" stroke="var(--ac)" stroke-width="1.4" stroke-linejoin="round"/><text x="${pl+2}" y="${H+11}">Slancio (RSI)${IN?' della giornata: sopra 70 alto, sotto 30 basso':': sopra 70 ha corso molto, sotto 30 è sceso molto'}</text>${rn==null?'':`<circle class="rsnow" cx="${X(n-1)}" cy="${YR(rn)}" r="3" fill="var(--ac)"/><rect x="${W-pr+2}" y="${YR(rn)-7}" width="24" height="14" rx="4" fill="var(--ac)"/><text x="${W-pr+14}" y="${YR(rn)+3}" text-anchor="middle" style="fill:#0b0b0e;font-weight:700">${Math.round(rn)}</text>`}`}
   g.innerHTML=`<svg class="ichsvg" viewBox="0 0 ${W} ${H+RH}" role="img" aria-label="Grafico del prezzo, ${esc(R)}: trascina per leggere data e prezzo">
    <defs><linearGradient id="ichg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.32"/><stop offset="1" style="stop-color:${col};stop-opacity:0"/></linearGradient><clipPath id="${cid}"><rect x="0" y="${pt-3}" width="${W}" height="${H-pb-vh-pt+6}"/></clipPath></defs>
-   ${grid}${bars}<line x1="${pl}" x2="${W-pr}" y1="${Y(base)}" y2="${Y(base)}" stroke="var(--mu)" stroke-width=".8" stroke-dasharray="1.5 3.5" opacity=".8"/>${IN&&base!==v[0]&&Math.abs(Y(base)-Y(v[0]))>14?`<text class="chipl" data-ichpc x="${pl+1}" y="${Y(base)+(base>=v[0]?11:-4)}">chiusura precedente ${f2(base)}</text>`:''}
+   ${grid}${bars}${crisi}<line x1="${pl}" x2="${W-pr}" y1="${Y(base)}" y2="${Y(base)}" stroke="var(--mu)" stroke-width=".8" stroke-dasharray="1.5 3.5" opacity=".8"/>${IN&&base!==v[0]&&Math.abs(Y(base)-Y(v[0]))>14?`<text class="chipl" data-ichpc x="${pl+1}" y="${Y(base)+(base>=v[0]?11:-4)}">chiusura precedente ${f2(base)}</text>`:''}
    <path d="${area}" fill="url(#ichg)"/><g clip-path="url(#${cid})">${s200?`<path d="${ln(s200)}" fill="none" stroke="var(--dn)" stroke-width="1.2" opacity=".9"/>`:''}${s50?`<path d="${ln(s50)}" fill="none" stroke="var(--wn)" stroke-width="1.2" opacity=".9"/>`:''}
    ${prot}</g>${slan}
    <path d="${main}" fill="none" stroke="${col}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
@@ -1918,7 +1920,7 @@ function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.q
    <g data-ichx style="display:none"><line y1="${pt-6}" y2="${H-pb}" stroke="var(--tx)" stroke-width=".8" opacity=".75"/><circle r="4.2" fill="var(--bg)" stroke="${col}" stroke-width="2"/></g></svg>`;
   const abs=v[n-1]-base,pc=(v[n-1]/base-1)*100;
   box._g={W,pl,pr,pt,H,pb,n,v,X,Y,from,D,col,pc,abs,r:R,sma:!!s50,intra:!!IN,base,rv,pv};
-  const ah=box.querySelector('[data-icha]');if(ah){if(IN&&IN.ah){const q=(IN.ah.p/v[n-1]-1)*100;ah.innerHTML=`${IN.ah.k==='pre'?'Prima dell\'apertura':'Dopo la chiusura'}: <b class="num">${f2(IN.ah.p)}</b> <span class="num ${q>=0?'good':'bad'}">${sgn(q)}</span> alle ${esc(ichTime(IN.ah.at))} (ora italiana). Scambi con pochi volumi: il prezzo vero si vede alla riapertura.`}else ah.textContent=IN?'Orari in ora italiana. I dati possono avere qualche minuto di ritardo.':''}
+  const ah=box.querySelector('[data-icha]');if(ah){if(IN&&IN.ah){const q=(IN.ah.p/v[n-1]-1)*100;ah.innerHTML=`${IN.ah.k==='pre'?'Prima dell\'apertura':'Dopo la chiusura'}: <b class="num">${f2(IN.ah.p)}</b> <span class="num ${q>=0?'good':'bad'}">${sgn(q)}</span> alle ${esc(ichTime(IN.ah.at))} (ora italiana). Scambi con pochi volumi: il prezzo vero si vede alla riapertura.`}else ah.textContent=IN?'Orari in ora italiana. I dati possono avere qualche minuto di ritardo.':LG?(ncr?'Le fasce rosse sono i grandi cali della borsa americana. ':'')+'Dividendi inclusi.':''}
   ichRead(box,null)}
 function ichRead(box,i){const g=box._g,d=box.querySelector('[data-ichd]'),c=box.querySelector('[data-ichc]');if(!g||!d||!c)return;
   const idx=i==null?g.n-1:i,val=g.v[idx],pc=(val/g.base-1)*100,ab=val-g.base,cls=pc>=0?'good':'bad';
@@ -1930,6 +1932,18 @@ function ichMove(box,cx){const g=box._g,svg=box.querySelector('.ichsvg');if(!g||
   let i=Math.round(((cx-r.left)/r.width*g.W-g.pl)/(g.W-g.pl-g.pr)*(g.n-1));i=Math.max(0,Math.min(g.n-1,i));
   const gx=svg.querySelector('[data-ichx]');gx.style.display='';const ln=gx.querySelector('line'),dot=gx.querySelector('circle'),x=g.X(i);ln.setAttribute('x1',x);ln.setAttribute('x2',x);dot.setAttribute('cx',x);dot.setAttribute('cy',g.Y(g.v[i]));ichRead(box,i)}
 function ichEnd(box){const svg=box.querySelector('.ichsvg');if(svg){const gx=svg.querySelector('[data-ichx]');if(gx)gx.style.display='none'}ichRead(box,null)}
+/* STORICO LUNGO: 5 anni e tutta la vita in borsa. Un documento per titolo, chiesto solo quando apri la scheda (scanner/lungo.py) */
+function lgClean(d){const f=a=>{if(!a||typeof a!=='object'||!/^\d{4}-\d{2}-\d{2}$/.test(a.d0||'')||!Array.isArray(a.c)||!Array.isArray(a.g)||a.c.length<12||a.c.length>700||a.g.length!==a.c.length-1||!a.c.every(v=>typeof v==='number'&&v>0&&isFinite(v))||!a.g.every(v=>Number.isInteger(v)&&v>0&&v<2000))return null;
+    let t=Date.parse(a.d0+'T12:00:00Z');const D=[t];a.g.forEach(k=>{t+=k*864e5;D.push(t)});return Date.now()-t<45*864e5&&t<Date.now()+864e5?{c:a.c,D}:null};
+  const a=f(d&&d.a),w=f(d&&d.w);return a?{a,w}:null}
+async function lungo(x){if(PUB||!Cloud.on()||x._lgAt&&Date.now()-x._lgAt<4e4||x.lg)return;x._lgAt=Date.now();x._lgN=(x._lgN||0)+1;
+  try{const r=await fetch(Cloud.u('?select=data&col=eq.lungo&id=eq.'+encodeURIComponent(x.t)),{headers:Cloud.h()});if(!r.ok)return;const j=await r.json();if(!Array.isArray(j)||!j.length)return;
+    const z=state.items.find(i=>i.t===x.t);if(!z)return;z.lg=lgClean(j[0].data);if(z.lg)ichRifai(z)}catch(e){}}
+/* rimette i pulsanti quando arrivano la giornata o lo storico, senza spostare la pagina */
+function ichRifai(x){if(state.openT!==x.t||ichDrag)return;[['ichHost',false],['ichFull',true]].forEach(([id,f])=>{const h=$(id);if(h&&h.querySelector('.ich')&&!(f&&h.hidden))ichMount(h,x,f)})}
+function ichLg(x,r){return x.lg&&(r==='5A'?x.lg.w:r==='Tutto'?x.lg.a:null)}
+function ichHa(x,k){const L=x.c.length;return k==='1G'?!!ichIntra(x.t):k==='5A'?!!(x.lg&&x.lg.w):k==='Tutto'?x.lg?x.lg.a.D[0]<Date.now()-380*864e5||L>126&&L<=252:L>126&&L<=252:L>(ICH_R.find(a=>a[0]===k)||ICH_R[3])[1]}
+function ichR(x,r){return ichHa(x,r)?r:r==='1G'?'3M':r==='5A'&&ichHa(x,'Tutto')?'Tutto':x.c.length>252?'1A':r}
 function ichMount(host,x,full){host.innerHTML=ichHTML(x,full);ichRender(host.querySelector('.ich'))}
 function ichOpenFull(t){const x=state.items.find(i=>i.t===t),h=$('ichFull');if(!x||!Array.isArray(x.c)||!h)return;h.hidden=false;ichMount(h,x,true)}
 function ichCloseFull(){const h=$('ichFull');if(h){h.hidden=true;h.innerHTML=''}}
@@ -2079,7 +2093,7 @@ async function storia(x){x._st=1;try{const r=await fetch('data/s/'+encodeURIComp
     if(state.openT!==x.t||!$('sheet').classList.contains('on')||state.items.find(i=>i.t===x.t)!==x)return;const bx=$('sheet').querySelector('div'),y=bx.scrollTop,h=$('liteBox');if(!h)return;
     h.innerHTML='<div id="ichHost"></div>'+(etfGr(x)?'':grafRead(x));ichMount($('ichHost'),x,false);$('shRg').innerHTML=rangeBlock(x);$('shDec').innerHTML=decBlock(x);if(y>200)bx.scrollTop=y+Math.max(0,h.offsetHeight-150)}catch(e){}}
 function openSheet(t){
-  const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;noteRecent(t,x.isin);if(!x.c&&!x._st)storia(x);
+  const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;noteRecent(t,x.isin);if(!x.c&&!x._st)storia(x);lungo(x);
   state.openT=t;const o=pxNow(x),hp=o.p;
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
   const bar=(l,v,mx)=>v==null?'':`<div style="margin:8px 0"><div class="row between note"><span>${l}</span><span class="num">${f2(v)} / ${mx}</span></div><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div></div>`;

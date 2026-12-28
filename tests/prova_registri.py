@@ -16,6 +16,6 @@ chk(r == [("NVDA", "US67066G1040")], 'scheda in euro solo per i titoli esteri')
 # nel giro rapido nessuna riga stampa sigle o ISIN
 s = open(os.path.join(ROOT, 'scanner', 'scan.py'), encoding='utf-8').read(); i = s.index('def gem_targets'); q = s[i:]
 L = [l.strip()[:110] for l in q.split('\n') if 'print(' in l and re.search(r"\{(t|i|isin|tickers|watch|journal|tk)[}\[!:]", l)]; chk(not L, 'giro rapido: nessun titolo nelle stampe %s' % L[:3])
-for f in ('anni', 'analisti', 'dentro', 'gem', 'notizie', 'btp', 'notifiche'):
+for f in ('anni', 'analisti', 'dentro', 'lungo', 'gem', 'notizie', 'btp', 'notifiche'):
     s = open(os.path.join(ROOT, 'scanner', f + '.py'), encoding='utf-8').read().split('__main__')[0]; L = [l.strip()[:110] for l in s.split('\n') if 'print(' in l and re.search(r"\{(t|i|isin|e|ticker)[}!:]", l)]; chk(not L, f'{f}: nessun titolo nelle stampe {L[:2]}')
 print('TUTTO OK' if not bad else f'{bad} ERRORI'); sys.exit(bool(bad))
