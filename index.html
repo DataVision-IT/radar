@@ -1744,7 +1744,7 @@ function paintPx(){const M=new Map(state.items.map(i=>[i.t,i]));
   const was=+px.dataset.v||0;px.dataset.v=o.p;px.dataset.o=f2(o.p);ch.dataset.o=chgTxt(o);ch.dataset.c=pxCls(o);if(free){px.textContent=px.dataset.o;ch.textContent=ch.dataset.o;ch.className=ch.dataset.c}
   const ed=$('shEco');if(ed){ed.hidden=o.k!=='live'&&o.k!=='rec';ed.classList.toggle('live',o.k==='live')}
   if(was>0&&was!==o.p){eco(ed,o.p>was);const bx=document.querySelector('#ichHost .ich');if(bx&&!ichDrag&&free){ichRender(bx);ichEcho(bx,o.p>was)}}
-  const rg=$('shRg');if(rg){const h=rangeBlock(x);if(rg._h!==h){rg._h=h;rg.innerHTML=h}}
+  const rg=$('shRg');if(rg){const h=rangeBlock(x);if(rg._h!==h){rg._h=h;rg.innerHTML=h}}faVivo(x);
   const n=$('shAh');if(n){const h=ahLine(x.t);if(n._h!==h){n._h=h;n.innerHTML=h}}
   const b=$('shSt');if(b){const h=statusBlock(x);if(b._h!==h){b._h=h;b.innerHTML=h}}}
 function hhmm(iso){try{return dtf('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
@@ -1878,6 +1878,34 @@ function grafRead(x){const P=x.c&&protSerie(x),m=x.m||{};if(!P||!(m.sma200>0))re
   <p class="note" style="margin:8px 0 0"><b style="color:var(--tx)">Slancio</b> (RSI). Guarda le ultime 14 sedute: 70 vuol dire che circa il 70% del movimento è stato in salita, 30 che lo è stato solo il 30%.</p>
   <p class="note" style="margin:8px 0 0"><b style="color:var(--tx)">Quanto fidarsi.</b> ${S?`Provati su 20 anni e ${S.n}. Andamento e slancio descrivono quello che è successo: <b>non dicono se il prezzo salirà</b>, e a parità di oscillazione cambiano poco il rischio. `:'Sulle cripto non li abbiamo misurati. '}Comprare e vendere solo in base a questi segnali ha reso meno che tenere. Anche metterne insieme tre non aiuta: sono calcolati tutti sullo stesso prezzo, quindi si ripetono. Il passato non garantisce il futuro.</p>
   ${x.s==='ETF'?'<p class="note" style="margin:8px 0 0"><b style="color:var(--tx)">Se tieni questo ETF per molti anni o con un piano di accumulo,</b> non ti servono per vendere.</p>':''}</details></div>`}
+/* FIN DOVE PUÒ ARRIVARE: la fascia di prezzo più probabile fra 5 e 21 sedute, in euro sui tuoi soldi, e la pagella che dice quante volte ci abbiamo preso.
+   L'oscillazione (vg) la calcola lo scanner sulle sole sedute chiuse; tabella e prova sul passato in scanner/fascia.py e GUIDA.md. Dice quanto può muoversi, non se salirà */
+const FA_TAB={5:[[-1.576,-0.442,0.104,0.706,1.632],[-1.781,-0.513,0.128,0.736,1.652],[-1.736,-0.517,0.12,0.715,1.67],[-1.668,-0.529,0.067,0.657,1.633],[-1.616,-0.524,0.051,0.632,1.614],[-1.553,-0.559,-0.006,0.514,1.616]],21:[[-1.884,-0.444,0.219,0.875,2.039],[-1.795,-0.468,0.223,0.85,1.786],[-1.743,-0.472,0.2,0.824,1.769],[-1.688,-0.515,0.125,0.734,1.672],[-1.596,-0.496,0.1,0.7,1.626],[-1.625,-0.589,-0.024,0.531,1.594]]},FA_BIN=[.004,.008,.013,.02,.03],FA_PROVA={5:[89.5,48.4],21:[88.6,47.9]};
+var FA={h:21};try{const o=JSON.parse(localStorage.getItem('ar_fascia')||'{}');if(o.h===5)FA.h=5;if(o.e>=1&&o.e<=1e6)FA.e=+o.e}catch(e){}
+function faOf(x,h){const v=x&&+x.vg,p=x&&x.m?+pxNow(x).p:0;if(PUB||!(v>5e-5&&v<.5)||!(p>0)||x.dom==='CRYPTO'||/-USD$/.test(x.t))return null;const q=FA_TAB[h][FA_BIN.filter(b=>v>=b).length],k=v*Math.sqrt(h);return{p,k,r:q.map(a=>Math.exp(a*k)),P:q.map(a=>p*Math.exp(a*k))}}
+function faSvg(x,h,o){const A=(x.c||x.spark||[]).slice(-42).map(Number).filter(v=>v>0);if(A.length<10)return'';A[A.length-1]=o.p;
+  const W=330,H=150,X0=196,X1=262,G=[...A,...o.P],mn=Math.min(...G),mx=Math.max(...G),Y=v=>10+(1-(v-mn)/((mx-mn)||1))*(H-24),X=i=>i/(A.length-1)*X0,n=12;
+  const lato=(i,su)=>Array.from({length:n+1},(_,k)=>{const t=(su?k:n-k)/n;return(X0+t*(X1-X0)).toFixed(1)+' '+Y(o.p*Math.exp(Math.log(o.r[i])*Math.sqrt(t))).toFixed(1)}),cono=(a,b)=>'M'+lato(b,1).concat(lato(a,0)).join('L')+'Z';
+  let y4=Y(o.P[4])+4,y0=Y(o.P[0])+4,ym=Y(o.p)+4;if(ym-y4<14)y4=ym-14;if(y0-ym<14)y0=ym+14;
+  return`<svg viewBox="0 0 ${W} ${H+12}" width="100%" style="display:block;margin-top:8px" role="img" aria-label="Prezzo degli ultimi due mesi e fascia più probabile: fra ${f2(o.P[0])} e ${f2(o.P[4])}"><path d="${cono(0,4)}" fill="var(--ac)" opacity=".16"/><path d="${cono(1,3)}" fill="var(--ac)" opacity=".3"/><path d="${A.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--tx)" stroke-width="1.7" stroke-linejoin="round"/><circle cx="${X0}" cy="${Y(o.p).toFixed(1)}" r="3" fill="var(--ac)"/><path d="M${X0} ${Y(o.p).toFixed(1)}H${X1}" stroke="var(--mu)" stroke-width="1" stroke-dasharray="3 3"/><text x="${X1+6}" y="${y4.toFixed(1)}" style="fill:var(--tx)">${f2(o.P[4])}</text><text x="${X1+6}" y="${ym.toFixed(1)}">${f2(o.p)}</text><text x="${X1+6}" y="${y0.toFixed(1)}" style="fill:var(--tx)">${f2(o.P[0])}</text><text x="0" y="${H+6}">due mesi fa</text><text x="${X0}" y="${H+6}" text-anchor="middle">oggi</text><text x="${X1+6}" y="${H+6}">${h===5?'fra 7 giorni':'fra un mese'}</text></svg>`}
+function faEur(o){const e=FA.e||500,n=v=>nfmt(v*e,e<100?2:0)+' €',l=(a,b)=>`fra <b class="num" style="color:var(--tx)">${n(a)}</b> e <b class="num" style="color:var(--tx)">${n(b)}</b>`;
+  return`<p style="margin:8px 0 0;font-size:14.5px;line-height:1.5"><b>9 volte su 10</b> avresti ${l(o.r[0],o.r[4])}.</p><p class="note" style="margin:4px 0 0;line-height:1.5">1 volta su 2 fra ${n(o.r[1])} e ${n(o.r[3])}. 1 volta su 20 anche meno di ${n(o.r[0])}: chiediti se ti andrebbe bene.</p>`}
+function faPag(){const G=state.pag,riga=(h,l)=>{const g=G&&G[h],n=g&&+g.n>0?+g.n:0,ok=n>=200&&+g.a<=n;return`<div class="grr"><b>${l}</b><div class="row between" style="font-size:13.5px;margin-top:4px"><span class="note">Promesso</span><b class="num">90 su 100</b></div><div class="row between" style="font-size:13.5px"><span class="note">Riuscito dal 2019 a oggi</span><b class="num">${nfmt(FA_PROVA[h][0],1)}</b></div><div class="row between" style="font-size:13.5px"><span class="note">Riuscito dal vivo${ok?` (${nfmt(n,0)} previsioni)`:''}</span><b class="num">${ok?nfmt(g.a/n*100,1):'in attesa'}</b></div></div>`},d=G&&/^\d{4}-\d{2}-\d{2}$/.test(G.dal||'')?G.dal.slice(8,10)+'/'+G.dal.slice(5,7):'';
+  return riga(5,'Una settimana')+riga(21,'Un mese')+`<p class="note" style="margin:10px 0 0"><b style="color:var(--tx)">Dal vivo.</b> ${d?`Dal ${d} l'app scrive`:'L\'app scrive'} ogni giorno la previsione di tutti i titoli e poi controlla com'è andata. I primi risultati arrivano dopo una settimana e dopo un mese di borsa; per un giudizio servono almeno 20 giorni diversi.</p>
+  <p class="note" style="margin:8px 0 0"><b style="color:var(--tx)">Dove sbaglia.</b> Nei crolli improvvisi. Le previsioni a un mese fatte a febbraio 2020, prima del Covid, sono riuscite solo 21 volte su 100. Quelle di febbraio e marzo 2025 circa 76.</p>
+  <p class="note" style="margin:8px 0 0"><b style="color:var(--tx)">Come funziona.</b> Guarda quanto si è mosso il titolo nell'ultimo anno, contando di più le ultime settimane. Se è agitato la fascia si allarga. Provata su 857 titoli ed ETF di oggi: mancano le società fallite, quindi per i titoli fragili può essere un po' ottimista.</p>`}
+function faBlock(x){const o=faOf(x,FA.h);if(!o)return'';const cur=curOf(x.t),er=x.x&&x.x.er?daysTo(x.x.er):99,conti=er>=0&&er<=(FA.h===5?7:31);
+  if(o.r[4]-o.r[0]<.006)return`<div class="card" id="faBox" style="margin-top:12px"><b>Fin dove può arrivare</b><p class="note" style="margin:6px 0 0">Si muove pochissimo: in un mese resta quasi sempre entro ${f2((faOf(x,21).r[4]-1)*100)}% da qui.</p></div>`;
+  return`<div class="card" id="faBox" style="margin-top:12px"><b>Fin dove può arrivare</b><div class="sn" style="margin-top:8px"><button type="button" data-fah="5" class="${FA.h===5?'on':''}" aria-pressed="${FA.h===5}">Una settimana</button><button type="button" data-fah="21" class="${FA.h===21?'on':''}" aria-pressed="${FA.h===21}">Un mese</button></div>
+  <div id="faSvg">${faSvg(x,FA.h,o)}</div>
+  <div class="row" style="gap:8px;margin-top:10px;align-items:center"><label for="faE" style="margin:0;font-size:14.5px;color:var(--tx)">Se metti</label><input id="faE" type="number" inputmode="decimal" min="1" max="1000000" value="${FA.e||500}" style="width:110px"><span>€</span></div><div id="faTx">${faEur(o)}</div>
+  ${conti?`<p class="note" style="margin:8px 0 0;color:var(--wn)">Presenta i conti ${er===0?'oggi':er===1?'domani':'fra '+er+' giorni'}: può saltare fuori dalla fascia più facilmente.</p>`:''}
+  <p class="note" style="margin:8px 0 0">Dice quanto può muoversi, <b style="color:var(--tx)">non se salirà</b>.${cur!=='€'?' Il cambio con l\'euro non è contato.':''}</p>
+  <details class="pdet" style="margin-top:8px"><summary>La pagella: quante volte ci prende</summary><div id="faPg">${faPag()}</div></details></div>`}
+async function faCarica(){if(PUB||state.pag!==undefined&&!(Date.now()-(FA.at||0)>36e5))return;FA.at=Date.now();state.pag=state.pag||null;try{const j=await getJ('data/pagella.json'),ok=h=>j[h]&&['n','a','m','s','g'].every(k=>Number.isInteger(j[h][k])&&j[h][k]>=0);if(j&&ok(5)&&ok(21)){state.pag=j;const d=$('faPg');if(d)d.innerHTML=faPag()}}catch(e){}}
+function faVivo(x){const b=$('faBox');if(!b||document.activeElement&&document.activeElement.id==='faE')return;const o=faOf(x,FA.h);if(!o||!$('faTx'))return;const k=f2(o.p);if(b._k===k)return;b._k=k;$('faSvg').innerHTML=faSvg(x,FA.h,o);$('faTx').innerHTML=faEur(o)}
+document.addEventListener('input',e=>{if(!e.target||e.target.id!=='faE')return;const v=num(e.target.value),x=state.items.find(i=>i.t===state.openT);if(!(v>=1&&v<=1e6)||!x)return;FA.e=Math.round(v*100)/100;lsSet('ar_fascia',{h:FA.h,e:FA.e});const o=faOf(x,FA.h);if(o&&$('faTx'))$('faTx').innerHTML=faEur(o)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fah]');if(!b)return;FA.h=+b.dataset.fah===5?5:21;lsSet('ar_fascia',{h:FA.h,e:FA.e});const x=state.items.find(i=>i.t===state.openT),c=$('shFa');if(x&&c)c.innerHTML=faBlock(x)});
 /* per gli ETF da tenere anni gli indicatori di breve partono spenti e hanno una scelta a parte */
 function ichView(x){const s=state.ich;return etfGr(x)?{...s,st:s.est,rsi:s.ersi}:s}
 function ichHTML(x,full){const L=x.c.length,st=ichView(x);
@@ -2095,7 +2123,7 @@ async function storia(x){x._st=1;try{const r=await fetch('data/s/'+encodeURIComp
     if(state.openT!==x.t||!$('sheet').classList.contains('on')||state.items.find(i=>i.t===x.t)!==x)return;const bx=$('sheet').querySelector('div'),y=bx.scrollTop,h=$('liteBox');if(!h)return;
     h.innerHTML='<div id="ichHost"></div>'+(etfGr(x)?'':grafRead(x));ichMount($('ichHost'),x,false);$('shRg').innerHTML=rangeBlock(x);$('shDec').innerHTML=decBlock(x);if(y>200)bx.scrollTop=y+Math.max(0,h.offsetHeight-150)}catch(e){}}
 function openSheet(t){
-  const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;noteRecent(t,x.isin);if(!x.c&&!x._st)storia(x);lungo(x);
+  const x=state.items.find(i=>i.t===t);if(!x)return;const m=x.m,s=x.sc;noteRecent(t,x.isin);if(!x.c&&!x._st)storia(x);lungo(x);faCarica();
   state.openT=t;const o=pxNow(x),hp=o.p;
   const stop=m.price-2*m.atr,risk=m.price-stop,t2=m.price+2*risk,t3=m.price+3*risk;
   const bar=(l,v,mx)=>v==null?'':`<div style="margin:8px 0"><div class="row between note"><span>${l}</span><span class="num">${f2(v)} / ${mx}</span></div><div class="bar"><i style="width:${Math.min(100,v/mx*100)}%"></i></div></div>`;
@@ -2106,6 +2134,7 @@ function openSheet(t){
   ${x.c?'<div id="ichHost"></div>'+(etfGr(x)?'':grafRead(x)):'<div id="liteBox">'+liteChart(x.spark)+'</div>'}
   ${etfGr(x)?`<div id="shVer">${etfVerdict(x)}</div>`:''}
   <div id="shRg">${rangeBlock(x)}</div>
+  <div id="shFa">${faBlock(x)}</div>
   <div id="shNews">${newsBlock(x.t)}</div>
   ${etfGr(x)?'':`<div id="shVer">${verdictBlock(x,stop,risk,t2,t3)}</div>`}${calcioNote(x)}
   <div id="shDec">${decBlock(x)}</div>

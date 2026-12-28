@@ -100,6 +100,14 @@ def main():
         M = J("data/market.json"); r, n = mercato(M, now, memo); nuovo.update(n)
         app["sig"] = {x["t"]: [(s := scan.score(x, x["m"]))["signal"], s["total"]] for x in M["items"] if x.get("m") and x["t"] not in scan.CALCIO}; print("[coerenza]", M.get("updated"), n); return r
     prova("mercato", m); prova("segnali", lambda: segnali(J("data/signals.json"), now))
+    def pg():
+        P = J("data/pagella.json"); o = ["pagella delle previsioni ferma"] if eta(P.get("updated"), now) > 80 else []
+        for h in ("5", "21"):
+            q = P.get(h) or {}; n = q.get("n", 0)
+            if not 0 <= q.get("s", 0) <= n or not 0 <= q.get("m", 0) <= q.get("a", 0) <= n: o.append("pagella a %s sedute: conti che non tornano" % h)
+            elif q.get("g", 0) >= 20 and not 80 <= 100 * q["a"] / n <= 97: o.append("pagella a %s sedute: promesso 90 su 100, riuscito %.0f" % (h, 100 * q["a"] / n))
+        return o
+    prova("pagella", pg)
     if nuvola:
         def b(): B = scan.cloud_get("backtest", "latest"); app["bt"] = B; return storico(B, now)
         prova("storico", b)

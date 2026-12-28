@@ -937,3 +937,11 @@ Nella scheda di un ETF: **Cosa c'è dentro** (azioni/obbligazioni, primi dieci t
 - **Riquadro attorno all'icona all'avvio:** è l'icona installata il 16/12 (#111114). Quella giusta è online dal 23/12: arriva quando Chrome aggiorna l'app installata, o reinstallandola.
 - **Elenco dei titoli in parole comuni**, niente quadrato azzurro al tocco, punto verde solo per i prezzi in diretta.
 - **Tokyo e Hong Kong senza la chiusura di oggi:** la fonte dava gli scambi ma non il prezzo e il controllo confrontava solo i titoli fra loro. Ora un giorno con scambi e senza prezzo si ricostruisce dalle barre orarie (`SENZA_CHIUSURA`), per ogni Borsa. Può scostarsi di pochi millesimi dalla chiusura ufficiale, che la sostituisce appena arriva.
+
+### Fin dove può arrivare, e la pagella (29/12/2026)
+
+- **Cosa dice:** nella scheda di ogni titolo o ETF, la fascia di prezzo più probabile fra una settimana (5 sedute) e un mese (21), e quanto diventerebbero i tuoi soldi. Non dice se salirà.
+- **Calcolo:** `scanner/fascia.py`. Oscillazione delle ultime 250 sedute chiuse (40% e 30% medie che pesano di più il periodo recente, 30% tutto l'anno, salti smussati), moltiplicata per i gradini di `TAB`, diversi per sei fasce di oscillazione. Lo scanner scrive l'oscillazione in `vg`; l'app usa la stessa tabella (un test le confronta).
+- **Prova sul passato:** 857 titoli ed ETF, regola imparata fino al 2018, provata su circa 300.000 casi dal 2019. Promesso 90 su 100: riuscito 89,5 a una settimana e 88,6 a un mese. Promesso 50: 48,4 e 47,9. Sbaglia nei crolli: previsioni a un mese di febbraio 2020 riuscite 21 su 100, febbraio e marzo 2025 circa 76. Mancano le società fallite.
+- **Pagella dal vivo:** `data/previsioni.json` tiene le previsioni in attesa, `data/pagella.json` il riassunto che legge l'app. Una previsione scritta non si cambia e si misura una volta sola; un titolo sparito finisce fra i «persi». Solo titoli già pubblici. Il controllo della notte avvisa se, dopo 20 giorni diversi, il 90 promesso esce da 80-97.
+- Prova: `tests/prova_fascia.py`.

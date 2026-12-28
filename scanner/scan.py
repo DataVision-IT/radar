@@ -28,6 +28,7 @@ import analisti
 import aziende as aziendemod
 import anni
 import dentro
+import fascia
 import lungo
 import notifiche
 
@@ -47,6 +48,7 @@ MIB = set()
 PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VWCE.MI"} | BIG | {"ANT"}
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
+PREV, PAG = ROOT / "data" / "previsioni.json", ROOT / "data" / "pagella.json"     # fin dove può arrivare: previsioni in attesa e pagella
 FUND_MAX_AGE = timedelta(hours=20)
 MEM_AZ = ROOT / "data" / "aziende.json"     # bilanci e date già letti, anche di chi non è più in elenco
 FUND_KEEP = timedelta(days=12)       # se la fonte non risponde i bilanci già letti restano validi per qualche giorno
@@ -982,6 +984,9 @@ def pack(rows, watch_t):
         it["asof"] = s["d"][-1]
         an = andamento(r["t"], s)
         if an: it["an"] = an
+        if not r["t"].endswith("-USD"):
+            vg = fascia.oscillazione(s["c"] if bar_complete(r["t"], s["d"][-1]) else s["c"][:-1])
+            if vg: it["vg"] = round(vg, 5)
         dq = list(s.get("dq") or [])
         if ref and not r["t"].endswith("-USD") and s["d"][-1][:10] < data_attesa(r["t"], ref):
             dq.insert(0, f"ultimo prezzo del {s['d'][-1][8:10]}/{s['d'][-1][5:7]}, mentre le altre quotazioni sono del {ref[8:10]}/{ref[5:7]}: titolo poco scambiato o dato in ritardo, il prezzo può non essere aggiornato")
@@ -1706,6 +1711,11 @@ def main():
     for i in items:   # letto solo perché lo segui tu: nel file pubblico non deve vedersi
         if (AZ.get(i["t"]) or {}).get("priv"):
             i.pop("cal", None); i.get("x", {}).pop("er", None); i.get("x", {}).pop("ex", None)
+    try:
+        pv = fascia.aggiorna(load_json(PREV), [i["t"] for i in items], lambda t: (rows.get(t) or {}).get("ser"), bar_complete, datetime.now(timezone.utc).date())
+        PREV.write_text(json.dumps(pv, separators=(",", ":"))); pg = fascia.pagella(pv, datetime.now(timezone.utc).isoformat()); PAG.write_text(json.dumps(pg, separators=(",", ":")))
+        print("[pagella] " + ", ".join(f"{h} sedute: {pg[str(h)]['n']} misurate, {pg[str(h)]['att']} in attesa" for h in fascia.H), file=sys.stderr)
+    except Exception as ex: print(f"[pagella] non aggiornata: {type(ex).__name__}: {ex}", file=sys.stderr)
     try:
         m_az = aziendemod.memoria(rows, {i["t"] for i in items}, mem_az, AZ, set(EXTRA) | (watch_t - {i["t"] for i in items})); MEM_AZ.write_text(json.dumps(m_az, separators=(",", ":")))
         print(f"[aziende] in memoria {len(m_az['t'])} società, {len(m_az['next'])} da leggere al prossimo giro", file=sys.stderr)

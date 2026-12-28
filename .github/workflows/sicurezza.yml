@@ -65,6 +65,7 @@ jobs:
       - run: python tests/prova_registri.py
       - run: python tests/prova_ricerca.py
       - run: python tests/prova_lungo.py
+      - run: python tests/prova_fascia.py
       - run: python tests/prova_notifiche.py
       - run: python tests/prova_impostazioni.py
       - run: python tests/prova_lettura_grafico.py
