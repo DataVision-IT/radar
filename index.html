@@ -1591,7 +1591,7 @@ function ahLine(t,corta){const a=ahOf(t);if(!a)return'';const d=mktDay('ENI.MI',
 function pxCls(o){return o.k==='old'?'num note':'num '+(o.chg>=0?'good':'bad')}
 function pxInner(x){const o=pxNow(x);return`<span class="num" style="font-weight:700">${f2(o.p)}</span> <span class="${pxCls(o)}" style="font-size:13px">${sgn(o.chg)}</span>${o.lab?`<span class="note" style="display:block;font-size:12px;line-height:1.35">${o.k==='live'||o.k==='rec'?`<i class="eco${o.k==='live'?' live':''}" aria-hidden="true"></i>`:''}${esc(o.lab)}</span>`:''}`}
 /* ECO RADAR: due onde dal punto a ogni cambio di prezzo vero (verde su, rosso giù). Fermo il prezzo, fermo il punto */
-function eco(e,up){if(!e)return;e.classList.remove('eco-u','eco-d');void e.offsetWidth;e.classList.add(up?'eco-u':'eco-d');setTimeout(()=>e.classList.remove('eco-u','eco-d'),1500)}
+function eco(e,up){if(!e)return;e.classList.remove('eco-u','eco-d');void e.offsetWidth;e.classList.add(up?'eco-u':'eco-d');clearTimeout(e._eT);e._eT=setTimeout(()=>e.classList.remove('eco-u','eco-d'),1500)}
 function ichEcho(bx,up){const g=bx&&bx.querySelector('svg.ichsvg'),c=g&&g.querySelector('.ichpulse');if(!c)return;g.querySelectorAll('.ecor').forEach(n=>n.remove());
   for(let k=0;k<2;k++){const r=document.createElementNS('http://www.w3.org/2000/svg','circle');r.setAttribute('class','ecor');r.setAttribute('cx',c.getAttribute('cx'));r.setAttribute('cy',c.getAttribute('cy'));r.setAttribute('r','4');r.setAttribute('stroke',up?'#4ade80':'#f87171');g.appendChild(r)}}
 /* minimo e massimo di oggi e delle 52 settimane, con la posizione del prezzo */

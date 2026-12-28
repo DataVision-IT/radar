@@ -936,3 +936,4 @@ Nella scheda di un ETF: **Cosa c'è dentro** (azioni/obbligazioni, primi dieci t
 - **Intro:** fondo e bordi dello stesso nero delle barre del telefono (#0b0b0d) in tutte le animazioni, lampo compreso.
 - **Riquadro attorno all'icona all'avvio:** è l'icona installata il 16/12 (#111114). Quella giusta è online dal 23/12: arriva quando Chrome aggiorna l'app installata, o reinstallandola.
 - **Elenco dei titoli in parole comuni**, niente quadrato azzurro al tocco, punto verde solo per i prezzi in diretta.
+- **Tokyo e Hong Kong senza la chiusura di oggi:** la fonte dava gli scambi ma non il prezzo e il controllo confrontava solo i titoli fra loro. Ora un giorno con scambi e senza prezzo si ricostruisce dalle barre orarie (`SENZA_CHIUSURA`), per ogni Borsa. Può scostarsi di pochi millesimi dalla chiusura ufficiale, che la sostituisce appena arriva.

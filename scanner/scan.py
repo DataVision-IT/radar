@@ -535,12 +535,15 @@ def data_quality(t, s, today=None):
     if not t.endswith("-USD") and sum(1 for x in v[-20:] if x == 0) >= 10: flags.append("scambi scarsi: molti giorni senza volumi, il prezzo può essere poco affidabile")
     return True, flags
 
+SENZA_CHIUSURA = {}   # titolo -> giorni recenti in cui la fonte dà gli scambi ma non il prezzo: la seduta c'è stata, va ricostruita
+
 def series_from_df(df, tickers):
     import pandas as pd
     multi = isinstance(df.columns, pd.MultiIndex); out = {}
     for t in tickers:
         try:
             sub = df[t] if multi else df
+            coda = sub.tail(15); SENZA_CHIUSURA[t] = [d.strftime("%Y-%m-%d") for d in coda.index[coda["Close"].isna() & (coda["Volume"] > 0)]]
             sub = sub.dropna(subset=["Open", "Close", "High", "Low"])          # senza il volume la seduta resta: buttarla falsava la variazione del giorno
             sub = sub.assign(Volume=sub["Volume"].fillna(0))
             if len(sub) < storia_minima(t, sub):   # quotazioni recenti: bastano pochi mesi se sono molto scambiate, con avviso e senza segnali
@@ -586,7 +589,8 @@ def market_of(t):
     return "US" if re.fullmatch(r"[A-Z]{1,5}", t) else t.rsplit(".", 1)[1] if re.search(r"\.[A-Z]{1,2}$", t) else None
 
 def missing_days(series, now=None, back=12):
-    """Sedute recenti che mancano, per titolo. Milano e USA: dal calendario. Altre borse: giorni che la maggior parte dei titoli di quella borsa ha."""
+    """Sedute recenti che mancano, per titolo. Milano e USA: dal calendario. Altre borse: giorni che la maggior parte dei titoli di quella borsa ha.
+    Ovunque: i giorni con scambi ma senza prezzo (il 28/12/2026 mancava la chiusura a tutta Tokyo e a tutta Hong Kong, e nessuno se ne accorgeva)."""
     from collections import Counter
     now = now or datetime.now(timezone.utc); by = {}
     for t in series:
@@ -599,7 +603,8 @@ def missing_days(series, now=None, back=12):
         else:
             cnt = Counter(d for t in T for d in series[t]["d"][-back:]); exp = [d for d in days if cnt[d] > len(T) * 0.5]
         for t in T:
-            have = set(series[t]["d"][-back - 3:]); miss = sorted(d for d in exp if d not in have and d > series[t]["d"][0])
+            have = set(series[t]["d"][-back - 3:]); vuoti = [d for d in SENZA_CHIUSURA.get(t, []) if d in days and bar_complete(t, d, now)]
+            miss = sorted(d for d in {*exp, *vuoti} if d not in have and d > series[t]["d"][0])
             if miss: out[t] = miss
     return out
 

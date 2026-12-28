@@ -95,4 +95,15 @@ def _ld(p, per='1mo'):
 _R = scan.repair_days(_S, now=_now, loader=_ld); _ok = all(s['d'][-1] == '2026-12-22' and s['c'][-1] == 51.5 and not s.get('dq') for s in _R.values()) and all(k == '5d' for _, k in _P)
 print(('ok   ' if _ok else 'FAIL ') + 'ieri manca a tutta la borsa: ricostruiti %d titoli su %d in %d letture' % (sum(s['d'][-1] == '2026-12-22' for s in _R.values()), len(_N), len(_P)))
 if not _ok: sys.exit(1)
+# tutta una borsa con gli scambi ma senza prezzo (Tokyo e Hong Kong il 28/12/2026): nessun titolo ha la seduta, ma il volume dice che c'è stata
+_n2 = _dt.datetime(2026, 12, 28, 20, 0, tzinfo=_dt.timezone.utc); _I = _pd.bdate_range(end='2026-12-28', periods=260); _T2 = ['7203.T', '4684.T', '0700.HK']; _na = float('nan')
+def _g(t):
+    d = _pd.DataFrame({'Open': 100.0, 'High': 101.0, 'Low': 99.0, 'Close': 100.0, 'Volume': 5e6}, index=_I); d.iloc[-1, :4] = _na
+    if t.endswith('HK'): d.iloc[-2] = _na      # Natale: né prezzo né scambi, non è una seduta
+    return d
+_S2 = scan.series_from_df(_pd.concat({t: _g(t) for t in _T2}, axis=1), _T2); _m = scan.missing_days(_S2, _n2); _p = scan.missing_days(_S2, _dt.datetime(2026, 12, 28, 5, 0, tzinfo=_dt.timezone.utc))
+def _l2(p, per='1mo'): return _pd.concat({t: _pd.DataFrame({'Open': 100.0, 'High': 100.0, 'Low': 85.0, 'Close': 85.0, 'Volume': 9.0}, index=_pd.date_range('2026-12-28 01:30', periods=6, freq='60min', tz='UTC')) for t in p}, axis=1)
+_R2 = scan.repair_days(_S2, now=_n2, loader=_l2); _ok = _m == {t: ['2026-12-28'] for t in _T2} and _p == {} and all(s['d'][-1] == '2026-12-28' and s['c'][-1] == 85 and not s.get('dq') for s in _R2.values()) and '2026-12-25' not in _R2['0700.HK']['d']
+print(('ok   ' if _ok else 'FAIL ') + "borsa intera senza prezzo ma con scambi: seduta ricostruita, feste e sedute in corso no %s %s" % (_m, _p))
+if not _ok: sys.exit(1)
 print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)
