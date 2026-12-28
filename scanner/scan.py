@@ -29,6 +29,7 @@ import aziende as aziendemod
 import anni
 import dentro
 import fascia
+import mercati
 import lungo
 import notifiche
 
@@ -48,6 +49,7 @@ MIB = set()
 PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VWCE.MI"} | BIG | {"ANT"}
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
+MERC = ROOT / "data" / "mercati.json"
 PREV, PAG = ROOT / "data" / "previsioni.json", ROOT / "data" / "pagella.json"     # fin dove può arrivare: previsioni in attesa e pagella
 FUND_MAX_AGE = timedelta(hours=20)
 MEM_AZ = ROOT / "data" / "aziende.json"     # bilanci e date già letti, anche di chi non è più in elenco
@@ -1711,6 +1713,10 @@ def main():
     for i in items:   # letto solo perché lo segui tu: nel file pubblico non deve vedersi
         if (AZ.get(i["t"]) or {}).get("priv"):
             i.pop("cal", None); i.get("x", {}).pop("er", None); i.get("x", {}).pop("ex", None)
+    try:
+        mc = mercati.aggiorna(load_json(MERC))
+        if mc: MERC.write_text(json.dumps(mc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    except Exception as ex: print(f"[mercati] non scritti: {type(ex).__name__}", file=sys.stderr)
     try:
         pv = fascia.aggiorna(load_json(PREV), [i["t"] for i in items], lambda t: (rows.get(t) or {}).get("ser"), bar_complete, datetime.now(timezone.utc).date())
         PREV.write_text(json.dumps(pv, separators=(",", ":"))); pg = fascia.pagella(pv, datetime.now(timezone.utc).isoformat()); PAG.write_text(json.dumps(pg, separators=(",", ":")))

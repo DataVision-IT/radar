@@ -24,6 +24,8 @@ def cambia(s, a, b):
 def leggi_marchio(cartella):
     m = json.load(open(os.path.join(QUI, cartella, "marchio.json"), encoding="utf-8"))
     if not re.fullmatch(r"[a-z]{2,8}", m["prefisso"]) or m["prefisso"] in ("ar", "tp"): raise SystemExit("marchio: prefisso di 2-8 lettere minuscole, diverso da ar e tp")
+    ct = m.get("contatti") or {}
+    if set(ct) - {"whatsapp", "telefono", "email", "orari"} or not re.fullmatch(r"(\d{8,15})?", ct.get("whatsapp", "")) or not re.fullmatch(r"(\+?\d{6,15})?", ct.get("telefono", "")) or not re.fullmatch(r"([\w.+-]+@[\w-]+(\.[\w-]+)+)?", ct.get("email", "")) or re.search(r'[<>"&\\]', ct.get("orari", "")): raise SystemExit("marchio: contatti non validi (whatsapp e telefono solo cifre)")
     if re.search(r'[<>"&\\]', m["nome"] + m["motto"] + m["stato"]) or re.search(r"<\s*(script|image|foreignObject|use|a)\b|\bon\w+\s*=|https?:|url\(", m["logo"], re.I): raise SystemExit("marchio: nome o logo con parti non ammesse")
     for a, b in m["colori"].items():
         if not all(re.fullmatch(r"#[0-9a-f]{6}|\d{1,3},\d{1,3},\d{1,3}", x) for x in (a, b)): raise SystemExit(f"marchio: colore non valido {a} {b}")
@@ -31,7 +33,7 @@ def leggi_marchio(cartella):
 
 def vesti(h, m):
     """Nome, logo, colori e carattere del cliente al posto dei nostri."""
-    dati = {k: m[k] for k in ("nome", "motto", "stato", "dimostrativa", "logo")}
+    dati = {k: m[k] for k in ("nome", "motto", "stato", "dimostrativa", "logo")}; dati["contatti"] = m.get("contatti") or {}
     h = cambia(h, "var MK=null;", "var MK=" + json.dumps(dati, ensure_ascii=False).replace("</", "<\\/") + ";")
     h, n = re.subn(r'(<div class="logo">\s*<svg viewBox="0 0 32 32" aria-hidden="true">).*?(</svg>)', lambda x: x.group(1) + m["logo"] + x.group(2), h, count=1, flags=re.S)
     if n != 1: raise SystemExit("marchio: logo in alto non trovato")

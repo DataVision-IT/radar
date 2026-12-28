@@ -13,9 +13,9 @@ chk('TradingRadar' not in H and 'TradingRadar' in P and 'var MK=null' in P, 'il 
 chk(not [c for c in M['colori'] if re.search(re.escape(c) + r'(?![0-9a-f,])', H)], 'nessun colore nostro rimasto')
 chk(not re.search(r"['\"`](ar|tp)_[a-zA-Z]", H.replace('ar_docs', '')), 'archivio del cliente separato')
 mf = json.loads(leggi('demo/manifest.webmanifest')); chk(mf['name'] == M['nome'] and mf['background_color'] == mf['theme_color'] == M['colori']['#0b0b0d'] and 'se-marchio-v' in leggi('demo/sw.js') and 'tp-prova' not in leggi('demo/sw.js'), 'icona, avvio e memoria del cliente')
-for k, v in (('nome', '<img src=x>'), ('logo', '<script>1</script>'), ('logo', '<circle onload=alert(1)>'), ('logo', "<path fill='url(http://x)'/>"), ('prefisso', 'ar')):
+for k, v in (('nome', '<img src=x>'), ('logo', '<script>1</script>'), ('logo', '<circle onload=alert(1)>'), ('logo', "<path fill='url(http://x)'/>"), ('prefisso', 'ar'), ('contatti', {'whatsapp': '39 333'}), ('contatti', {'telefono': 'javascript:1'}), ('contatti', {'email': '"><img>'}), ('contatti', {'sito': 'x'})):
     d = tempfile.mkdtemp(); json.dump({**M, k: v}, open(os.path.join(d, 'marchio.json'), 'w'))
-    try: pubblica.leggi_marchio(d); chk(False, 'marchio rovinato accettato: ' + v)
+    try: pubblica.leggi_marchio(d); chk(False, 'marchio rovinato accettato: ' + str(v))
     except SystemExit: pass
 class S(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -35,6 +35,9 @@ with sync_playwright() as p:
     pg.check('[data-mkp=oper]'); pg.uncheck('[data-mkp=piano]'); chk('AZIENDA A' in v() and 'AZIENDA B' not in v() and 'Capitale' not in v(), 'cambia con le scelte, le operazioni chiuse non ci sono')
     chk(pg.evaluate('INV.length') == 0, 'niente parte da solo'); pg.fill('#mkT', 'Solo questo'); pg.click('[data-mk-send]'); chk(pg.evaluate('INV') == ['Solo questo'], 'si invia esattamente quello che si legge'); chk(pg.inner_text('#fbMsg') == 'Fatto.', 'conferma')
     pg.click('[data-close]'); pg.evaluate("openLegal('privacy')"); L = pg.evaluate("document.getElementById('sheetBody').textContent"); pg.evaluate("openLegal('resp')"); L += pg.evaluate("document.getElementById('sheetBody').textContent"); chk('Manda un riepilogo' in L and 'non ci sono link pagati' in L and 'sei domande' not in L and 'undefined' not in L, 'condizioni adatte alla copia')
+    pg.evaluate("openSettings('aiuto')"); t = pg.inner_text('#sheetBody'); foto('aiuto'); chk('Risponde una persona, dal lunedì al venerdì' in t and all(x in t for x in ('WhatsApp', 'Chiama', 'Scrivi una mail')) and pg.locator('#sheetBody a[href]').count() == 0, 'assistenza: tre modi, nella demo nessun numero vero')
+    pg.click('[data-mk-finta="WhatsApp"]'); chk('dimostrazione' in pg.inner_text('#mkFin'), 'la demo lo dice'); pg.click('#sheetBody [data-set-open="studio"]'); chk(pg.locator('#mkT').count() == 1, 'dal contatto al riepilogo')
+    pg.evaluate("MK.dimostrativa=false;MK.contatti={whatsapp:'390000000000',telefono:'',email:'studio@esempio.it'};openSettings('aiuto')"); L2 = pg.evaluate("[...document.querySelectorAll('#sheetBody a')].map(a=>a.getAttribute('href'))"); chk(L2 == ['https://wa.me/390000000000', 'mailto:studio@esempio.it'], 'con i contatti veri: solo quelli compilati'); pg.evaluate("MK.dimostrativa=true;MK.contatti={orari:'dal lunedì al venerdì, 9-18'}")
     pg.evaluate("sessionStorage.clear()"); pg.goto(U + '?nointro'); pg.wait_for_timeout(600); pg.evaluate("openSettings('studio')"); chk('non ancora scritto' in v() and 'undefined' not in v() and 'NaN' not in v(), 'senza dati lo dice')
     chk(not [u for u in rq if '127.0.0.1' not in u and not u.startswith('data:')], 'nessuna connessione esterna'); chk(not er, 'nessun errore %s' % er[:2]); b.close()
 print('TUTTO OK' if not bad else f'{bad} ERRORI'); sys.exit(bool(bad))

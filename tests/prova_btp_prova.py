@@ -16,7 +16,7 @@ with sync_playwright() as p:
     ev("state.btp={}; renderPaper()")
     chk('991' in ev("$('paperList').innerHTML") and '1010,00' not in ev("$('paperList').innerHTML"), 'senza prezzo di mercato: vale quanto pagato')
     ev("state.plan.btp=[{id:'x',nom:'<b>',price:99},{id:'y',nom:1e12,price:99},{id:'z',nom:1000,price:-5}]; renderPaper()")
-    chk(ev("$('paperList').innerHTML") == '', 'BTP ostili o impossibili ignorati')
+    chk(ev("[...$('paperList').children].map(e=>e.id).join()") == 'praBox', 'BTP ostili o impossibili ignorati')
     ev("state.btp={IT0005716839:{p:101,d:'2026-12-18'}}; state.plan.btp=[{id:'b1',name:'BTP IT0005716839',nom:1000,price:99.09,mat:'2029-09-15'}]; const it=state.items[0]; state.plan.paper=[{id:'p1',t:it.t,price:it.m.price,amt:1000,date:new Date().toISOString().slice(0,10)}]; renderPaper()")
     h = ev("$('paperList').innerHTML")
     chk(h.count('Valore del portafoglio di prova') == 1 and 'BTP 1.010 €' in h, 'azioni e BTP: un solo totale con la ripartizione')

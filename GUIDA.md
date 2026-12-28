@@ -927,7 +927,7 @@ Nella scheda di un ETF: **Cosa c'è dentro** (azioni/obbligazioni, primi dieci t
 
 - **Versione gratuita:** link pagati ai broker, pronti ma spenti (`AFF`). Per accenderli: contratti, partita IVA, `LEGAL_VER` nuovo. Regole nel commento sopra `AFF`; `tests/prova_pubblica.py` le controlla.
 - **Parte a pagamento:** da decidere con la prova di gennaio. Nelle domande c'è «Per quale parte pagheresti?». Restano gratis per tutti il Controllo prima di comprare, i costi e l'esportazione dei propri dati: non si fa pagare la sicurezza e non si tengono in ostaggio i dati.
-- **Licenza col marchio del cliente:** senza link pagati. Dal 27/12/2026 c'è la copia dimostrativa in `/radar/demo/` con il marchio inventato «Studio Esempio». Per un cliente: cartella `marchi/NOME/` con `marchio.json` (nome, motto, colori, logo, prefisso dell'archivio), `python tools/icone_marchio.py marchi/NOME`, poi `python tools/pubblica.py DEST marchi/NOME`. In queste copie niente domande di prova e niente link ai broker; c'è «Manda un riepilogo»: il cliente sceglie cosa mettere, vede il testo, lo corregge e lo invia lui. Chi lo riceve diventa responsabile di quei dati: va scritto nel contratto.
+- **Licenza col marchio del cliente:** senza link pagati. Dal 27/12/2026 c'è la copia dimostrativa in `/radar/demo/` con il marchio inventato «Studio Esempio». Per un cliente: cartella `marchi/NOME/` con `marchio.json` (nome, motto, colori, logo, prefisso dell'archivio, contatti: whatsapp e telefono solo cifre, email, orari; quelli vuoti non compaiono), `python tools/icone_marchio.py marchi/NOME`, poi `python tools/pubblica.py DEST marchi/NOME`. In queste copie niente domande di prova e niente link ai broker; c'è «Manda un riepilogo»: il cliente sceglie cosa mettere, vede il testo, lo corregge e lo invia lui. Chi lo riceve diventa responsabile di quei dati: va scritto nel contratto.
 - Un blocco scritto solo nell'app si aggira, perché il codice è leggibile. Il pagamento vero passa dallo store o da un controllo su un server: si costruisce dopo aver scelto dove si vende.
 
 ### Controllo dal video (28/12/2026)
@@ -945,3 +945,11 @@ Nella scheda di un ETF: **Cosa c'è dentro** (azioni/obbligazioni, primi dieci t
 - **Prova sul passato:** 857 titoli ed ETF, regola imparata fino al 2018, provata su circa 300.000 casi dal 2019. Promesso 90 su 100: riuscito 89,5 a una settimana e 88,6 a un mese. Promesso 50: 48,4 e 47,9. Sbaglia nei crolli: previsioni a un mese di febbraio 2020 riuscite 21 su 100, febbraio e marzo 2025 circa 76. Mancano le società fallite.
 - **Pagella dal vivo:** `data/previsioni.json` tiene le previsioni in attesa, `data/pagella.json` il riassunto che legge l'app. Una previsione scritta non si cambia e si misura una volta sola; un titolo sparito finisce fra i «persi». Solo titoli già pubblici. Il controllo della notte avvisa se, dopo 20 giorni diversi, il 90 promesso esce da 80-97.
 - Prova: `tests/prova_fascia.py`.
+
+**Assistenza nella copia dei consulenti, 29/12/2026.** Impostazioni › «Parla con il tuo consulente»: WhatsApp, chiamata, mail e «Manda un riepilogo». Nella demo i pulsanti dicono che è una dimostrazione. Nell'app personale non c'è.
+
+### Mercati e conto di pratica (29/12/2026)
+
+- **Mercati** (scheda nel Radar, chiusa): indici, materie prime e valute da `scanner/mercati.py` → `data/mercati.json`; cripto dall'elenco. Solo da guardare: niente CFD, niente segnali. Se una materia prima salta perché cambia il contratto, la variazione del giorno non si mostra. Se la fonte salta la chiusura di un indice si usa l'ultima barra oraria (con il fuso di quella Borsa).
+- **Conto di pratica** (Diario › Prova): soldi finti, 10.000 € o la cifra scelta (`plan.praC`). Si compra ai prezzi veri, non più di quanto c'è; «Vendi» chiede conferma e mette l'operazione in `plan.paperCh` (ultime 60) con commissioni del broker scelto, Tobin tax e tasse stimate (26%, cripto 33%; per gli ETF le commissioni non riducono la tassa).
+- Prova: `tests/prova_mercati.py`.

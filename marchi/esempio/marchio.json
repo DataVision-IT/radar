@@ -5,6 +5,7 @@
   "motto": "I conti prima di comprare",
   "stato": "Demo",
   "dimostrativa": true,
+  "contatti": {"whatsapp": "", "telefono": "", "email": "", "orari": "dal lunedì al venerdì, dalle 9 alle 18"},
   "carattere": "system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif",
   "colori": {
     "#0b0b0d": "#0c1118", "#141417": "#141b24", "#1d1d22": "#1c2530", "#2c2c34": "#2b3643", "#34343c": "#34404e", "#1b1b20": "#18212b", "#19191d": "#17202a", "#121215": "#111820", "#26262c": "#26313d", "#17171b": "#161e28", "#3a3a42": "#3a4655",
