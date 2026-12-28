@@ -900,6 +900,10 @@ Limite: mancano le società fallite o acquisite, e provando tante regole una buo
 
 **Confronta con altri broker, 27/12/2026.** Pulsante in Costi e tasse, Regole del trading e Controllo, solo se comprare e vendere costa più dell'1% (non una soglia in euro: 5 € su 10.000 non sono tanti). Apre lo stesso ordine con i cinque broker, in ordine alfabetico, senza link e senza compensi (`cfrBtn`, `cfrOpen`). Dice anche quando cambiare non serve, perché conta l'importo.
 
+### Ricerca in alto e parole semplici (28/12/2026)
+
+La ricerca sta in cima al Radar. Mentre si scrive, il resto della pagina si nasconde e i risultati compaiono subito sotto; i filtri accesi non tolgono risultati; ✕ o il tasto indietro riportano alla pagina di prima. Nei testi: punteggio, punto d'ingresso, slancio, "Ultima settimana" al posto di score, setup, momentum, "Ultimi 1S". La riga "Milano in euro" dice da quale chiusura parte la percentuale, perché Milano e New York hanno festivi e orari diversi. Regola: ogni schermata si guarda con gli occhi di chi apre l'app per la prima volta (`tests/prova_ricerca.py`).
+
 ### Studia l'ETF (27/12/2026)
 
 Nella scheda di un ETF: **Cosa c'è dentro** (azioni/obbligazioni, primi dieci titoli, settori, quanti euro su 1.000 vanno nel primo, avviso se somiglia a un ETF che segui già) e **Nel momento peggiore** (calo più forte con i dividendi, tempo per recuperare, chi l'ha tenuto cinque anni per ogni giorno d'ingresso possibile). In **Confronta due ETF** ci sono i titoli in comune e il calo più forte. Lo scanner (`dentro.py`) legge pochi ETF per giro, prima quelli che segui, e li rilegge ogni due settimane; dati privati in `extras/dentro`, solo per uso personale. Limiti: niente Paesi (la fonte non li dà), somiglianza misurata solo sui primi dieci titoli, e quasi tutti gli ETF europei sono nati dopo il 2008: la scheda lo scrive.

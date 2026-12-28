@@ -29,7 +29,7 @@ with sync_playwright() as p:
     chk(ev("state.flt.rsi") == 'low', 'menu a tendina applica il filtro')
     pg.click('#fltReset'); pg.wait_for_timeout(100)
     chk(ev("fltCount()") == 0 and ev("$('fRsi').value") == '', 'pulsante Azzera')
-    ev("state.flt={rsi:'low',hi:'far',vol:'lo',trend:'below'}; state.q='zzzzzzzz'; renderRadar()")
+    ev("state.flt={rsi:'low',hi:'far',vol:'lo',trend:'below'}; state.q=''; state.sector='NIENTE'; renderRadar()")
     chk('azzerare i filtri' in ev("$('radarList').innerHTML"), 'nessun risultato: suggerisce di azzerare')
     chk(not errs, 'nessun errore JS %s' % errs[:2])
     b.close()

@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TradingRadar</title>
-<meta name="claude:search" content="TradingRadar è un cruscotto di trading e investimento personale: classifica azioni, ETF, obbligazioni, oro e materie prime, immobiliare e monetario con uno score 0-100, con un panorama di cosa è forte adesso, calcola la dimensione della posizione dallo stop-loss, divide il capitale tra ETF core, monetario e satellite e tiene un diario condiviso. Tema scuro, pensato per smartphone, con schede, grafici a linee e tab in basso. Simile a un radar di screening azionario con journal.">
+<meta name="claude:search" content="TradingRadar è un cruscotto di trading e investimento personale: classifica azioni, ETF, obbligazioni, oro e materie prime, immobiliare e monetario con un punteggio 0-100, con un panorama di cosa è forte adesso, calcola la dimensione della posizione dallo stop-loss, divide il capitale tra ETF core, monetario e satellite e tiene un diario condiviso. Tema scuro, pensato per smartphone, con schede, grafici a linee e tab in basso. Simile a un radar di screening azionario con journal.">
 <meta name="theme-color" content="#0b0b0d">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
@@ -73,7 +73,9 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .b-EVITA{background:color-mix(in srgb,var(--dn) 18%,transparent);color:var(--dn)}
 .b-NEUTRO{background:var(--s2);color:var(--mu)}
 .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.tag{font-size:11.5px;color:var(--mu);border:1px solid var(--bd);border-radius:5px;padding:1px 6px}.tag.hi{color:var(--ac);border-color:color-mix(in srgb,var(--ac) 55%,var(--bd));background:color-mix(in srgb,var(--ac) 10%,transparent)}.tag.wn{color:var(--wn);border-color:color-mix(in srgb,var(--wn) 55%,var(--bd))}
-.srow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px}.why{font-size:13.5px;margin:0 0 9px}.why b{color:var(--ac)}
+.srow{display:grid;grid-template-columns:1fr auto;gap:8px;margin:18px 0 10px;align-items:center}.srow b{font-size:17px}
+.cerca{position:relative;margin:2px 0 14px}.cerca>svg{position:absolute;left:14px;top:15px;width:22px;height:22px;fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;pointer-events:none}.cerca input{height:52px;padding:0 50px 0 46px;border:1.5px solid color-mix(in srgb,var(--ac) 70%,var(--bd));border-radius:14px;background:var(--s1);font-size:17px}.cerca input::placeholder{color:var(--tx);opacity:.72}.cerca input::-webkit-search-cancel-button{display:none}.cerca button{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:var(--mu);font-size:17px}.cerca button[hidden]{display:none}
+#t-radar.cercando :is(#hlCard,#todayCard,#mktCard,#btCard,#evCard,#liveCard,#legCard,#ordRow,#secChips,#fltBox){display:none!important}.why{font-size:13.5px;margin:0 0 9px}.why b{color:var(--ac)}
 .trsw{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 2px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--s1);color:var(--tx);font:inherit;font-size:14px;text-align:left}.trsw[hidden]{display:none}.trsw .note{margin-left:auto}.trsw i{flex:none;width:34px;height:20px;border-radius:10px;background:var(--bd);position:relative}.trsw i::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--mu);transition:transform .15s}.trsw[aria-pressed=true] i{background:color-mix(in srgb,var(--ac) 45%,transparent)}.trsw[aria-pressed=true] i::after{transform:translateX(14px);background:var(--ac)}.rgw{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}.rgw span{font-size:11.5px;line-height:1;color:var(--mu)}.ring{width:44px;flex:none;text-align:center}.ring b{display:block;font:600 22px/1 var(--serif)}.ring i{display:block;height:3px;background:var(--s2);margin-top:5px;border-radius:2px;overflow:hidden}.ring u{display:block;height:100%;text-decoration:none}
 .spark{width:96px;height:36px;flex:none}
 .avl{pointer-events:none}.av,button,summary,.chips{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -617,6 +619,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
   <div class="banner" id="saluteBar" hidden role="status"></div>
   <div class="banner" id="legalBar" hidden><b>Prima di usarla.</b> Strumento personale a scopo informativo e di studio: non è consulenza finanziaria né una raccomandazione a investire. Investire comporta il rischio di perdere parte o tutto il capitale. I dati arrivano da fonti gratuite e non ufficiali (Yahoo Finance tramite yfinance, SEC EDGAR) e possono essere ritardati, incompleti o errati. Segnali, punteggi e backtest non garantiscono risultati futuri. Verifica sempre prezzi, costi e tasse con il tuo broker prima di operare. <button class="btn sm" data-ack style="margin-top:8px">Ho capito</button></div>
   <div class="banner" id="demoBanner" style="display:none"><b>Modalità demo.</b> Prezzi e fondamentali sono <b>simulati</b> per mostrarti come funziona il radar: non sono quotazioni reali e non indicano cosa comprare. I dati veri arrivano dallo scanner Python (vedi README).</div>
+  <div class="cerca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" type="search" placeholder="Cerca un'azione o un ETF" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Cerca un'azione o un ETF per nome, sigla o ISIN"><button type="button" id="qX" aria-label="Cancella la ricerca" hidden>✕</button></div>
   <div id="hlCard"></div>
   <div id="todayCard"></div>
   <div id="mktCard"></div>
@@ -634,7 +637,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
       <p class="note" style="margin:8px 0 0">Nell'elenco, il bordo a sinistra ha lo stesso colore dell'etichetta: parla del trend lungo, non di oggi.</p><div id="legPast"></div>
       <p class="note" style="margin:8px 0 0">Sono i criteri del metodo, calcolati sui numeri del titolo. Non sono un consiglio personalizzato e non conoscono i tuoi obiettivi: la scelta resta tua.</p>
     </div></details>
-  <div class="srow"><input id="q" type="search" placeholder="Cerca ticker, nome o ISIN" autocomplete="off" aria-label="Cerca titolo"><select id="sortSel" aria-label="Ordina per" style="width:auto"><option value="score">Score</option><option value="rs">Forza relativa</option><option value="ins">Insider</option></select></div>
+  <div class="srow" id="ordRow"><b>Tutti i titoli</b><select id="sortSel" aria-label="Ordina per" style="width:auto"><option value="score">Per punteggio</option><option value="rs">I più forti</option><option value="ins">Comprati dai dirigenti</option></select></div>
   <div class="chips" id="secChips"></div>
   <details class="pdet" id="fltBox" style="margin:6px 0"><summary id="fltSum">Filtri</summary>
     <button type="button" class="trsw" id="trOnly" hidden></button>
@@ -652,7 +655,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
   <div id="radarList"></div>
   <div id="idxBox"></div>
   <div style="text-align:center"><button class="btn ghost" id="moreBtn" style="display:none">Mostra altri</button></div>
-  <p class="note" style="margin-top:12px">Lo score (0-100) combina fondamentali (40), trend (30), setup d'ingresso (20) e momentum (10). I segnali precoci (RS, base stretta, insider) non entrano nello score: servono a notare un titolo prima che parta. È uno strumento di screening, non una raccomandazione personalizzata: ogni ingresso passa dal Calcolatore e ha uno stop-loss scritto.</p>
+  <p class="note" style="margin-top:12px">Il punteggio (0-100) combina fondamentali (40), trend (30), punto d'ingresso (20) e slancio (10). I segnali precoci (più forte del mercato, prezzo in una fascia stretta, acquisti dei dirigenti) non entrano nel punteggio: servono a notare un titolo prima che parta. È uno strumento di screening, non una raccomandazione personalizzata: ogni ingresso passa dal Calcolatore e ha uno stop-loss scritto.</p>
 </section>
 
 <!-- ============ CANDELE ============ -->
@@ -1056,6 +1059,7 @@ state.stress=stressClean(lsGet('ar_stress',null));
 state.qz=qzClean(lsGet('ar_qz',null));
 state.rules=rulesClean(lsGet('ar_rules',null));
 state.cmp=cmpClean(lsGet('ar_cmp',null));
+var ICH_L={'1S':'Ultima settimana','1M':'Ultimo mese','3M':'Ultimi 3 mesi','6M':'Ultimi 6 mesi','1A':'Ultimo anno','Tutto':'Tutto lo storico'};
 var ICH_R=[['1G',0],['1S',5],['1M',21],['3M',63],['6M',126],['1A',252],['Tutto',1e9]],GG=['dom','lun','mar','mer','gio','ven','sab'];
 state.ich=ichClean(lsGet('ar_ich2',null));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1341,7 +1345,7 @@ function panorama(k){const C=Array.isArray(k.classes)?k.classes.filter(d=>d&&CLS
   <div style="margin-top:6px">${C.map(d=>`<button class="pano" data-sec="cls:${esc(d.c)}" aria-label="Mostra ${esc(d.c)}"><span class="pn">${esc(d.c)}</span><span class="badge ${ST_CLS[d.st]||'b-NEUTRO'}">${esc(ST_TXT[d.st]||'neutra')}</span><span class="num ${d.r3>=0?'good':'bad'}">${sgn(+d.r3||0)}</span><span class="note num">${+d.up||0}% sopra SMA200</span></button>`).join('')}</div>
   <p class="note" style="margin-top:6px">Rendimento mediano a 3 mesi (prezzi nella valuta di quotazione). Tocca una riga per vedere gli strumenti. Dice dove c'è slancio adesso, non cosa comprare: per decidere servono costi, tempi e rischio di ogni strumento.</p></details>`}
 function ring(v){const col=v>=70?'var(--up)':v>=55?'var(--wn)':'var(--mu)',w=Math.max(0,Math.min(100,+v||0));
-  return`<div class="ring" title="Score ${w} su 100"><b class="num" style="color:${col}">${w}</b><i><u style="width:${w}%;background:${col}"></u></i></div>`}
+  return`<div class="ring" title="Punteggio ${w} su 100"><b class="num" style="color:${col}">${w}</b><i><u style="width:${w}%;background:${col}"></u></i></div>`}
 function tagsOf(x){const t=[],m=x.m,s=x.sc,e=x.x||{},giu=(1-m.price/m.high52)*100,mx=!(giu>=.05)?'Al massimo di un anno':nfmt(giu,1)+'% sotto il massimo di un anno';
   if(etfGr(x)){const te=num(x.ter);if(te===te)t.push(['Costa '+f2(te)+'% l\'anno','']);if(x.pol==='acc'||x.pol==='dist')t.push([x.pol==='acc'?'Accumulazione':'Distribuzione','']);t.push([mx,'']);return t}
   if(s.breakout)t.push(['Breakout ×'+f2(m.volRatio)+' vol','']);if(s.pullback)t.push(['Pullback SMA50','']);
@@ -1385,23 +1389,23 @@ function renderRadar(){
   let L=state.items.slice();const q=state.q.trim().toLowerCase();
   if(q){const qi=q.replace(/\s+/g,''),ALT={v40a:'vnga40.mi',v60a:'vnga60.mi',v80a:'vnga80.mi',vwce:'vwce.mi',vwrl:'vwrl.mi'};
     L=L.filter(x=>x.t.toLowerCase().includes(q)||String(x.n).toLowerCase().includes(q)||(qi.length>=4&&String(x.isin||'').toLowerCase().includes(qi))||(ALT[qi]&&x.t.toLowerCase()===ALT[qi]))}
-  if(state.sector==='Segnali')L=L.filter(x=>x.sc.signal==='ENTRA'||x.sc.signal==='WATCH');
+  if(q);else if(state.sector==='Segnali')L=L.filter(x=>x.sc.signal==='ENTRA'||x.sc.signal==='WATCH');
   else if(state.sector==='Precoci')L=L.filter(EARLY);
   else if(String(state.sector).startsWith('cls:'))L=L.filter(x=>acOf(x)===state.sector.slice(4));
   else if(state.sector!=='Tutti')L=L.filter(x=>x.s===state.sector);
-  if(fltCount()){const f=state.flt;L=L.filter(x=>fltOk(x,f))}
+  if(fltCount()&&!q){const f=state.flt;L=L.filter(x=>fltOk(x,f))}
   const hasTr=trReady(),nT=L.length;if(hasTr&&state.trOnly&&!q)L=L.filter(trOk);const tb=$('trOnly');tb.hidden=!hasTr||!!q;if(hasTr){tb.setAttribute('aria-pressed',String(state.trOnly));tb.innerHTML=`<i aria-hidden="true"></i><span>Solo titoli su Trade Republic</span><span class="note">${state.trOnly&&nT>L.length?(nT-L.length)+' nascosti':''}</span>`}
   state.trHid=hasTr&&state.trOnly&&!q?nT-L.length:-1;$('fltSum').textContent=fltTxt();
   const key={score:x=>x.sc.total,rs:x=>x.rs||0,ins:x=>(x.x.ins&&x.x.ins.v)||0}[state.sort];const rk=x=>{if(!q)return 0;const t=x.t.toLowerCase(),b=t.split('.')[0],nm=String(x.n||'').toLowerCase();return t===q||b===q?0:b.startsWith(q)?1:t.includes(q)?2:nm.startsWith(q)||nm.includes(' '+q)?3:4};
   const EN=x=>x.sc.signal==='ENTRA'?1:0,FU=x=>x.fund||x.s==='ETF'?1:0;L.sort((a,b)=>rk(a)-rk(b)||key(b)-key(a)||b.sc.total-a.sc.total||EN(b)-EN(a)||FU(b)-FU(a)||(b.rs||0)-(a.rs||0));
   const ent=state.items.filter(x=>x.sc.signal==='ENTRA').length,pre=state.items.filter(EARLY).length,st=state.data.stats;
-  $('radarSum').textContent=(st?`Analizzati ${st.scanned} titoli su ${st.universe}, qui i migliori ${state.items.length}`:`${state.items.length} titoli scansionati`)+` · ${ent} con setup d'ingresso · ${pre} precoci`;
+  $('radarSum').textContent=q?(L.length?`${L.length} ${L.length===1?'risultato':'risultati'} fra i titoli analizzati`:''):(st?`Analizzati ${nfmt(st.scanned,0)} titoli, qui i ${nfmt(state.items.length,0)} più interessanti`:`${state.items.length} titoli analizzati`)+` · ${ent} da valutare · ${pre} con segnali precoci`;
   try{const lr=$('legRegime');if(lr)lr.innerHTML=state.market&&state.market.regime==='ribassista'?'<b>Oggi il mercato è ribassista:</b> la regola dell\'app è stare fermi o ridurre molto, anche davanti a un DA VALUTARE.':''}catch(e){}
-  renderFilters();if(fltCount())$('radarSum').textContent+=` · filtrati: ${L.length}`;
+  renderFilters();if(fltCount()&&!q)$('radarSum').textContent+=` · filtrati: ${L.length}`;
   const shown=L.slice(0,state.shown);
   $('radarList').innerHTML=shown.length?shown.map(x=>`<div class="card item s-${etfGr(x)?(x.m.price>x.m.sma200?'ENTRA':'WATCH'):esc(x.sc.signal)}" data-t="${esc(x.t)}"><div class="row">${ring(x.sc.total)}<div class="grow"><div class="row between"><span class="tk">${av(x)}${esc(x.t)}</span>${sigBadge(x)}</div><div class="nm">${esc(x.n)}${x.s?' · '+esc(SEC_LABEL[x.s]||x.s):''}</div></div></div>
     <div class="row between" style="margin-top:8px"><div data-px="${esc(x.t)}">${pxInner(x)}</div>${spark(x.c||x.spark||[])}</div>
-    <div class="tags">${tagsOf(x).map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div></div>`).join(''):`<div class="empty">Nessun titolo in questa vista${fltCount()?': prova ad azzerare i filtri':''}.</div>`;
+    <div class="tags">${tagsOf(x).map(t=>`<span class="tag ${t[1]}">${esc(t[0])}</span>`).join('')}</div></div>`).join(''):`<div class="empty">Nessun titolo in questa vista${fltCount()&&!q?': prova ad azzerare i filtri':''}.</div>`;
   const more=$('moreBtn');more.style.display=L.length>shown.length?'inline-block':'none';more.textContent=`Mostra altri ${Math.min(40,L.length-shown.length)} (restano ${L.length-shown.length})`}
 function spark(c){const a=c.slice(-60);if(a.length<2)return'';const up=a[a.length-1]>=a[0],mn=Math.min(...a),mx=Math.max(...a),w=96,h=36;
   const pts=a.map((x,i)=>(i/(a.length-1)*w).toFixed(1)+','+(h-2-(x-mn)/((mx-mn)||1)*(h-4)).toFixed(1)).join(' ');
@@ -1447,11 +1451,11 @@ function whyBlock(x){const e=x.x||{},o=[];
   if(x.rs!=null)o.push(`<p class="why"><b>Forza relativa ${esc(x.rs)}.</b> Negli ultimi 3-12 mesi ha fatto meglio del ${esc(x.rs)}% degli altri titoli analizzati.</p>`)
   return o.length?'<h3>Segnali precoci</h3><div class="card">'+o.join('')+'</div>':''}
 const ISIN_RE=/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
-const CLS_NOTE={'Obbligazioni':'Le obbligazioni si muovono in senso opposto ai tassi: se i tassi salgono i prezzi scendono, e più la scadenza è lunga più oscillano. Contano anche la valuta (euro o dollaro), il rischio dell\'emittente e se la cedola è distribuita o reinvestita. Lo score misura solo il trend del prezzo, non se il rendimento è conveniente.',
- 'Materie prime':'Oro e materie prime non pagano interessi o dividendi e possono oscillare molto. I prezzi sono in dollari, quindi conta anche il cambio. Un ETC è un titolo di debito garantito dal metallo, non un fondo. Lo score misura solo il trend del prezzo.',
- 'Immobiliare':'Azioni e fondi immobiliari (REIT) sono sensibili ai tassi di interesse e distribuiscono dividendi. Lo score misura solo il trend del prezzo.',
- 'Bilanciati':'Un solo ETF che unisce azioni e obbligazioni in proporzione fissa (per esempio 60% azioni e 40% obbligazioni) e si ribilancia da solo. Oscilla meno di un ETF solo azionario ma non è privo di rischio. Lo score misura solo il trend del prezzo, non se la proporzione è adatta a te.',
- 'Cripto':'Le cripto-attività oscillano molto più di azioni e ETF (cali del 50% o più non sono rari), il mercato è aperto 7 giorni su 7 e i prezzi qui sono in dollari. Non hanno ISIN né KID e non sono coperte dalle tutele dei prodotti finanziari tradizionali. Lo score misura solo il trend del prezzo e non dice se il progetto vale: lo stop va messo più largo e la quantità più piccola.',
+const CLS_NOTE={'Obbligazioni':'Le obbligazioni si muovono in senso opposto ai tassi: se i tassi salgono i prezzi scendono, e più la scadenza è lunga più oscillano. Contano anche la valuta (euro o dollaro), il rischio dell\'emittente e se la cedola è distribuita o reinvestita. Il punteggio misura solo il trend del prezzo, non se il rendimento è conveniente.',
+ 'Materie prime':'Oro e materie prime non pagano interessi o dividendi e possono oscillare molto. I prezzi sono in dollari, quindi conta anche il cambio. Un ETC è un titolo di debito garantito dal metallo, non un fondo. Il punteggio misura solo il trend del prezzo.',
+ 'Immobiliare':'Azioni e fondi immobiliari (REIT) sono sensibili ai tassi di interesse e distribuiscono dividendi. Il punteggio misura solo il trend del prezzo.',
+ 'Bilanciati':'Un solo ETF che unisce azioni e obbligazioni in proporzione fissa (per esempio 60% azioni e 40% obbligazioni) e si ribilancia da solo. Oscilla meno di un ETF solo azionario ma non è privo di rischio. Il punteggio misura solo il trend del prezzo, non se la proporzione è adatta a te.',
+ 'Cripto':'Le cripto-attività oscillano molto più di azioni e ETF (cali del 50% o più non sono rari), il mercato è aperto 7 giorni su 7 e i prezzi qui sono in dollari. Non hanno ISIN né KID e non sono coperte dalle tutele dei prodotti finanziari tradizionali. Il punteggio misura solo il trend del prezzo e non dice se il progetto vale: lo stop va messo più largo e la quantità più piccola.',
  'Monetario':'Segue il tasso a breve termine e oscilla pochissimo: serve come riserva, non come occasione. Il rendimento e la tassazione vanno verificati sulla scheda del prodotto.'};
 /* ETF: nel test su decenni di storico uscire sotto la media a 200 giorni ha reso meno che restare dentro. Quindi niente ENTRA/EVITA: si dice com'è il trend e che cosa conta davvero, cioè per quanti anni si tiene */
 const ETF_GR={'ETF azionari':'az','Bilanciati':'misti','Obbligazioni':'obb'};
@@ -1751,9 +1755,11 @@ function mktLine(t){const m=mktStatus(t);if(!m)return'';const x=state.items.find
   return`🌙 <b>Mercato ${esc(m.name)} chiuso</b>${m.next?`, riapre ${esc(m.next)} (ora italiana)`:''}${mktSoon(t)}${o&&o.k==='last'?`<br>Prezzo qui sopra: ${esc(o.lab)}`:''}`}
 function hhmmss(iso){try{return dtf('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(iso))}catch(e){return''}}
 /* un solo riquadro di stato: mercato, data del prezzo, equivalente in euro */
+/* ultima seduta della stessa borsa prima del giorno dato */
+function sedPrima(t,iso){const r=mktRule(t),M=r&&MKT_DAYS[r[4]];let d=iso;if(!r||!/^\d{4}-\d\d-\d\d$/.test(iso))return'';for(let k=0;k<12;k++){d=new Date(Date.parse(d+'T12:00:00Z')-864e5).toISOString().slice(0,10);const w=new Date(d+'T12:00:00Z').getUTCDay();if(w&&w!==6&&!(M?M[d]===0:/-(12-25|01-01)$/.test(d)))return d}return''}
 function gemLine(x){const q=state.quotes&&state.quotes.q&&state.quotes.q[x.t+'@GEM'];if(!q||!(q.p>0)||!q.at)return'';
   const ms=Date.now()-new Date(q.at).getTime();if(!(ms>=-6e4)||ms>180*6e4)return'';
-  return`🇮🇹 <b>Milano in euro:</b> <span class="num">${nfmt(q.p,2)} €</span> (${sgn(q.chg)}), ultimo contratto alle ${esc(hhmm(q.at))}`}
+  const d=sedPrima('ENI.MI',mktIso('Europe/Rome',new Date(q.at)));return`🇮🇹 <b>Milano in euro:</b> <span class="num">${nfmt(q.p,2)} €</span> (${sgn(q.chg)}${d?' dal '+d.slice(8)+'/'+d.slice(5,7):''}), ultimo contratto alle ${esc(hhmm(q.at))}`}
 function statusBlock(x){const L=[mktLine(x.t),gemLine(x),asofLine(x),eurLine(x)].filter(Boolean);
   return L.length?`<div class="card" style="padding:8px 12px;margin:0 0 8px;font-size:13px;line-height:1.55">${L.map(l=>`<div>${l}</div>`).join('')}</div>`:''}
 /* avvisi sulla qualità del dato: una volta sola, in evidenza */
@@ -1903,7 +1909,7 @@ function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.q
     slan=`<rect x="${pl}" y="${YR(70)}" width="${W-pl-pr}" height="${YR(30)-YR(70)}" fill="var(--s2)" opacity=".55"/>${[70,30].map(q=>`<line x1="${pl}" x2="${W-pr}" y1="${YR(q)}" y2="${YR(q)}" stroke="var(--mu)" stroke-width=".6" stroke-dasharray="2 3" opacity=".7"/>${rn!=null&&Math.abs(YR(rn)-YR(q))<12?'':`<text x="${W-pr+4.5}" y="${YR(q)+3}">${q}</text>`}`).join('')}<path d="${d}" fill="none" stroke="var(--ac)" stroke-width="1.4" stroke-linejoin="round"/><text x="${pl+2}" y="${H+11}">Slancio (RSI)${IN?' della giornata: sopra 70 alto, sotto 30 basso':': sopra 70 ha corso molto, sotto 30 è sceso molto'}</text>${rn==null?'':`<circle class="rsnow" cx="${X(n-1)}" cy="${YR(rn)}" r="3" fill="var(--ac)"/><rect x="${W-pr+2}" y="${YR(rn)-7}" width="24" height="14" rx="4" fill="var(--ac)"/><text x="${W-pr+14}" y="${YR(rn)+3}" text-anchor="middle" style="fill:#0b0b0e;font-weight:700">${Math.round(rn)}</text>`}`}
   g.innerHTML=`<svg class="ichsvg" viewBox="0 0 ${W} ${H+RH}" role="img" aria-label="Grafico del prezzo, ${esc(R)}: trascina per leggere data e prezzo">
    <defs><linearGradient id="ichg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col};stop-opacity:.32"/><stop offset="1" style="stop-color:${col};stop-opacity:0"/></linearGradient><clipPath id="${cid}"><rect x="0" y="${pt-3}" width="${W}" height="${H-pb-vh-pt+6}"/></clipPath></defs>
-   ${grid}${bars}<line x1="${pl}" x2="${W-pr}" y1="${Y(base)}" y2="${Y(base)}" stroke="var(--mu)" stroke-width=".8" stroke-dasharray="1.5 3.5" opacity=".8"/>
+   ${grid}${bars}<line x1="${pl}" x2="${W-pr}" y1="${Y(base)}" y2="${Y(base)}" stroke="var(--mu)" stroke-width=".8" stroke-dasharray="1.5 3.5" opacity=".8"/>${IN&&base!==v[0]&&Math.abs(Y(base)-Y(v[0]))>14?`<text class="chipl" data-ichpc x="${pl+1}" y="${Y(base)+(base>=v[0]?11:-4)}">chiusura precedente ${f2(base)}</text>`:''}
    <path d="${area}" fill="url(#ichg)"/><g clip-path="url(#${cid})">${s200?`<path d="${ln(s200)}" fill="none" stroke="var(--dn)" stroke-width="1.2" opacity=".9"/>`:''}${s50?`<path d="${ln(s50)}" fill="none" stroke="var(--wn)" stroke-width="1.2" opacity=".9"/>`:''}
    ${prot}</g>${slan}
    <path d="${main}" fill="none" stroke="${col}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
@@ -1916,7 +1922,7 @@ function ichRender(box){const x=state.items.find(i=>i.t===box.dataset.t),g=box.q
   ichRead(box,null)}
 function ichRead(box,i){const g=box._g,d=box.querySelector('[data-ichd]'),c=box.querySelector('[data-ichc]');if(!g||!d||!c)return;
   const idx=i==null?g.n-1:i,val=g.v[idx],pc=(val/g.base-1)*100,ab=val-g.base,cls=pc>=0?'good':'bad';
-  d.textContent=g.intra?(i==null?`Seduta del ${ichDay(g.D[g.from])} · ora italiana`:`${ichDay(g.D[g.from+idx])}, ${ichTime(g.D[g.from+idx])}`):i==null?(g.D?`${g.r==='Tutto'?'Tutto lo storico':'Ultimi '+g.r} · dal ${ichFmtDate(g.D[g.from],false)}`:`Periodo ${g.r}`):(g.D?ichFmtDate(g.D[g.from+idx],true):`seduta ${idx+1} di ${g.n}`);
+  d.textContent=g.intra?(i==null?`Seduta del ${ichDay(g.D[g.from])} · ora italiana`:`${ichDay(g.D[g.from+idx])}, ${ichTime(g.D[g.from+idx])}`):i==null?(g.D?`${ICH_L[g.r]||'Periodo '+g.r} · dal ${ichFmtDate(g.D[g.from],false)}`:(ICH_L[g.r]||'Periodo '+g.r)):(g.D?ichFmtDate(g.D[g.from+idx],true):`seduta ${idx+1} di ${g.n}`);
   if(i!=null&&(g.rv&&g.rv[idx]!=null||g.pv&&g.pv[idx]!=null))d.textContent+=(g.pv&&g.pv[idx]!=null?' · prot. '+f2(g.pv[idx]):'')+(g.rv&&g.rv[idx]!=null?' · RSI '+Math.round(g.rv[idx]):'');
   c.className='num '+cls;c.textContent=(i==null?'':f2(val)+' · ')+sgn(pc)+' ('+(ab>=0?'+':'−')+f2(Math.abs(ab))+')';
   if(!box.closest('#ichFull')){const px=$('shPx'),ch=$('shChg');if(px&&ch){if(i==null){px.textContent=px.dataset.o;ch.textContent=ch.dataset.o;ch.className=ch.dataset.c}else{px.textContent=f2(val);ch.textContent=g.intra?sgn(pc)+' sulla chiusura precedente':sgn(pc)+' dal '+(g.D?ichFmtDate(g.D[g.from],false):'inizio');ch.className='num '+cls}}}}
@@ -2104,9 +2110,9 @@ function openSheet(t){
   ${dataBlock(x)}
   <button class="btn ghost sm" type="button" data-paper="${esc(x.t)}" style="margin:10px 0">Aggiungi al portafoglio di prova (1.000 €)</button>
   ${x.s!=='ETF'?pacBlock(x)+classNote(x):''}
-  <h3>Come si forma lo score</h3>
-  ${s.fund!=null?bar('Fondamentali (crescita, margini, cassa)',s.fund,40):'<p class="note">'+(x.s==='ETF'?'ETF: nessun fondamentale, ':'Bilanci non disponibili: ')+(x.s==='ETF'?'lo score usa solo la parte tecnica, riportata a 100.':'al loro posto conta metà dei punti (20 su 40), quindi lo score non supera 80 e il segnale non può scattare.')+'</p>'}
-  ${bar('Trend (prezzo vs SMA50/200)',s.trend,30)}${bar('Setup d\'ingresso',s.setup,20)}${bar('Momentum (RSI)',s.mom,10)}
+  <h3>Come si forma il punteggio</h3>
+  ${s.fund!=null?bar('Fondamentali (crescita, margini, cassa)',s.fund,40):'<p class="note">'+(x.s==='ETF'?'ETF: nessun fondamentale, ':'Bilanci non disponibili: ')+(x.s==='ETF'?'il punteggio usa solo la parte tecnica, riportata a 100.':'al loro posto conta metà dei punti (20 su 40), quindi il punteggio non supera 80 e il segnale non può scattare.')+'</p>'}
+  ${bar('Trend (prezzo e medie a 50 e 200 giorni)',s.trend,30)}${bar('Punto d\'ingresso',s.setup,20)}${bar('Slancio (RSI)',s.mom,10)}
   <h3>Indicatori</h3>
   <div class="card kv num"><span>RSI (14)</span><span>${f2(m.rsi)}</span><span>SMA 20 / 50 / 200</span><span>${f2(m.sma20)} / ${f2(m.sma50)} / ${f2(m.sma200)}</span><span>Distanza da SMA50</span><span>${sgn(s.dist)}</span><span>Volume vs media 20gg</span><span>×${f2(m.volRatio)}</span><span>Distanza da max 52 sett.</span><span>${sgn((m.price/m.high52-1)*100)}</span>${x.fund?`<span>Ricavi YoY</span><span>${x.fund.rev>=0?'+':'−'}${f2(Math.abs(x.fund.rev))}%</span><span>Margine lordo</span><span>${f2(x.fund.gm)}%</span><span>Cassa &gt; debiti</span><span>${x.fund.cash?'Sì':'No'}</span>`:''}</div>
   </details>`;
@@ -2164,6 +2170,7 @@ const closeSheet=()=>{state.openT=null;$('sheet').classList.remove('on')};
     if(setBack())return;if($('sheet').classList.contains('on')){closeSheet();return}
     const on=document.querySelector('.tab.on'),casa=TAB_ORDER[0],cur=on?on.id.slice(2):casa;
     if(cur!==casa){goTab(casa);return}
+    if(cercaVia())return;
     box().hidden=false;$('exitStay').focus()});
   document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
     if(t.closest('#exitStay')||t===box())box().hidden=true;
@@ -3159,7 +3166,9 @@ $('goalBox').addEventListener('input',()=>goalRead(false));$('goalBox').addEvent
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();const lv=(e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-live][role=button]');if(lv){e.preventDefault();openLive(e.target.dataset.live)}});
 ['pCap','pCore','pRes','pSat'].forEach((id,i)=>$(id).addEventListener('input',()=>{const k=['capital','core','res','sat'][i];state.plan[k]=PUB&&$(id).value===''?'':+$(id).value||0;savePlan();renderPlan();renderSim();applyProfile()}));
 ['simSrc','simN','simRisk','simCost','simWin','simRW','simRL'].forEach(id=>$(id).addEventListener('input',renderSim));
-$('q').addEventListener('input',()=>{state.q=$('q').value;state.shown=12;renderRadar();renderIdx()});
+function cerca(){const on=!!$('q').value.trim();state.q=$('q').value;state.shown=12;$('qX').hidden=!$('q').value;$('t-radar').classList.toggle('cercando',on);renderRadar();renderIdx()}
+function cercaVia(){if(!$('q').value)return false;$('q').value='';$('q').blur();cerca();window.scrollTo(0,0);return true}
+$('q').addEventListener('input',cerca);$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('q').blur()});$('qX').addEventListener('click',cercaVia);
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.flt){const k=t.dataset.flt;if(!['trend','rsi','hi','vol'].includes(k))return;if(t.value)state.flt[k]=t.value;else delete state.flt[k];state.shown=12;renderRadar()}});
 $('sortSel').addEventListener('change',()=>{state.sort=$('sortSel').value;state.shown=12;renderRadar()});
 ['cCap','cRisk','cEntry','cStop','cTarget','cSat','cFx'].forEach(id=>$(id).addEventListener('input',renderCalc));

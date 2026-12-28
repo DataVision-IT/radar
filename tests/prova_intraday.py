@@ -42,6 +42,8 @@ with sync_playwright() as p:
     html = pg.inner_html('#tstH')
     chk('data-ich-r="1G"' in html, 'pulsante 1G presente quando ci sono i dati del giorno')
     chk(pg.evaluate("document.querySelector('#tstH [data-ich-r=\"1G\"]').className") == 'on', '1G selezionato')
+    if len(sys.argv) > 1: pg.locator('#tstH').screenshot(path=sys.argv[1])
+    pc = pg.evaluate("(document.querySelector('#tstH [data-ichpc]')||{}).textContent||''"); chk(pc == '' or pc.startswith('chiusura precedente '), 'la linea di riferimento ha il suo nome: %r' % pc)
     ah = pg.inner_text('#tstH [data-icha]')
     chk('Dopo la chiusura' in ah and '150,98' in ah and '00:45' in ah, 'prezzo dopo la chiusura con orario italiano: ' + ah[:90])
     head = pg.inner_text('#tstH [data-ichd]')
