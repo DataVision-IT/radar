@@ -1,5 +1,6 @@
 """Lo storico completo di un titolo per il grafico: ultimi 5 anni (una chiusura a settimana) e tutta la vita in borsa (al massimo 520 punti a distanza regolare).
-Dati privati: un documento per titolo su Supabase (raccolta «lungo»), che l'app chiede solo quando apri la scheda. Indice delle date in lungo/_idx."""
+Dati privati: un documento per titolo su Supabase (extras/lungo-SIGLA), che l'app chiede solo quando apri la scheda. Indice delle date in extras/lungo-_idx.
+Le raccolte ammesse sono fissate in supabase/setup.sql: una nuova verrebbe rifiutata."""
 import math, sys, time
 from datetime import date, datetime, timedelta, timezone
 import anni
@@ -59,5 +60,6 @@ def update(idx, miei, altri, scrivi, now=None, lettore=None, cap=8, every=6 * 86
             continue
         except Exception as e: print(f"[lungo] lettura non riuscita: {type(e).__name__}", file=sys.stderr); FERMO["fino"] = now.timestamp() + riposo; break
         if scrivi(t, {**r, "q": now.date().isoformat()}): T[t] = now.isoformat(); done += 1
+        else: FERMO["fino"] = now.timestamp() + riposo; break      # archivio che rifiuta: inutile rileggere tutto a ogni giro
         if lettore is None: time.sleep(.4)
     return {"t": T}, done

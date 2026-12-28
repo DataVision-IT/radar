@@ -774,6 +774,10 @@ def cloud_hdr(extra=None):
 
 def cloud_ready(): return all(os.getenv(k) for k in ("SUPABASE_URL", "SUPABASE_KEY", "ROOM_CODE"))
 
+def nome_doc(col, id_):
+    """Per i registri, che sono pubblici: mai la sigla di un titolo, solo il tipo di documento."""
+    return col + "/" + re.match(r"[a-z_]*", str(id_)).group()
+
 def cloud_get(col, id_):
     """Un solo documento di ar_docs (non filtrato per 't')."""
     if not cloud_ready(): return None
@@ -782,7 +786,7 @@ def cloud_get(col, id_):
         with urllib.request.urlopen(urllib.request.Request(q, headers=cloud_hdr()), timeout=20) as r:
             rows = json.load(r); return rows[0]["data"] if rows else None
     except Exception as e:
-        print(f"[warn] {col}/{id_} non letto: {e}", file=sys.stderr); return None
+        print(f"[warn] {nome_doc(col, id_)} non letto: {e}", file=sys.stderr); return None
 
 def cloud_put(col, id_, data):
     if not cloud_ready(): return False
@@ -793,7 +797,7 @@ def cloud_put(col, id_, data):
                                      headers=cloud_hdr({"Prefer": "resolution=merge-duplicates,return=minimal"}), method="POST")
         urllib.request.urlopen(req, timeout=20).read(); return True
     except Exception as e:
-        print(f"[warn] {col}/{id_} non scritto: {e}", file=sys.stderr); return False
+        print(f"[warn] {nome_doc(col, id_)} non scritto: {e}", file=sys.stderr); return False
 
 def cloud_push():
     """In una lettura sola: il documento del server e i telefoni iscritti alle notifiche. None se la lettura non riesce (mai confuso con "nessuno")."""
@@ -1576,8 +1580,8 @@ def quick_main():
             except Exception as e: print(f"[anni] non aggiornati: {type(e).__name__}", file=sys.stderr)
             try:
                 miei_l = [t for t in rec + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t if t and TICKER_RE.fullmatch(t)]
-                lw, ld = lungo.update(cloud_get("lungo", "_idx"), miei_l, list(HOT.get("names") or {}), lambda t, d: cloud_put("lungo", t, d), now)
-                if ld: cloud_put("lungo", "_idx", lw); print(f"[lungo] {ld} storici letti, {len(lw['t'])} pronti", file=sys.stderr)
+                lw, ld = lungo.update(cloud_get("extras", "lungo-_idx"), miei_l, list(HOT.get("names") or {}), lambda t, d: cloud_put("extras", "lungo-" + t, d), now)
+                if ld: cloud_put("extras", "lungo-_idx", lw); print(f"[lungo] {ld} storici letti, {len(lw['t'])} pronti", file=sys.stderr)
             except Exception as e: print(f"[lungo] non aggiornato: {type(e).__name__}", file=sys.stderr)
             try:
                 is_etf = lambda t: t in ETF_META or t in ETF_T; miei_e = [t for t in rec[:5] + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t + rec if is_etf(t)]

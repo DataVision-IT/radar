@@ -24,16 +24,17 @@ def L(t):
     if t == 'VUOTO': raise anni.Vuoto(t)
     return {'a': 1}
 def W(t, d): sal[t] = d; return t != 'NOSALVA'
-pr = datetime(2026, 12, 28, 18, tzinfo=timezone.utc); I, n = G.update({'t': {'FRESCO': '2026-12-27T00:00:00+00:00', 'VECCHIO': '2026-12-20T00:00:00+00:00'}}, ['A', 'FRESCO', 'VUOTO', 'NOSALVA', 'VECCHIO', 'A'], ['ALTRO'], W, pr, L)
-chk(let == ['A', 'VUOTO', 'NOSALVA', 'VECCHIO'] and n == 2 and 'NOSALVA' not in I['t'] and 'ALTRO' not in sal and sal['A']['q'] == '2026-12-28', 'prima i titoli aperti; si riprova solo se serve; gli altri dal 30/12'); let.clear(); G.update(I, ['A'], [f'T{i}' for i in range(30)], W, datetime(2026, 12, 30, 9, tzinfo=timezone.utc), L); chk(len(let) == 8 and let[0] == 'T0', 'poi tutti gli altri, pochi per volta')
+pr = datetime(2026, 12, 28, 18, tzinfo=timezone.utc); I, n = G.update({'t': {'FRESCO': '2026-12-27T00:00:00+00:00', 'VECCHIO': '2026-12-20T00:00:00+00:00'}}, ['A', 'FRESCO', 'VUOTO', 'VECCHIO', 'A'], ['ALTRO'], W, pr, L)
+chk(let == ['A', 'VUOTO', 'VECCHIO'] and n == 2 and 'ALTRO' not in sal and sal['A']['q'] == '2026-12-28', 'prima i titoli aperti; si riprova solo se serve; gli altri dal 30/12'); let.clear(); G.update(I, ['A'], [f'T{i}' for i in range(30)], W, datetime(2026, 12, 30, 9, tzinfo=timezone.utc), L); chk(len(let) == 8 and let[0] == 'T0', 'poi tutti gli altri, pochi per volta')
+let.clear(); q = datetime(2026, 12, 30, 10, tzinfo=timezone.utc); J, n = G.update({}, ['NOSALVA', 'B'], [], W, q, L); G.update({}, ['B'], [], W, q + timedelta(minutes=5), L); chk(let == ['NOSALVA'] and n == 0 and not J['t'], 'archivio che rifiuta: ci si ferma mezz\'ora invece di rileggere a ogni giro'); G.FERMO['fino'] = 0
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(type('Q', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 360, 'height': 780}, device_scale_factor=2, timezone_id='Europe/Rome'); er = []; pg.on('pageerror', lambda e: er.append(str(e))); pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html?nointro'); pg.wait_for_timeout(1300); ev = pg.evaluate
     fat = lambda S, ult: {k: {**v, 'c': [round(c * ult / v['c'][-1], 2) for c in v['c']]} for k, v in S.items()}
-    U = ev("(()=>{const x=state.items.find(i=>i.t==='NVDA');const N=x.c.length;x.d0=new Date(Date.now()-1.45*N*864e5).toISOString().slice(0,10);window._r=[];Cloud.on=()=>true;Cloud.u=q=>'http://127.0.0.1:1/x'+q;Cloud.h=()=>({});const f0=fetch;window.LG=null;window.fetch=(u,o)=>String(u).includes('col=eq.lungo')?(_r.push(String(u)),Promise.resolve(new Response(JSON.stringify(LG?[{data:LG}]:[])))):f0(u,o);return[x.m.price,N]})()")
+    U = ev("(()=>{const x=state.items.find(i=>i.t==='NVDA');const N=x.c.length;x.d0=new Date(Date.now()-1.45*N*864e5).toISOString().slice(0,10);window._r=[];Cloud.on=()=>true;Cloud.u=q=>'http://127.0.0.1:1/x'+q;Cloud.h=()=>({});const f0=fetch;window.LG=null;window.fetch=(u,o)=>String(u).includes('id=eq.lungo-')?(_r.push(String(u)),Promise.resolve(new Response(JSON.stringify(LG?[{data:LG}]:[])))):f0(u,o);return[x.m.price,N]})()")
     B = "[...document.querySelectorAll('#ichHost [data-ich-r]')].map(b=>b.textContent)"; T = "document.querySelector('#ichHost').innerText"
     ev("state.ich={r:'Tutto',sma:true,st:true,rsi:true,vol:true};openSheet('NVDA')"); pg.wait_for_timeout(300); c0 = ev(B)
-    chk(len(ev('_r')) == 1 and 'id=eq.NVDA' in ev('_r')[0] and '5A' not in c0, f'si chiede solo il titolo aperto {c0}')
+    chk(len(ev('_r')) == 1 and ev('_r')[0].endswith('col=eq.extras&id=eq.lungo-NVDA') and '5A' not in c0, f'si chiede solo il titolo aperto {c0}')
     if U[1] > 252: chk('Tutto' not in c0 and 'Gli anni passati arrivano' in ev(T) and 'Ultimo anno' in ev(T), 'finché manca non si finge: niente «Tutto», e si dice che sta arrivando')
     ev("d=>{LG=d;const x=state.items.find(i=>i.t==='NVDA');x._lgAt=0;return lungo(x)}", fat(S, U[0])); pg.wait_for_timeout(300); c1 = ev(B); t = ev(T)
     chk(c1[-2:] == ['5A', 'Tutto'] and 'Tutto lo storico · dal' in t and ev("[...document.querySelectorAll('#ichHost [data-ich-r].on')].map(b=>b.textContent)[0]") == 'Tutto', f'arriva da solo nella scheda aperta {c1}'); a0 = str(GG[0].year)[2:]
@@ -49,5 +50,5 @@ with sync_playwright() as p:
     if F: pg.screenshot(path=F + '/l3.png')
     for d in ({'a': {'d0': 'x'}}, {'a': {**fat(S, 9)['a'], 'c': [0] * len(S['a']['c'])}}, None, {'a': {**S['a'], 'd0': '1950-01-01'}}): chk(ev("d=>lgClean(d)", d) is None, 'dati rotti o vecchi scartati')
     chk(not er, 'nessun errore %s' % er[:1]); b.close()
-s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read(); chk(s.count('&col=neq.lungo&') == 2, 'gli storici non si scaricano tutti insieme')
+s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read(); chk(s.count('&id=not.like.lungo-*') == 2, 'gli storici non si scaricano tutti insieme')
 print('TUTTO OK' if not bad else f'{bad} ERRORI'); sys.exit(bool(bad))

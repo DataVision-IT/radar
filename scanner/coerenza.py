@@ -103,6 +103,8 @@ def main():
     if nuvola:
         def b(): B = scan.cloud_get("backtest", "latest"); app["bt"] = B; return storico(B, now)
         prova("storico", b)
+        def l(): T = (scan.cloud_get("extras", "lungo-_idx") or {}).get("t") or {}; return [] if T and min(eta(v, now) for v in T.values()) < 24 * 8 else ["gli anni passati dei grafici non si stanno salvando"]
+        prova("anni passati", l)
         if nuovo: scan.cloud_put("extras", "coerenza", {**nuovo, "updated": now.isoformat(), "guai": len(guai)})
     json.dump(app, open("/tmp/coerenza.json", "w"))
     for g in guai: print("GUAIO", g)

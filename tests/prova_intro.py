@@ -34,5 +34,8 @@ with sync_playwright() as p:
     # durante l'ingresso l'app vera è dentro la candela e la barra in basso resta al suo posto
     p3.evaluate("()=>{window.R=[];introProva('rapida');const f=()=>{const n=document.querySelector('.tabbar').getBoundingClientRect(),t=document.querySelector('.top').style.transform;if(t)R.push([+t.match(/scale\\(([\\d.]+)/)[1],n.bottom,n.width]);if(document.getElementById('intro'))requestAnimationFrame(f)};f()}"); durata(p3); r = p3.evaluate("R")
     chk(len(r) > 8 and r[0][0] < .4 and r[-1][0] > .97 and abs(r[-1][1] - 705) < 12 and all(a[0] <= z[0] + 1e-6 for a, z in zip(r, r[1:])), 'la home cresce dalla candela allo schermo intero (%s … %s)' % (r[:1], r[-1:]))
+    # bordi sopra e sotto dello stesso nero delle barre del telefono, per tutta la durata di ogni animazione
+    ds = p3.evaluate("""async()=>{const R={};for(const v of IntroTR.nomi){const e=document.createElement('div');document.body.appendChild(e);const I=IntroTR.play(e,v,'candela',()=>{},()=>{}),cv=e.querySelector('canvas'),c=cv.getContext('2d');let m=0,n=0;I.go();const t=performance.now();while(performance.now()-t<2600){for(const y of [0,cv.height-1]){const d=c.getImageData(0,y,cv.width,1).data;for(let i=0;i<d.length;i+=16)m=Math.max(m,Math.abs(d[i]-11),Math.abs(d[i+1]-11),Math.abs(d[i+2]-13))}n++;await new Promise(r=>requestAnimationFrame(r))}I.stop();e.remove();R[v]=[m,n]}return R}""")
+    chk(len(ds) == 14 and all(m <= 1 and n > 5 for m, n in ds.values()), 'nessuna fascia sopra o sotto in tutte le animazioni %s' % {k: v for k, v in ds.items() if v[0] > 1})
     chk(not er, 'nessun errore %s' % er[:2]); b.close()
 print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)

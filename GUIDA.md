@@ -390,7 +390,7 @@ Una routine semplice, che tiene insieme tutto.
 
 ### 7.1 La routine
 
-- **Regime di mercato** in cima al Radar. Se è **Ribassista**: le regole del piano dicono di evitare nuovi ingressi. Se è **Cauto**: valuta di dimezzare il rischio per trade.
+- **Com'è la borsa** in cima al Radar. Se è **Ribassista**: le regole del piano dicono di evitare nuovi ingressi. Se è **Cauto**: valuta di dimezzare il rischio per trade.
 - Nel **Diario** i prezzi di watchlist e posizioni si aggiornano ogni 15 minuti circa (c'è scritto quanti minuti fa). Se uno stop o un target viene toccato arriva l'avviso su Telegram e compare il segno rosso o verde sulla posizione.
 - Tocca **Precoci**: sono titoli con forza relativa alta e almeno uno tra base stretta, RS sui massimi o acquisti degli insider. Mettili in watchlist: sono quelli da seguire prima che partano.
 - Tocca **Segnali** e cerca **DA VALUTARE**. Apri la scheda, guarda se compare **Conti tra X giorni** (meglio aspettare dopo il bilancio), leggi le notizie su un sito serio e poi **Calcola la posizione**.
@@ -408,12 +408,12 @@ Ogni operazione registra il setup e il regime di mercato del giorno. Quando ne h
 
 ### 7.3 Cosa significano i segnali precoci
 
-- **RS (forza relativa)**: da 1 a 99, quanto il titolo ha fatto meglio degli altri negli ultimi 3-12 mesi. Sopra 85 sono i leader.
-- **Base stretta**: ultimi 20 giorni in un range di al massimo l'8%, vicino ai massimi, in trend rialzista. Spesso precede uno strappo.
-- **RS sui massimi**: rispetto all'indice il titolo è già ai massimi, anche se il prezzo non lo è ancora. La forza si vede prima del prezzo.
-- **VCP**: tre tratti da 20 giorni con oscillazioni sempre più strette e volumi in calo, vicino ai massimi: i venditori si esauriscono.
+- **Più forte di N su 100** (forza relativa, RS): da 1 a 99, quanto il titolo ha fatto meglio degli altri negli ultimi 3-12 mesi. Sopra 85 sono i leader.
+- **Prezzo in fascia stretta** (base stretta): ultimi 20 giorni in un range di al massimo l'8%, vicino ai massimi, in trend rialzista. Spesso precede uno strappo.
+- **Forza ai massimi** (RS sui massimi): rispetto all'indice il titolo è già ai massimi, anche se il prezzo non lo è ancora. La forza si vede prima del prezzo.
+- **Oscilla sempre meno** (VCP): tre tratti da 20 giorni con oscillazioni sempre più strette e volumi in calo, vicino ai massimi: i venditori si esauriscono.
 - **Settore forte**: il titolo appartiene a uno dei tre settori più forti del momento (la riga dei settori è sopra la lista).
-- **Insider**: dirigenti e amministratori hanno comprato azioni proprie sul mercato (dati SEC). Pesano di più se sono più persone o se c'è il CEO o il CFO.
+- **Dirigenti hanno comprato** (insider): dirigenti e amministratori hanno comprato azioni proprie sul mercato (dati SEC). Pesano di più se sono più persone o se c'è il CEO o il CFO.
 
 Nessuno di questi è una garanzia: sono motivi per guardare un titolo per primo, non per comprarlo ad occhi chiusi.
 
@@ -768,7 +768,7 @@ In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancan
 - Tempi uguali per tutte le animazioni: **logo 2,8 secondi, ingresso in home 1 secondo**. Solo la Rapida è più corta (circa mezzo e mezzo).
 - Le candele sono sempre quelle del logo: grigia, bianca e oro. In oro restano luci, scintille e scritta.
 
-**Mercato in parole semplici.** Nella scheda «Regime di mercato» del Radar, «Cosa vuol dire, in parole semplici» spiega rialzista, cauto e ribassista con un disegno, dice perché oggi è in quello stato (S&P 500 rispetto alle medie a 50 e 200 giorni), traduce i quattro numeri (SMA200, SMA50, massimi, VIX) e ricorda che per ETF di lungo periodo e PAC il semaforo non serve. Prove in `tests/prova_regime.py`.
+**Mercato in parole semplici.** Nella scheda «Com'è la borsa» del Radar, «Cosa vuol dire, in parole semplici» spiega rialzista, cauto e ribassista con un disegno, dice perché oggi è in quello stato (S&P 500 rispetto alle medie a 50 e 200 giorni), traduce i quattro numeri (SMA200, SMA50, massimi, VIX) e ricorda che per ETF di lungo periodo e PAC il semaforo non serve. Prove in `tests/prova_regime.py`.
 
 **Anno per anno.** Nella scheda di ogni titolo: rendimento di ciascun anno solare (dividendi inclusi, fino a 10 anni), media annua composta, anno peggiore e migliore, prezzo medio dell'anno e degli ultimi 12 mesi. L'anno in corso segue il prezzo di adesso ed è fuori dalla media; con meno di 3 anni interi la media non si mostra. Legge Yahoo `scanner/anni.py` (una volta al giorno, solo titoli seguiti o aperti di recente) e salva in `extras/anni`, archivio privato. Prove in `tests/prova_anni.py`.
 
@@ -904,7 +904,7 @@ Limite: mancano le società fallite o acquisite, e provando tante regole una buo
 
 - **1G per ogni titolo che apri:** il giro rapido scarica la giornata anche per gli ultimi 6 titoli aperti, non solo per quelli seguiti. Compare da sola a scheda aperta.
 - **5A e Tutto:** `scanner/lungo.py` legge tutta la vita in borsa del titolo. Cinque anni con una chiusura a settimana; «Tutto» al massimo 520 punti, con massimo e minimo sempre inclusi. Dividendi inclusi. Fasce rosse: 2000, 2008, Covid, 2022 (dal massimo al minimo dell'S&P 500). Prima dell'arrivo dei dati il pulsante «Tutto» non c'è.
-- **Dove stanno i dati:** un documento per titolo nella raccolta privata `lungo` di Supabase, scaricato solo quando apri la scheda. Fino al 30/12/2026 solo i titoli aperti o seguiti, poi anche tutti gli altri del Radar, pochi per giro; si rileggono ogni 6 giorni. Prima, «Tutto» mostrava solo un anno.
+- **Dove stanno i dati:** un documento per titolo privato su Supabase (`extras/lungo-SIGLA`), scaricato solo quando apri la scheda. Fino al 30/12/2026 solo i titoli aperti o seguiti, poi anche tutti gli altri del Radar, pochi per giro; si rileggono ogni 6 giorni. Prima, «Tutto» mostrava solo un anno.
 
 ### Ricerca in alto e parole semplici (28/12/2026)
 
@@ -929,3 +929,10 @@ Nella scheda di un ETF: **Cosa c'è dentro** (azioni/obbligazioni, primi dieci t
 - **Parte a pagamento:** da decidere con la prova di gennaio. Nelle domande c'è «Per quale parte pagheresti?». Restano gratis per tutti il Controllo prima di comprare, i costi e l'esportazione dei propri dati: non si fa pagare la sicurezza e non si tengono in ostaggio i dati.
 - **Licenza col marchio del cliente:** senza link pagati. Dal 27/12/2026 c'è la copia dimostrativa in `/radar/demo/` con il marchio inventato «Studio Esempio». Per un cliente: cartella `marchi/NOME/` con `marchio.json` (nome, motto, colori, logo, prefisso dell'archivio), `python tools/icone_marchio.py marchi/NOME`, poi `python tools/pubblica.py DEST marchi/NOME`. In queste copie niente domande di prova e niente link ai broker; c'è «Manda un riepilogo»: il cliente sceglie cosa mettere, vede il testo, lo corregge e lo invia lui. Chi lo riceve diventa responsabile di quei dati: va scritto nel contratto.
 - Un blocco scritto solo nell'app si aggira, perché il codice è leggibile. Il pagamento vero passa dallo store o da un controllo su un server: si costruisce dopo aver scelto dove si vende.
+
+### Controllo dal video (28/12/2026)
+
+- **Gli anni passati non si salvavano:** l'archivio accetta solo le raccolte scritte in `supabase/setup.sql` e `lungo` non c'era. Ora gli storici stanno in `extras`. `tests/prova_registri.py` blocca la pubblicazione se il codice usa una raccolta non ammessa, e il controllo della notte avvisa se gli storici restano fermi.
+- **Intro:** fondo e bordi dello stesso nero delle barre del telefono (#0b0b0d) in tutte le animazioni, lampo compreso.
+- **Riquadro attorno all'icona all'avvio:** è l'icona installata il 16/12 (#111114). Quella giusta è online dal 23/12: arriva quando Chrome aggiorna l'app installata, o reinstallandola.
+- **Elenco dei titoli in parole comuni**, niente quadrato azzurro al tocco, punto verde solo per i prezzi in diretta.
