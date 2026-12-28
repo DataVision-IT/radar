@@ -25,8 +25,9 @@ def L(t):
     let.append(t)
     if t == 'VUOTO': raise anni.Vuoto(t)
     return {'g': [-1, '2020-01-01', '2020-01-02', None]} if t == 'SENZA' else {'h': [['A', 'A', 1.0]]}
-w, n = D.update({'t': {'SENZA': {'h': [['V', 'Vecchia', 2.0]], 'q': '2026-12-01', 'r': '2026-12-01T00:00:00+00:00'}, 'FRESCO': {'r': '2026-12-26T00:00:00+00:00'}}}, ['A', 'FRESCO', 'VUOTO', 'SENZA', 'A'], now, L)
+w, n = D.update({'t': {'SENZA': {'h': [['V', 'Vecchia', 2.0]], 'q': '2026-12-01', 'r': '2026-12-01T00:00:00+00:00'}, 'FRESCO': {'a': [99, 0, 1], 'r': '2026-12-26T00:00:00+00:00'}}}, ['A', 'FRESCO', 'VUOTO', 'SENZA', 'A'], now, L)
 chk(let == ['A', 'VUOTO', 'SENZA'] and n == 2 and w['t']['A']['q'] == '2026-12-27' and w['t']['SENZA']['h'][0][1] == 'Vecchia' and w['t']['SENZA']['q'] == '2026-12-01' and w['t']['SENZA']['g'][0] == -1, 'si rilegge solo quando serve; se manca la composizione resta quella di prima, con la sua data')
+z = datetime(2026, 12, 29, tzinfo=timezone.utc); let.clear(); D.update({'t': {'C': {'h': [['A', 'A', 1.0]], 'r': '2026-12-27T00:00:00+00:00'}, 'S': {'g': [-1, 'a', 'b', None], 'r': '2026-12-27T00:00:00+00:00'}}}, ['C', 'S'], z, L); chk(let == ['S'], 'senza composizione si riprova il giorno dopo')
 w2, n2 = D.update(w, ['Z1', 'Z2', 'Z3'], now, lambda t: (_ for _ in ()).throw(anni.Vuoto(t))); chk(n2 == 0 and 'Z1' not in w2['t'] and 'A' in w2['t'], 'fonte muta: si ferma e non perde niente')
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(type('Q', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:

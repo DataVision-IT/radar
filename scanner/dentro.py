@@ -69,7 +69,7 @@ def update(old, wanted, now=None, lettore=None, every=14 * 86400, cap=8, riposo=
     for t in wanted:
         try: age = (now - datetime.fromisoformat(T[t]["r"])).total_seconds()
         except (KeyError, TypeError, ValueError): age = 1e9
-        if age < every: continue
+        if age < (every if t in T and ("h" in T[t] or "a" in T[t]) else 86400): continue      # senza composizione si riprova domani
         if tent >= cap: break
         tent += 1
         try: n = (lettore or leggi)(t)

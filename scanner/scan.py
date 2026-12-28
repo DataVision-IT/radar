@@ -1436,12 +1436,13 @@ def gem_targets(plan=None):
         out = []
         for t in [str(x).upper() for x in (plan.get("recent") or []) if isinstance(x, str)]:
             i = str(ids.get(t) or "").upper()
-            if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", i) and isinwd.isin_ok(i) and (t, i) not in out: out.append((t, i))
+            if re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", i) and isinwd.isin_ok(i) and not t.endswith(".MI") and (t, i) not in out: out.append((t, i))   # i titoli di Milano hanno già la loro scheda
         return out[:6]
     except Exception as e:
         print(f"[rapido] ISIN dei titoli recenti non letti: {e}", file=sys.stderr); return []
 
 
+GEM_NO = {}      # ISIN senza scheda in euro a Milano, con l'ora dell'ultimo tentativo
 BI = {}          # ultime letture da Borsa Italiana, per ISIN (valgono per tutto il ciclo)
 HOT = {"at": 0.0, "list": [], "qat": 0.0, "q": {}}
 BI_OGNI, HOT_OGNI, BI_MAX = 115, 290, 8
@@ -1526,8 +1527,10 @@ def quick_main():
             if q: BI[t] = q
             time.sleep(0.7)
         for i in (gem_isin if 535 <= mr <= 1240 else []):
+            if time.time() - GEM_NO.get(i, 0) < 10800: continue      # non quotato a Milano in euro: si riprova dopo tre ore
             q = gemmod.quote(i)
-            if q: BI[i] = q
+            if q: BI[i] = q; GEM_NO.pop(i, None)
+            elif i not in BI: GEM_NO[i] = time.time()
             time.sleep(0.7)
     for t, i, etf in mi:
         if t in quotes or t in tickers:
@@ -1564,7 +1567,7 @@ def quick_main():
             try:
                 want_y = [t for t in rec[:5] + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t + rec + [t for t in ETF_META if t.endswith(".MI")] if t and TICKER_RE.fullmatch(t)]
                 yw, yd = anni.update(cloud_get("extras", "anni"), want_y, now)
-                if yd: cloud_put("extras", "anni", yw); print(f"[anni] {yd} titoli letti, {len(yw['t'])} pronti; VNGA60.MI: {(yw['t'].get('VNGA60.MI') or {}).get('y')}", file=sys.stderr)
+                if yd: cloud_put("extras", "anni", yw); print(f"[anni] {yd} titoli letti, {len(yw['t'])} pronti", file=sys.stderr)
             except Exception as e: print(f"[anni] non aggiornati: {type(e).__name__}", file=sys.stderr)
             try:
                 is_etf = lambda t: t in ETF_META or t in ETF_T; miei_e = [t for t in rec[:5] + sorted({str(x["t"]).upper() for x in watch + journal}) + paper_t + rec if is_etf(t)]

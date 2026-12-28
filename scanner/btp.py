@@ -85,9 +85,9 @@ def update(prev, isins, fetcher=fetch, pause=2.0):
         try:
             got = parse(fetcher(isin), isin)
         except Exception as e:
-            got = None; print(f"[btp] {isin}: {e}")
+            got = None; print(f"[btp] scheda non letta: {type(e).__name__}")
         if got: items[isin] = {**got, "at": datetime.now(timezone.utc).isoformat(timespec="minutes")}; ok += 1
-        else: fail += 1; print(f"[btp] {isin}: dato non letto, tengo il precedente")
+        else: fail += 1; print("[btp] dato non letto, tengo il precedente")
         time.sleep(pause)
     print(f"[btp] {ok} letti, {fail} non letti")
     return {"source": "Borsa Italiana (pagina pubblica, dati anche in ritardo)", "updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "items": items}

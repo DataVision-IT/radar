@@ -51,7 +51,7 @@ def quote(isin, fetcher=fetch):
     """Quotazione di Milano per un ISIN, oppure None (titolo non quotato lì, pagina cambiata, rete assente)."""
     try: return parse(fetcher(isin), isin)
     except Exception as e:
-        print(f"[gem] {isin}: {e}", file=sys.stderr); return None
+        print(f"[gem] scheda non letta: {type(e).__name__}", file=sys.stderr); return None      # mai il titolo: il registro è pubblico
 
 
 

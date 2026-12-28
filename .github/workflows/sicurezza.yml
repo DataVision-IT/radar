@@ -62,6 +62,7 @@ jobs:
       - run: python tests/prova_regime.py
       - run: python tests/prova_anni.py
       - run: python tests/prova_dentro.py
+      - run: python tests/prova_registri.py
       - run: python tests/prova_notifiche.py
       - run: python tests/prova_impostazioni.py
       - run: python tests/prova_lettura_grafico.py
