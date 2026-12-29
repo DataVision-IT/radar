@@ -68,6 +68,7 @@ jobs:
       - run: python tests/prova_fascia.py
       - run: python tests/prova_mercati.py
       - run: python tests/prova_pratica.py
+      - run: python tests/prova_temi.py
       - run: python tests/prova_notifiche.py
       - run: python tests/prova_impostazioni.py
       - run: python tests/prova_lettura_grafico.py

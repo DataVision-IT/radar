@@ -30,6 +30,7 @@ import anni
 import dentro
 import fascia
 import mercati
+import temi
 import lungo
 import notifiche
 
@@ -49,7 +50,7 @@ MIB = set()
 PINNED = set(PIN_NAMES) | {"XEON.MI", "VNGA40.MI", "VNGA60.MI", "VNGA80.MI", "VWCE.MI"} | BIG | {"ANT"}
 BTP_DEFAULT = ["IT0005716839"]   # BTP 3% set 2029: quello degli esempi dell'app
 SIG = ROOT / "data" / "signals.json"
-MERC = ROOT / "data" / "mercati.json"
+MERC = ROOT / "data" / "mercati.json"; TEM = ROOT / "data" / "temi.json"
 PREV, PAG = ROOT / "data" / "previsioni.json", ROOT / "data" / "pagella.json"     # fin dove può arrivare: previsioni in attesa e pagella
 FUND_MAX_AGE = timedelta(hours=20)
 MEM_AZ = ROOT / "data" / "aziende.json"     # bilanci e date già letti, anche di chi non è più in elenco
@@ -1529,8 +1530,17 @@ def mercati_vivi(ogni=170):
             with urllib.request.urlopen(f"https://{owner.lower()}.github.io/{repo}/data/mercati.json", timeout=30) as r: k = json.load(r).get("k")
             MERV.update(k=k if isinstance(k, dict) else {}, kat=time.time())
         except Exception as e: print(f"[mercati] contratti non letti: {type(e).__name__}", file=sys.stderr)
-    V = mercati.vivi(MERV["k"])
+    V = mercati.vivi(MERV["k"]); vx = mercati.vivo("^VIX")
+    if vx: V["^VIX"] = vx
     if len(V) >= 5: each_room(lambda: cloud_put("quotes", "mercati", {"updated": datetime.now(timezone.utc).isoformat(), "q": V}))
+    def termo():
+        st = cloud_get("alerts", "state")
+        if not isinstance(st, dict): return ""      # archivio non letto: meglio tacere che avvisare due volte
+        p = st.get("vix"); m = temi.avviso(vx, st)
+        if st.get("vix") != p: cloud_put("alerts", "state", st)
+        return m
+    m = next((x for x in each_room(termo) if x), "") if vx else ""
+    if m: telegram("TradingRadar\n\n" + m); notifica(m, "rapido")
     print(f"[mercati] in diretta {len(V)} su {len(mercati.LISTA)}", file=sys.stderr)
 
 def aperti(n=6):
@@ -1701,6 +1711,8 @@ def main():
         mc = mercati.aggiorna(load_json(MERC))
         if mc: MERC.write_text(json.dumps(mc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     except Exception as ex: print(f"[mercati] non scritti: {type(ex).__name__}", file=sys.stderr)
+    try: TEM.write_text(json.dumps(temi.aggiorna(load_json(TEM), mercati.vivo("^VIX")), separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    except Exception as ex: print(f"[temi] non scritti: {type(ex).__name__}", file=sys.stderr)
     try:   # prima dei prezzi: dopo, Yahoo non risponde più su bilanci e date dei conti
         priv_t = {str(w["t"]).upper() for w in watch_x} | {str(t).upper() for lst in each_room(paper_tickers) for t in lst}
         AZ.update(aziendemod.prepara(prev, sorted(t for t in priv_t if TICKER_RE.fullmatch(t) and not CAL_SKIP.search(t) and t not in ETF_META and t not in ETF_T), prossimi=[t for t in mem_az.get("next") or [] if isinstance(t, str) and not ((mem_az.get("t") or {}).get(t) or {}).get("fund")]))
