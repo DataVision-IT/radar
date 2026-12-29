@@ -35,6 +35,8 @@ PROPRI = {"leonardo": re.compile(r"elicotter|\bdifesa\b|aerospaz|aeronautic|\bdr
           "juventus": re.compile(r"exor|elkann|plusvalenz|\buefa\b|qualificazione|sponsor|ricapitalizz", re.I), "lazio": re.compile(r"lotito|\buefa\b|plusvalenz|sponsor", re.I),
           "ferrari": re.compile(r"purosangue|elettrica|\bluce\b|maranello.*(produz|stabil)|vigna", re.I)}
 CERCA = {"juventus": '"Juventus" (azioni OR borsa OR titolo OR bilancio OR Exor)', "lazio": '"Lazio" (Lotito OR azioni OR bilancio) (borsa OR titolo OR quotata OR milioni)', "leonardo": '"Leonardo" (azioni OR borsa OR difesa OR elicotteri OR commessa)', "ferrari": '"Ferrari" (azioni OR borsa OR ricavi OR titolo OR Vigna)'}
+# cronaca locale: il nome della banca o del negozio c'entra solo perché è successo lì davanti
+CRONACA = re.compile(r"\b(esplo\w+|assalt\w+|furt[oi]|rapin\w+|colpo|spaccata|fatt[oi] saltare|scoppi\w+|incendi\w+)\b.*\b(bancomat|sportell[oi]|filiale|postamat|gioielleria|supermercato)\b|\b(bancomat|sportell[oi]|filiale|postamat|supermercato)\b.*\b(esplo\w+|assalt\w+|furt[oi]|rapin\w+|spaccata|fatt[oi] saltare|scoppi\w+|incendi\w+)\b|\b(rapinator[ei]|ladri|banda del bancomat|truffa agli anziani|finto (carabiniere|maresciallo|operatore))\b", re.I)
 def affari(h, fonte="", nome=""):
     p = PROPRI.get(nome.lower()); return bool(AFFARI.search(h) or FONTI.search(fonte) or p and p.search(h))
 def persona(h, nome):
@@ -79,7 +81,7 @@ def parse(raw, name, now=None, keep=6, ticker=""):
         if src and h.endswith(" - " + src): h = h[:-len(src) - 3].strip()
         try: at = parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(timezone.utc)
         except (TypeError, ValueError): continue
-        if not h or not u.startswith("https://") or RUMORE.search(h) or ticker.startswith("@") and CRIPTO.search(h + " " + src): continue
+        if not h or not u.startswith("https://") or RUMORE.search(h) or CRONACA.search(h) or ticker.startswith("@") and CRIPTO.search(h + " " + src): continue
         if not timedelta(0) <= now - at + timedelta(minutes=10) <= timedelta(days=7, minutes=10): continue
         g = 2 if ticker.startswith("@") and mentions(h, name, ticker) else mentions(h, name, ticker)
         if not g: continue
