@@ -26,6 +26,7 @@ def riga(s, g, n, u, a, D, C, contratto=None):
     if s.endswith("=F"):
         r["ch"] = r["m1"] = None; r["rol"] = 1
         T = [(d, float(c)) for d, c in zip(*contratto) if c == c and c > 0] if contratto else []
+        if T and T[-1][0] < D[-1] and abs(C[-1] / T[-1][1] - 1) < .15: T.append((D[-1], C[-1]))      # seduta appena aperta: il contratto non ha ancora la barra di oggi, ma l'ultimo prezzo è il suo
         if len(T) >= 2 and T[-1][0] == D[-1] and abs(T[-1][1] / C[-1] - 1) < .02:      # stesso giorno e stesso prezzo: è davvero lui
             r["ch"] = round((T[-1][1] / T[-2][1] - 1) * 100, 2); del r["rol"]
             if len(T) >= 22: r["m1"] = round((T[-1][1] / T[-22][1] - 1) * 100, 1)
