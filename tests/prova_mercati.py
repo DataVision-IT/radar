@@ -9,10 +9,12 @@ def chk(c, m):
     global bad; bad += not c; print(('ok   ' if c else 'FAIL ') + m)
 D = [(date.today() - timedelta(299 - i)).isoformat() for i in range(300)]; C = [100 * (1 + .002 * (i % 5)) for i in range(300)]
 r = M.riga('^X', 'ind', 'X', 'u', '', D, C); chk(r['ch'] == round((C[-1] / C[-2] - 1) * 100, 2) and len(r['s']) == 60 and r['hi'] == 100.8 and 'y1' in r and 'rol' not in r, 'variazione, minimo e massimo')
-g = M.riga('NG=F', 'mat', 'Gas', 'u', '', D, C[:-1] + [80.]); chk(g['ch'] is None and g['rol'] == 1, 'cambio di contratto: niente falso crollo del 20%'); chk(M.riga('^X', 'ind', 'X', 'u', '', D, C[:-1] + [80.])['ch'] < -19, 'un indice che crolla davvero resta un crollo')
+serie = C[:-1] + [97.]; vero = (D[-40:], [98.] * 38 + [97.29, 97.]); g = M.riga('BZ=F', 'mat', 'Petrolio', 'u', '', D, serie, vero); chk(g['ch'] == round((97 / 97.29 - 1) * 100, 2) and g['m1'] == -1.0 and 'rol' not in g and M.riga('^X', 'ind', 'X', 'u', '', D, serie)['ch'] < -3, 'petrolio: si confronta lo stesso contratto, non due scadenze diverse')
+for k, t in (('niente contratto', None), ('contratto di un altro giorno', (D[:-1], C[:-1])), ('contratto con un altro prezzo', (D, C[:-1] + [80.])), ('contratto rotto', ([D[-1]], [float('nan')]))): z = M.riga('NG=F', 'mat', 'Gas', 'u', '', D, serie, t); chk(z['ch'] is None and z['m1'] is None and z['rol'] == 1, k + ': nessuna variazione inventata')
+chk(M.riga('HG=F', 'mat', 'Rame', 'u', '', D, C, (D, C[:-2] + [101.4, 100.8]))['ch'] < 0, 'rame: conta il segno del contratto vero'); chk(M.riga('^X', 'ind', 'X', 'u', '', D, C[:-1] + [80.])['ch'] < -19, 'un indice che crolla davvero resta un crollo')
 chk(M.riga('^X', 'ind', 'X', 'u', '', D[:20], C[:20]) is None and M.aggiorna({'l': 1}, lambda: {}) == {'l': 1}, 'dati mancanti: restano quelli di prima')
 def rotto(): raise RuntimeError('x')
-chk(M.aggiorna({'l': 2}, rotto) == {'l': 2}, 'fonte rotta: restano quelli di prima'); MC = M.aggiorna(None, lambda: {x[0]: (D, [v * (k + 1) for v in C]) for k, x in enumerate(M.LISTA)}); chk(len(MC['l']) == 15 and len(json.dumps(MC)) < 16000, f"tutti e quindici, {len(json.dumps(MC)) // 1000} KB")
+chk(M.aggiorna({'l': 2}, rotto) == {'l': 2}, 'fonte rotta: restano quelli di prima'); MC = M.aggiorna(None, lambda: {x[0]: (D, [v * (k + 1) for v in C], (D, [v * (k + 1) for v in C])) for k, x in enumerate(M.LISTA)}); chk(len(MC['l']) == 15 and len(json.dumps(MC)) < 16000, f"tutti e quindici, {len(json.dumps(MC)) // 1000} KB")
 MC['l'][9].update(ch=None, rol=1); chk('mercati.json' in open(os.path.join(ROOT, '.github/workflows/scan.yml')).read(), 'si conserva tra una scansione e l\'altra')
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -25,7 +27,7 @@ with sync_playwright() as p:
     t = pg.inner_text('#merCard'); chk('Mercati' in t and 'S&P 500' in t and 'FTSE MIB' in t and 'Oro' in t and 'Petrolio' in t and not ev("document.querySelector('#merCard details').open"), 'chiusa, con i quattro più guardati'); pg.click('#merCard summary'); chk(ev("document.querySelectorAll('#merCard [data-mer]').length") == 6, 'indici')
     pg.click('[data-mer="S&P 500"]'); t = pg.inner_text('#merCard'); chk('In un mese' in t and 'minimo e massimo di un anno' in t and ev("document.querySelector('#merCard details').open"), 'un tocco apre i dettagli senza chiudere la scheda')
     if F: pg.locator('#merCard').scroll_into_view_if_needed(); ev("$('merCard').scrollIntoView()"); pg.screenshot(path=F + '/m1.png')
-    pg.click('[data-merg="mat"]'); pg.click('[data-mer="Gas naturale USA"]'); t = pg.inner_text('#merCard'); chk('cambiato il contratto' in t and ev("document.querySelectorAll('#merCard [data-mer]').length") == 5, 'gas: spiega perché manca la variazione'); pg.click('[data-merg="val"]'); chk(ev("document.querySelectorAll('#merCard [data-mer]').length") == 4, 'valute')
+    pg.click('[data-merg="mat"]'); pg.click('[data-mer="Gas naturale USA"]'); t = pg.inner_text('#merCard'); chk('lo stesso contratto' in t and ev("document.querySelectorAll('#merCard [data-mer]').length") == 5, 'gas: spiega perché manca la variazione'); pg.click('[data-merg="val"]'); chk(ev("document.querySelectorAll('#merCard [data-mer]').length") == 4, 'valute')
     chk(ev("[...document.querySelectorAll('#merCard [data-mer]')].every(e=>e.offsetHeight>=44)&&document.documentElement.scrollWidth<=360"), 'sta nello schermo')
     ev("state.mer={updated:'x',l:[{n:'<img src=x onerror=window.__p=1>',g:'ind',p:1,s:Array(20).fill(1),d:'2026-01-01'},{n:'Z',g:'<b>',p:1,s:[1]},null,7]};MER.g='ind';renderMer()"); chk(not ev("window.__p||document.querySelector('#merCard img')"), 'dati rovinati: niente codice, niente blocco'); ev("state.mer={l:'x'};renderMer()")
     # conto di pratica

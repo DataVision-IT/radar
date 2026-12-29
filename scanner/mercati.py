@@ -1,5 +1,5 @@
 """Mercati: indici, materie prime e valute, solo da guardare (niente CFD, niente segnali). Finisce in data/mercati.json: dati pubblici, nessun titolo dell'utente."""
-import sys
+import re, sys
 from datetime import datetime, timezone
 
 # sigla della fonte, gruppo, nome, unità, strumenti dell'app che lo seguono
@@ -15,14 +15,20 @@ ORA = {"FTSEMIB.MI": "Europe/Rome", "^GDAXI": "Europe/Berlin", "^STOXX50E": "Eur
 
 def cifre(v): return float(f"{v:.6g}")
 
-def riga(s, g, n, u, a, D, C):
-    """D date, C chiusure. Niente variazione del giorno quando il salto viene dal cambio di contratto (materie prime)."""
+def riga(s, g, n, u, a, D, C, contratto=None):
+    """D date, C chiusure. Le materie prime si misurano sullo stesso contratto (D, C del contratto di oggi): la serie continua salta da una scadenza all'altra
+    e il 28/12/2026 dava il petrolio a -3% invece di -0,3%, e il rame in salita invece che in calo. Senza il contratto la variazione non si mostra."""
     k = [(d, float(c)) for d, c in zip(D, C) if c == c and c > 0]
     if len(k) < 60: return None
-    D, C = [x[0] for x in k], [x[1] for x in k]; m = sorted(abs(b / a - 1) for a, b in zip(C[-120:-1], C[-119:]))[len(C[-120:-1]) // 2]
+    D, C = [x[0] for x in k], [x[1] for x in k]
     ch = C[-1] / C[-2] - 1; r = {"n": n, "g": g, "u": u, "a": a, "d": D[-1], "p": cifre(C[-1]), "ch": round(ch * 100, 2), "s": [cifre(x) for x in C[-60:]], "m1": round((C[-1] / C[-min(22, len(C))] - 1) * 100, 1), "lo": cifre(min(C[-252:])), "hi": cifre(max(C[-252:]))}
     if len(C) >= 240: r["y1"] = round((C[-1] / C[-min(253, len(C))] - 1) * 100, 1)
-    if s.endswith("=F") and abs(ch) > max(.08, 6 * m): r["rol"] = 1; r["ch"] = None
+    if s.endswith("=F"):
+        r["ch"] = r["m1"] = None; r["rol"] = 1
+        T = [(d, float(c)) for d, c in zip(*contratto) if c == c and c > 0] if contratto else []
+        if len(T) >= 2 and T[-1][0] == D[-1] and abs(T[-1][1] / C[-1] - 1) < .02:      # stesso giorno e stesso prezzo: è davvero lui
+            r["ch"] = round((T[-1][1] / T[-2][1] - 1) * 100, 2); del r["rol"]
+            if len(T) >= 22: r["m1"] = round((T[-1][1] / T[-22][1] - 1) * 100, 1)
     return r
 
 def leggi():
@@ -31,6 +37,14 @@ def leggi():
     for s in S:
         try: c = df[s]["Close"].dropna(); K[s] = ([d.strftime("%Y-%m-%d") for d in c.index], [float(x) for x in c])
         except Exception: pass
+    for s in [x for x in S if not K.get(x) or len(K[x][0]) < 60]:      # scaricandole insieme ogni tanto una si perde: si richiede da sola
+        try: c = yf.Ticker(s).history(period="14mo")["Close"].dropna(); K[s] = ([d.strftime("%Y-%m-%d") for d in c.index], [float(x) for x in c])
+        except Exception as e: K.pop(s, None); print(f"[mercati] una fonte non letta: {type(e).__name__}", file=sys.stderr)
+    for s in [x for x in K if x.endswith("=F")]:
+        try:
+            c = str(yf.Ticker(s).info.get("underlyingSymbol") or "")
+            if re.fullmatch(r"[A-Z]{1,3}[FGHJKMNQUVXZ]\d{2}\.[A-Z]{3}", c): h = yf.Ticker(c).history(period="3mo")["Close"].dropna(); K[s] = (*K[s], ([d.strftime("%Y-%m-%d") for d in h.index], [float(x) for x in h]))
+        except Exception as e: print(f"[mercati] contratto non letto: {type(e).__name__}", file=sys.stderr)
     ult = max((k[0][-1] for k in K.values() if k[0]), default=""); vecchi = [s for s, k in K.items() if k[0] and k[0][-1] < ult and not s.endswith(("=F", "=X"))]
     if vecchi:      # la fonte a volte salta la chiusura di oggi: si prende l'ultimo prezzo dalle barre orarie
         try:
