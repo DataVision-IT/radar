@@ -42,4 +42,5 @@ mi = [d for d in gg if d not in (gg[2], gg[3])]; spy = S(gg, [100 + i for i in r
 doc = scan.signals_update({'log': [{'t': 'ENI.MI', 'd': gg[0], 'p': 10, 'sc': 80, 'ac': 'Azioni', 'r': .1, 'v': 2, 'res': {}}]}, {'SPY': {'ser': spy, 'm': {}, 's': 'ETF'}, 'ENI.MI': {'ser': tit, 'm': {}, 's': 'Europa'}}, now=datetime(2026, 4, 20, tzinfo=timezone.utc)) if gg[0] >= '2026-01-01' else None
 e = doc['log'][0]['res']['5']; giusto = -((100 + gg.index(mi[5])) / 100 - 1) * 100
 chk(abs(e[1] - giusto) < .01, 'confronto con l\'indice sulle stesse date: %s, atteso %.2f' % (e, giusto))
+lun = datetime(2027, 7, 5, 3, 23, tzinfo=timezone.utc); chk(not K.tasse(now) and len(K.tasse(lun)) == 1 and not K.tasse(lun + timedelta(days=1)) and not K.tasse(lun, date(2027, 6, 1)), 'le tasse sugli acquisti si riguardano ogni sei mesi, con un avviso a settimana')
 print('TUTTO OK' if not bad else 'ERRORI'); sys.exit(1 if bad else 0)

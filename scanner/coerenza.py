@@ -87,6 +87,11 @@ def storico(B, now):
         if ok(t.get("excess")) and abs(t["excess"]) > 2 and abs(t["avgR"]) < .3: o.append("storico: %s, R %.2f ma %.2f punti dall'indice: misure non confrontabili" % (k, t["avgR"], t["excess"]))
     return o
 
+TASSE_VISTE = date(2026, 12, 29)      # ultima volta che le aliquote di TOB in index.html sono state confrontate con le fonti
+def tasse(now, viste=None):
+    g = (now.date() - (viste or TASSE_VISTE)).days
+    return ["tasse sugli acquisti di azioni (Italia, Francia, Spagna, Regno Unito, Irlanda) non ricontrollate da %d giorni" % g] if g > 180 and now.weekday() == 0 else []
+
 def main():
     now = datetime.now(timezone.utc); J = lambda f: json.load(urllib.request.urlopen(urllib.request.Request(SITO + f + "?v=%d" % time.time(), headers={"User-Agent": "Mozilla/5.0"}), timeout=60))
     guai = []; app = {}; nuovo = {}
@@ -117,6 +122,8 @@ def main():
         if manca: o.append("mercati senza variazione del giorno: " + ", ".join(manca))
         return o
     prova("mercati", me)
+    # le tasse sugli acquisti le cambia la legge: nessun dato le aggiorna da solo, quindi due volte l'anno si riguardano. Un avviso a settimana, non ogni notte
+    prova("tasse sugli acquisti", lambda: tasse(now))
     if nuvola:
         def b(): B = scan.cloud_get("backtest", "latest"); app["bt"] = B; return storico(B, now)
         prova("storico", b)

@@ -88,6 +88,11 @@ with sync_playwright() as p:
         val = lambda m: g['saved'] * (1 + r) ** m + (g['monthly'] * ((1 + r) ** m - 1) / r if r else g['monthly'] * m)   # formula chiusa, l'app va mese per mese
         m = next((m for m in range(1, 601) if val(m) >= g['target'] - 1e-7), None); L += [] if m == w['reach'] and vic(val(12), w['y1']) else [(g, m, w['reach'])]
     fuori('obiettivo: 200 casi, mesi e interessi', L)
+    # tasse sugli acquisti degli altri Paesi: conta la sede (ISIN), non la Borsa
+    T = [('MC.PA', 'FR0000121014', '', 'FR'), ('AIR.PA', 'NL0000235190', '', ''), ('ITX.MC', 'ES0148396007', '', 'ES'), ('NG.L', 'GB00BDR05C01', '', 'GB'), ('BP.L', '', '', 'GB'), ('RYA.IR', '', '', 'IE'), ('ENI.MI', 'IT0003132476', '', 'IT'), ('RACE.MI', '', '', ''), ('AIR.PA', '', '', ''), ('NVDA', 'US67066G1040', '', ''), ('ANT', '', '', ''), ('MDT', 'IE00BTN1Y115', '', ''), ('SAP.DE', 'DE0007164600', '', ''), ('VWCE.MI', 'IE00BK5BQT80', 'ETF', ''), ('BTC-USD', '', '', '')]
+    chk([ev('([t,isin,s])=>tob({t,isin,s})', list(x[:3])) for x in T] == [x[3] for x in T], 'ogni titolo paga la tassa del Paese giusto, americani ed ETF niente')
+    chk([round(ev(f"giro(1000,'ue','{k}',{{fix:1,pct:0,min:0,max:0,est:0,fx:0}})"), 6) for k in ('FR', 'ES', 'GB', 'IE', '')] == [6, 4, 7, 12, 2] and ev("[tobP('2025-03-31','FR'),tobP('2025-04-01','FR')].join()") == '0.3,0.4', '1.000 € di una francese: 6 € fra comprare e rivendere, non 2')
+    ev("state.plan.prof=profClean({bk:'tr',fix:1,pct:0,min:0,max:0,est:0,fx:0});state.plan.capital=20000"); w = ev("(()=>{const x={...state.items.find(i=>i.s!=='ETF'),t:'MC.PA',isin:'FR0000121014',m:{price:600,sma50:590,sma200:560,rsi:55,atr:9}};return JSON.stringify(chkCalc({amt:1000,h:'lungo',ris:'si'},x))})()"); chk('tassa francese sugli acquisti di azioni, 0,4%' in w and '4,00' in w and '1 miliardo' in w, 'il controllo prima di comprare la mostra')
     # 6. regole e importo minimo sotto l'1%
     ev("state.plan.prof=profClean({bk:'tr',fix:1,pct:0,min:0,max:0,est:0,fx:0})"); L = []; t = tobin(OGGI)
     for _ in range(100):
