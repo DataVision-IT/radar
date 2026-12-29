@@ -16,6 +16,8 @@ chk(M.riga('HG=F', 'mat', 'Rame', 'u', '', D, C, (D, C[:-2] + [101.4, 100.8]))['
 chk(M.riga('^X', 'ind', 'X', 'u', '', D[:20], C[:20]) is None and M.aggiorna({'l': 1}, lambda: {}) == {'l': 1}, 'dati mancanti: restano quelli di prima')
 def rotto(): raise RuntimeError('x')
 chk(M.aggiorna({'l': 2}, rotto) == {'l': 2}, 'fonte rotta: restano quelli di prima'); MC = M.aggiorna(None, lambda: {x[0]: (D, [v * (k + 1) for v in C], (D, [v * (k + 1) for v in C])) for k, x in enumerate(M.LISTA)}); chk(len(MC['l']) == 15 and len(json.dumps(MC)) < 16000, f"tutti e quindici, {len(json.dumps(MC)) // 1000} KB")
+Z = M.aggiorna({'k': {'GC=F': 'GCG27.CMX'}}, lambda: {x[0]: (D, C, (D, C), 'BZH27.NYM') if x[0] == 'BZ=F' else (D, C) for x in M.LISTA}); chk(Z['k'] == {'GC=F': 'GCG27.CMX', 'BZ=F': 'BZH27.NYM'} and not M.CONTRATTO.fullmatch('^X') and not M.CONTRATTO.fullmatch(''), 'il contratto in uso si ricorda')
+sc = open(os.path.join(ROOT, 'scanner', 'scan.py'), encoding='utf-8').read(); chk(sc.index('mercati.aggiorna(') < sc.index('aziendemod.prepara(') < sc.index('series = download_all('), 'i mercati si leggono per primi, quando la fonte risponde ancora')
 MC['l'][9].update(ch=None, rol=1); chk('mercati.json' in open(os.path.join(ROOT, '.github/workflows/scan.yml')).read(), 'si conserva tra una scansione e l\'altra')
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

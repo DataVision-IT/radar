@@ -1680,6 +1680,11 @@ def main():
     load_trade()
     uni = build_universe(watch_x)
     print(f"[universo] {len(uni)} titoli", file=sys.stderr)
+    MERC.parent.mkdir(parents=True, exist_ok=True)      # per primi: dopo migliaia di richieste Yahoo non dice più quale contratto è in uso
+    try:
+        mc = mercati.aggiorna(load_json(MERC))
+        if mc: MERC.write_text(json.dumps(mc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    except Exception as ex: print(f"[mercati] non scritti: {type(ex).__name__}", file=sys.stderr)
     try:   # prima dei prezzi: dopo, Yahoo non risponde più su bilanci e date dei conti
         priv_t = {str(w["t"]).upper() for w in watch_x} | {str(t).upper() for lst in each_room(paper_tickers) for t in lst}
         AZ.update(aziendemod.prepara(prev, sorted(t for t in priv_t if TICKER_RE.fullmatch(t) and not CAL_SKIP.search(t) and t not in ETF_META and t not in ETF_T), prossimi=[t for t in mem_az.get("next") or [] if isinstance(t, str) and not ((mem_az.get("t") or {}).get(t) or {}).get("fund")]))
@@ -1713,10 +1718,6 @@ def main():
     for i in items:   # letto solo perché lo segui tu: nel file pubblico non deve vedersi
         if (AZ.get(i["t"]) or {}).get("priv"):
             i.pop("cal", None); i.get("x", {}).pop("er", None); i.get("x", {}).pop("ex", None)
-    try:
-        mc = mercati.aggiorna(load_json(MERC))
-        if mc: MERC.write_text(json.dumps(mc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-    except Exception as ex: print(f"[mercati] non scritti: {type(ex).__name__}", file=sys.stderr)
     try:
         pv = fascia.aggiorna(load_json(PREV), [i["t"] for i in items], lambda t: (rows.get(t) or {}).get("ser"), bar_complete, datetime.now(timezone.utc).date())
         PREV.write_text(json.dumps(pv, separators=(",", ":"))); pg = fascia.pagella(pv, datetime.now(timezone.utc).isoformat()); PAG.write_text(json.dumps(pg, separators=(",", ":")))

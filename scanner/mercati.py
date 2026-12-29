@@ -32,7 +32,10 @@ def riga(s, g, n, u, a, D, C, contratto=None):
             if len(T) >= 22: r["m1"] = round((T[-1][1] / T[-22][1] - 1) * 100, 1)
     return r
 
-def leggi():
+CONTRATTO = re.compile(r"[A-Z]{1,3}[FGHJKMNQUVXZ]\d{2}\.[A-Z]{3}")
+
+def leggi(noti=None):
+    """noti: i contratti dell'ultima volta, se oggi la fonte non li dice. Un contratto sbagliato non passa il controllo del prezzo in riga()."""
     import yfinance as yf
     S = [x[0] for x in LISTA]; df = yf.download(S, period="14mo", interval="1d", auto_adjust=True, group_by="ticker", threads=True, progress=False); K = {}
     for s in S:
@@ -43,8 +46,10 @@ def leggi():
         except Exception as e: K.pop(s, None); print(f"[mercati] una fonte non letta: {type(e).__name__}", file=sys.stderr)
     for s in [x for x in K if x.endswith("=F")]:
         try:
-            c = str(yf.Ticker(s).info.get("underlyingSymbol") or "")
-            if re.fullmatch(r"[A-Z]{1,3}[FGHJKMNQUVXZ]\d{2}\.[A-Z]{3}", c): h = yf.Ticker(c).history(period="3mo")["Close"].dropna(); K[s] = (*K[s], ([d.strftime("%Y-%m-%d") for d in h.index], [float(x) for x in h]))
+            try: c = str(yf.Ticker(s).info.get("underlyingSymbol") or "")
+            except Exception: c = ""
+            c = c if CONTRATTO.fullmatch(c) else str((noti or {}).get(s) or "")
+            if CONTRATTO.fullmatch(c): h = yf.Ticker(c).history(period="3mo")["Close"].dropna(); K[s] = (*K[s], ([d.strftime("%Y-%m-%d") for d in h.index], [float(x) for x in h]), c)
         except Exception as e: print(f"[mercati] contratto non letto: {type(e).__name__}", file=sys.stderr)
     ult = max((k[0][-1] for k in K.values() if k[0]), default=""); vecchi = [s for s, k in K.items() if k[0] and k[0][-1] < ult and not s.endswith(("=F", "=X"))]
     if vecchi:      # la fonte a volte salta la chiusura di oggi: si prende l'ultimo prezzo dalle barre orarie
@@ -59,8 +64,9 @@ def leggi():
 
 def aggiorna(prima, lettore=None, now=None):
     now = now or datetime.now(timezone.utc)
-    try: K = (lettore or leggi)()
+    noti = {k: v for k, v in ((prima or {}).get("k") or {}).items()} if isinstance(prima, dict) and isinstance((prima or {}).get("k"), dict) else {}
+    try: K = lettore() if lettore else leggi(noti)
     except Exception as e: print(f"[mercati] non letti: {type(e).__name__}", file=sys.stderr); return prima
-    L = [r for x in LISTA if x[0] in K for r in [riga(*x, *K[x[0]])] if r]
-    print(f"[mercati] {len(L)} su {len(LISTA)}", file=sys.stderr)
-    return {"updated": now.isoformat(), "l": L} if len(L) >= 8 else prima
+    L = [r for x in LISTA if x[0] in K for r in [riga(*x, *K[x[0]][:3])] if r]
+    print(f"[mercati] {len(L)} su {len(LISTA)}, senza variazione {sum(r['ch'] is None for r in L)}", file=sys.stderr)
+    return {"updated": now.isoformat(), "l": L, "k": {**noti, **{s: v[3] for s, v in K.items() if len(v) > 3}}} if len(L) >= 8 else prima
