@@ -79,11 +79,13 @@ async def prova_dati(mode, port):
             bad = 0
             for tab in ("radar", "plan", "calc", "diary", "radar"):
                 await pg.click(f"[data-tab={tab}]"); await pg.wait_for_timeout(250); bad += await pg.evaluate(probe)
+            for v in ("oggi", "merc", "tit"):      # le tre pagine del Radar
+                await pg.click(f"[data-rv={v}]"); await pg.wait_for_timeout(200); bad += await pg.evaluate(probe)
             opened = 0
             n = await pg.locator("[data-t]").count()
             for i in range(min(n, 30)):
                 try:
-                    await pg.click("[data-tab=radar]"); await pg.locator("[data-t]").nth(i).click(timeout=1500); await pg.wait_for_timeout(200)
+                    await pg.click("[data-tab=radar]"); q = pg.locator("[data-t]").nth(i); await pg.evaluate("v=>radView(v)", "oggi" if await q.evaluate("e=>!!e.closest('#rv-oggi')") else "tit"); await q.click(timeout=1500); await pg.wait_for_timeout(200)
                     opened += await pg.evaluate("document.getElementById('sheet').classList.contains('on')?1:0"); bad += await pg.evaluate(probe); await pg.evaluate("closeSheet()")
                 except Exception: pass
             try:

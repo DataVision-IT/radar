@@ -765,7 +765,7 @@ In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancan
 ### 7.1 septricies · Animazione iniziale: ingresso a scelta, logo 2,8 s e ingresso 1 s, candele del marchio
 
 - **Come si entra nella home** (Impostazioni › Animazione iniziale): Porta d'oro, Dentro la candela (predefinito), Onda radar, Giro di radar, Colonne, Taglio, Esplosione di polvere, oppure Sorpresa. La scelta resta sul telefono (`ar_introx`) e vale per tutte le animazioni tranne la Classica, che sfuma.
-- Tempi uguali per tutte le animazioni: **logo 2,6 secondi, ingresso in home 1 secondo**. Solo la Rapida è più corta (circa mezzo e mezzo).
+- Tempi uguali per tutte le animazioni: **logo 2,3 secondi, ingresso in home 1 secondo**. Solo la Rapida è più corta (circa mezzo e mezzo).
 - Le candele sono sempre quelle del logo: grigia, bianca e oro. In oro restano luci, scintille e scritta.
 
 **Mercato in parole semplici.** Nella scheda «Com'è la borsa» del Radar, «Cosa vuol dire, in parole semplici» spiega rialzista, cauto e ribassista con un disegno, dice perché oggi è in quello stato (S&P 500 rispetto alle medie a 50 e 200 giorni), traduce i quattro numeri (SMA200, SMA50, massimi, VIX) e ricorda che per ETF di lungo periodo e PAC il semaforo non serve. Prove in `tests/prova_regime.py`.
@@ -962,3 +962,5 @@ Nella scheda di un ETF: **Cosa c'è dentro** (azioni/obbligazioni, primi dieci t
 - **Cinque temi** (`scanner/temi.py` → `data/temi.json`): AI e chip, tassi, guerre e petrolio, Cina, banche. Ognuno è misurato con un fondo: «si muove forte» se in 5 sedute va nel verso cattivo oltre 1,65 volte il suo normale. Notizie da Google News degli ultimi due giorni; se il titolo parla di voci, fonti o ipotesi porta «Non confermata» (al massimo due per tema).
 - **Avviso** su Telegram e telefono quando il VIX arriva a 25, una volta sola; torna a poter avvisare dopo essere sceso sotto 20.
 - Calendario: aggiunti i dati sul lavoro USA 2027 (BLS). Prova: `tests/prova_temi.py`.
+
+**Radar in tre pagine (29/12/2026).** Sotto la ricerca ci sono tre pulsanti: **Oggi** (in evidenza, per te oggi, appuntamenti), **Mercato** (com'è la borsa, da tenere d'occhio, mercati) e **Titoli** (elenco con filtri, come leggere i segnali, prove sui segnali). L'app si apre sempre su Oggi; il tasto indietro torna a Oggi, poi chiede se uscire. La ricerca funziona da ogni pagina. Il VIX sta solo nel termometro della paura: se il termometro manca, torna nella scheda della borsa. Prova: `tests/prova_radar.py`.

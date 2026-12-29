@@ -51,6 +51,8 @@ with sync_playwright() as p:
     pos = [{'id': 'g%d' % i, 't': x['t'], 'price': 10 + i, 'amt': 1000, 'date': '2026-12-%02d' % (1 + i)} for i, x in enumerate(scelti[:6])]
     pg.evaluate("([p,w])=>{state.plan.paper=p;state.watch=w.map(t=>({t,note:'prova',target:1,addedAt:new Date().toISOString()}));renderDiary();renderPaper()}", [pos, [x['t'] for x in scelti[6:12]]])
     T = pg.evaluate("[...document.querySelectorAll('.tab')].map(e=>e.id.slice(2))"); R.shuffle(T)
+    for v in ('merc', 'tit', 'oggi'):      # le tre pagine del Radar
+        pg.evaluate("goTab('radar')"); vai('Radar, pagina ' + v, "radView('%s')" % v, 400); pg.evaluate("document.querySelectorAll('.tab.on details').forEach(d=>d.open=true)"); vai('Radar, pagina %s, tutto aperto' % v)
     for t in T:
         vai('scheda ' + t, "goTab(%r)" % t, 700); pg.evaluate("document.querySelectorAll('.tab.on details').forEach(d=>d.open=true)"); vai('scheda %s, tutto aperto' % t)
     corti = []; indietro = []

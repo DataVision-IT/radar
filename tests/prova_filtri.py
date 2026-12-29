@@ -16,7 +16,7 @@ with sync_playwright() as p:
     f = lambda x, fl: ev("fltOk(%s,%s)" % (x, fl))
     chk(f(A, "{trend:'both',hi:'5'}") and not f(B, "{trend:'both'}") and f(B, "{trend:'below',hi:'far',rsi:'low',vol:'hi'}"), 'trend, distanza dal massimo, RSI e volumi')
     chk(not f(C, "{trend:'50'}") and not f(C, "{rsi:'mid'}") and not f(C, "{hi:'5'}") and not f(C, "{vol:'hi'}") and f(C, "{}"), 'dati mancanti o ostili: non passano i filtri, nessun errore')
-    ev("state.flt={trend:'both',hi:'5'}; renderRadar()")
+    ev("radView('tit');state.flt={trend:'both',hi:'5'}; renderRadar()")
     n1 = ev("document.querySelectorAll('#radarList .item').length"); tot = ev("state.items.length")
     chk(n1 <= tot and 'Filtri (2 attivi)' in ev("$('fltSum').textContent") and 'filtrati' in ev("$('radarSum').textContent"), 'filtri attivi: elenco ristretto e contatore (%d su %d)' % (n1, tot))
     ev("state.flt={}; renderRadar()")

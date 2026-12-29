@@ -9,11 +9,11 @@ def chk(c, m):
 M = "{regime:'%s',spy:{price:%s,sma50:%s,sma200:%s,chg1d:.79,rsi:55},vix:15.6,breadth200:44,breadth50:44,highs:274,n:3508}"
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 360, 'height': 800}); er = []; pg.on('pageerror', lambda e: er.append(str(e)))
-    pg.goto('http://127.0.0.1:8941/index.html?nointro'); pg.wait_for_timeout(1200)
+    pg.goto('http://127.0.0.1:8941/index.html?nointro'); pg.wait_for_timeout(1200); pg.evaluate("radView('merc')")
     chk(pg.evaluate("!!$('regWhat')&&!$('regWhat').open"), 'chiusa finché non la tocchi, anche senza i dati S&P')
     put = lambda *a: pg.evaluate("state.market=" + M % a + ";renderMarket()")
     put('cauto', 734.44, 736.98, 732.49); pg.click('#regWhat summary'); t = pg.inner_text('#regWhat')
-    chk(all(x in t for x in ('0,34% sotto', '0,27% sopra', 'Tiene la media lunga ma non quella recente', '3.508', '15,60', 'normale')), 'cauto: dice perché, con i numeri del giorno')
+    chk(all(x in t for x in ('0,34% sotto', '0,27% sopra', 'Tiene la media lunga ma non quella recente', '3.508', '15,60', 'calmo')), 'cauto: dice perché, con i numeri del giorno')
     chk(pg.evaluate("[...document.querySelectorAll('.rgi.on')].map(e=>e.querySelector('b').textContent)") == ['Cauto'], 'evidenziato solo lo stato di oggi')
     if len(sys.argv) > 1: pg.locator('#mktCard').screenshot(path=sys.argv[1])
     put('cauto', 740, 730, 735); chk('È sopra tutte e due' in pg.inner_text('#regWhat'), 'cauto per incrocio delle medie: motivo diverso')

@@ -38,7 +38,7 @@ H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT); H.f
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8952), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 360, 'height': 780}, device_scale_factor=2); er = []; pg.on('pageerror', lambda e: er.append(str(e)))
-    pg.goto('http://127.0.0.1:8952/index.html?nointro'); pg.wait_for_timeout(1300); ev = pg.evaluate
+    pg.goto('http://127.0.0.1:8952/index.html?nointro'); pg.wait_for_timeout(1300); ev = pg.evaluate; ev("radView('tit')")
     chk(ev("$('trOnly').hidden") and ev("document.querySelectorAll('#radarList .item').length") > 5, 'senza elenco: nessun filtro, tutto come prima')
     chk(ev("(()=>{state.items.forEach((x,i)=>{if(i%2)x.tr=1});state.plan.prof={bk:'fi'};state.shown=400;renderRadar();return $('trOnly').hidden&&document.querySelectorAll('#radarList .item').length===state.items.length&&!$('fltSum').textContent.includes('Republic')&&!idBlock(state.items[2]).includes('Republic')})()"), 'con un altro broker: niente filtro e niente titoli nascosti'); ev("(()=>{$('pBk').value='tr';profBk()})()"); chk('solo Trade Republic' in ev("$('fltSum').textContent"), 'filtro acceso: lo si legge anche a riquadro chiuso'); ev("$('fltBox').open=true")
     n = ev("(()=>{state.items.forEach((x,i)=>{if(i%2)x.tr=1});state.items.find(x=>!x.tr).dom='CRYPTO';state.shown=400;renderRadar();return[state.items.filter(x=>x.tr||x.dom==='CRYPTO').length,document.querySelectorAll('#radarList .item').length,$('trOnly').innerText]})()"); chk(n[0] == n[1] and 'nascosti' in n[2], 'di base si vedono solo i titoli di Trade Republic %s' % n)
