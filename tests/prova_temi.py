@@ -24,6 +24,12 @@ class E429(Exception): code = 429
 giri = []
 def rotta(q): giri.append(q); raise E429()
 Z = T.aggiorna(J, None, N, rotta, lambda: {}, 0); chk(len(giri) == 1 and Z['t'][0]['n'] and 'st' not in Z['t'][0] and Z['vix'] == J['vix'], 'fonte che rifiuta: ci si ferma subito e restano le ultime lette')
+quali = []
+def tre(q):
+    quali.append(q)
+    if len(quali) > 3: raise E429()
+    return R
+Y = T.aggiorna(None, None, N, tre, lambda: {}, 0); primi = quali[:]; quali.clear(); Y = T.aggiorna(Y, None, N + timedelta(hours=2), tre, lambda: {}, 0); chk(quali[:2] == [T.TEMI[3][1], T.TEMI[4][1]] and primi[0] == T.TEMI[0][1] and [r['id'] for r in Y['t']] == [x[0] for x in T.TEMI], 'se la fonte si ferma a metà, al giro dopo comincia da chi è rimasto indietro')
 S = {}; A = [bool(T.avviso({'p': p}, S)) for p in (15, 24, 26, 30, 24, 26, 19, 27)]; chk(A == [False, False, True, False, False, False, False, True], 'avviso una volta sola, poi di nuovo solo dopo la calma'); chk('Non vuol dire vendere' in T.avviso({'p': 40}, {}), 'e non spaventa')
 sc = open(os.path.join(ROOT, 'scanner', 'scan.py'), encoding='utf-8').read(); chk('temi.json' in open(os.path.join(ROOT, '.github/workflows/scan.yml')).read() and sc.index('temi.aggiorna(') < sc.index('series = download_all('), 'si conserva fra le scansioni')
 import scan
@@ -44,5 +50,5 @@ with sync_playwright() as p:
     if F: e("$('temCard').scrollIntoView()"); pg.wait_for_timeout(150); pg.screenshot(path=F + '/t1.png')
     e("state.temi.vix={p:15,pc:16,at:new Date(Date.now()-36e5).toISOString()};renderTemi()"); chk('MERCATO CALMO' in pg.inner_text('#temCard') and '4 volte su 100' in pg.inner_text('#temCard'), 'calmo'); e("state.merV={updated:'q',q:{'^VIX':{p:19,pc:15,at:new Date().toISOString()}}};renderTemi()"); chk('MERCATO NERVOSO' in pg.inner_text('#temCard'), 'vince la lettura più recente')
     chk(e("[...document.querySelectorAll('#temCard [data-tem]')].every(x=>x.offsetHeight>=44)&&document.documentElement.scrollWidth<=360"), 'sta nello schermo')
-    e("state.merV=null;state.temi={vix:{p:'<b>',at:'x'},t:[{id:'ai',r5:'<b>',st:'<b>',n:[{h:'<img src=x onerror=window.__p=1>',u:'https://a.b/\"><img src=x onerror=window.__p=2>',s:'<i>',at:new Date().toISOString()},null,{h:5}]},{id:'constructor'},{id:'<x>'},null]};renderTemi()"); pg.wait_for_timeout(150); chk(not e("window.__p||document.querySelector('#temCard img')") and e("document.querySelectorAll('#temCard [data-tem]').length") == 1, 'dati rovinati: niente codice'); e("state.temi=null;renderTemi()"); chk(pg.inner_text('#temCard') == '' and not er, 'senza dati non compare, nessun errore %s' % er[:2]); b.close()
+    chk(e("[10,14,18,21.5,25,40,90].map(p=>Math.round(temPos(p)))") == [0, 17, 33, 50, 67, 100, 100], 'il pallino sta sopra la sua scritta'); e("state.merV=null;state.temi={vix:{p:'<b>',at:'x'},t:[{id:'ai',r5:'<b>',st:'<b>',n:[{h:'<img src=x onerror=window.__p=1>',u:'https://a.b/\"><img src=x onerror=window.__p=2>',s:'<i>',at:new Date().toISOString()},null,{h:5}]},{id:'constructor'},{id:'<x>'},null]};renderTemi()"); pg.wait_for_timeout(150); chk(not e("window.__p||document.querySelector('#temCard img')") and e("document.querySelectorAll('#temCard [data-tem]').length") == 1, 'dati rovinati: niente codice'); e("state.temi=null;renderTemi()"); chk(pg.inner_text('#temCard') == '' and not er, 'senza dati non compare, nessun errore %s' % er[:2]); b.close()
 print('TUTTO OK' if not bad else f'{bad} ERRORI'); sys.exit(bool(bad))

@@ -60,14 +60,15 @@ def prezzi():
 
 def aggiorna(prima, vix=None, now=None, leggi_n=None, leggi_p=None, pausa=2):
     now = now or datetime.now(timezone.utc); V = {x.get("id"): x for x in (prima or {}).get("t") or [] if isinstance(x, dict)} if isinstance(prima, dict) else {}; P = (leggi_p or prezzi)(); L = []; letti = 0; fermo = False
-    for k, q, w, t, verso in TEMI:
-        r = {"id": k, "n": (V.get(k) or {}).get("n") or []}; m = mossa(P[t][1], verso) if t in P else None
+    for k, q, w, t, verso in sorted(TEMI, key=lambda x: str((V.get(x[0]) or {}).get("na") or "")):      # prima il tema letto da più tempo: se Google si ferma a metà, non restano indietro sempre gli stessi
+        r = {"id": k, "n": (V.get(k) or {}).get("n") or [], "na": (V.get(k) or {}).get("na") or ""}; m = mossa(P[t][1], verso) if t in P else None
         if m: r.update(m, d=P[t][0][-1])
         try:
-            if not fermo: r["n"] = titoli((leggi_n or leggi_notizie)(q), w, now); letti += 1
+            if not fermo: r["n"] = titoli((leggi_n or leggi_notizie)(q), w, now); r["na"] = now.isoformat(); letti += 1
         except Exception as e: fermo = getattr(e, "code", 0) in (403, 429, 503); print(f"[temi] notizie non lette: {type(e).__name__} {getattr(e, 'code', '')}", file=sys.stderr)
         lim = now.timestamp() - 3 * 86400; r["n"] = [a for a in r["n"] if datetime.fromisoformat(a["at"].replace("Z", "+00:00")).timestamp() > lim]
         L.append(r); time.sleep(pausa)
+    L.sort(key=lambda r: [x[0] for x in TEMI].index(r["id"]))
     v = vix or (prima or {}).get("vix") if isinstance(prima, dict) or vix else None
     print(f"[temi] notizie {letti} su {len(TEMI)}, titoli {sum(len(r['n']) for r in L)}, voci {sum(a.get('v', 0) for r in L for a in r['n'])}, misurati {sum('st' in r for r in L)}, termometro {'sì' if v else 'no'}", file=sys.stderr)
     return {"updated": now.isoformat(), "vix": v, "t": L}
