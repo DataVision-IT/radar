@@ -25,6 +25,7 @@ chk(B['d'] == hole and '18/12' in B['dq'][0], 'dato di riparazione assurdo: rifi
 def boom(p): raise RuntimeError('rete')
 chk('dq' in scan.repair_days({'SWDA.MI': json.loads(json.dumps(S['SWDA.MI']))}, now=U(22, 9), loader=boom)['SWDA.MI'], 'rete assente: nessun errore, avviso nella scheda')
 i = pd.DatetimeIndex(pd.to_datetime(full)); df = pd.DataFrame({k: [100.0] * len(full) for k in ('Open', 'High', 'Low', 'Close', 'Volume')}, index=i); df.iloc[-2, 4] = float('nan')
+scan.STALE_DAYS = 9999      # le date finte di questa prova sono ferme a dicembre 2026
 chk(scan.series_from_df(df, ['SWDA.MI'])['SWDA.MI']['d'][-2] == '2026-12-18', 'seduta senza volume: non viene piu buttata')
 # confronto con tutti
 def stock(k, up): s = ser(full, [100.0, 100, 100, 100, 100, 100 + k]); s['c'][:-6] = [80.0 if up else 130.0] * (len(full) - 6); s['l'] = list(s['c']); return s

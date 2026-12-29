@@ -1433,7 +1433,7 @@ def paper_tickers():
     try:
         plan = cloud_get("settings", "plan") or {}
         out = []
-        for p in (plan.get("paper") or [])[:60]:
+        for p in (plan.get("paperAtt") if isinstance(plan.get("paperAtt"), list) else [])[:10] + (plan.get("paper") or [])[:60]:      # prima gli acquisti finti in attesa del prezzo
             t = str((p or {}).get("t") or "").upper() if isinstance(p, dict) else ""
             if TK_PAPER.match(t) and not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}\d", t) and t not in out: out.append(t)
         out = out[:40]
