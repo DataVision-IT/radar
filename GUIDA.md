@@ -765,7 +765,7 @@ In cima al Radar compare un avviso **solo se c'è un problema**: chiusura mancan
 ### 7.1 septricies · Animazione iniziale: ingresso a scelta, logo 2,8 s e ingresso 1 s, candele del marchio
 
 - **Come si entra nella home** (Impostazioni › Animazione iniziale): Porta d'oro, Dentro la candela (predefinito), Onda radar, Giro di radar, Colonne, Taglio, Esplosione di polvere, oppure Sorpresa. La scelta resta sul telefono (`ar_introx`) e vale per tutte le animazioni tranne la Classica, che sfuma.
-- Tempi uguali per tutte le animazioni: **logo 2,8 secondi, ingresso in home 1 secondo**. Solo la Rapida è più corta (circa mezzo e mezzo).
+- Tempi uguali per tutte le animazioni: **logo 2,6 secondi, ingresso in home 1 secondo**. Solo la Rapida è più corta (circa mezzo e mezzo).
 - Le candele sono sempre quelle del logo: grigia, bianca e oro. In oro restano luci, scintille e scritta.
 
 **Mercato in parole semplici.** Nella scheda «Com'è la borsa» del Radar, «Cosa vuol dire, in parole semplici» spiega rialzista, cauto e ribassista con un disegno, dice perché oggi è in quello stato (S&P 500 rispetto alle medie a 50 e 200 giorni), traduce i quattro numeri (SMA200, SMA50, massimi, VIX) e ricorda che per ETF di lungo periodo e PAC il semaforo non serve. Prove in `tests/prova_regime.py`.
