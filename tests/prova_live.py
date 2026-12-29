@@ -17,6 +17,7 @@ with sync_playwright() as p:
       state.plan.paper=[{id:'a1',t:'VNGA60.MI',price:33,amt:1000,date:'2026-12-01'},{id:'a2',t:'ZZ.XX',price:9,amt:1000,date:'2026-12-01'}];renderPaper();goTab($('paperList').closest('.tab').id.slice(2))}""")
     chk(pg.locator('#paperList [data-live]').count() == 2, 'le carte del portafoglio di prova sono cliccabili')
     chk(pg.evaluate("[{t:'VWCE.MI',s:'ETF'},{t:'ENI.MI',s:'Energia'},{t:'AAPL',s:'Tech'},{t:'ZZ.XX',s:'ETF'}].map(x=>tvList(x).join())") == ['EURONEXT:VWCE,MIL:VWCE', 'MIL:ENI,EURONEXT:ENI', 'AAPL', ''], 'Milano: ETF sotto EURONEXT, azioni sotto MIL')
+    chk(pg.evaluate("['NG.L','BP.L','BT-A.L','SHEL.L','SW.PA'].map(tvSymbol).join()") == 'LSE:NG.,LSE:BP.,LSE:BT.A,LSE:SHEL,EURONEXT:SW', 'Londra: due lettere vogliono il punto')
     pg.evaluate("diaryView('paper')")
     pg.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.CP=t}}})"); cp = pg.locator('#paperList [data-copy]')
     chk(cp.count() == 1 and 'IE00BMVB5P51' in cp.inner_text(), 'ISIN nel riquadro, solo dove si conosce'); cp.click(); cp.click(); pg.wait_for_timeout(200)

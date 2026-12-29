@@ -29,6 +29,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r scanner/requirements.txt playwright && python -m playwright install --with-deps chromium >/dev/null
+      - name: Aspetta il sito nuovo      # prima dei conti, così app e conti guardano la stessa analisi
+        if: github.event_name == 'push'
+        env:
+          MODIFICA: ${{ github.event.head_commit.timestamp }}
+        run: python tests/giro_casuale.py aspetta
       - name: Coerenza dei numeri
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -40,7 +45,6 @@ jobs:
         env:
           TITOLI: "2000"        # tutti: nessuno deve aprirli a mano
           GRAFICI: "10"
-          MODIFICA: ${{ github.event_name == 'push' && github.event.head_commit.timestamp || '' }}
         run: python tests/giro_casuale.py
       - name: Avviso
         if: failure() && github.event_name == 'schedule'

@@ -27,6 +27,7 @@ def sito_del():
 if __name__ == '__main__' and os.getenv('MODIFICA'):
     from datetime import datetime, timezone; ora = datetime.fromisoformat(os.environ['MODIFICA'].replace('Z', '+00:00')).astimezone(timezone.utc).isoformat()[:19]      # in UTC, come la data dell'analisi
     print('sito nuovo online' if attesa(ora, sito_del) else 'il sito nuovo non è ancora arrivato: provo quello che c\'è', flush=True)
+if 'aspetta' in sys.argv: sys.exit()
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c.add_init_script("window.PROVA_HOST='controllo'"); pg = c.new_page(); qui = ['apertura']
     pg.on('pageerror', lambda e: guaio(qui[0], 'errore: ' + str(e)[:140])); pg.on('dialog', lambda d: d.dismiss())
