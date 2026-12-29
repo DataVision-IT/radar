@@ -28,7 +28,7 @@ with sync_playwright() as p:
     ev("state.q='';state.sig={log:[{t:'%s',d:new Date().toISOString().slice(0,10),sc:99}]};renderRadar();renderToday()" % ev("state.items.find(i=>i.sc.signal==='ENTRA'||i.sc.signal==='WATCH').t"))
     chk('Nuovi segnali' not in ev("$('todayCard').innerHTML"), 'riquadro "Per te oggi": niente segnali ripetuti')
     chk('Per te oggi' in ev("$('todayCard').innerHTML") and 'ribassista' not in ev("$('todayCard').innerHTML"), 'titolo nuovo, regime non ripetuto')
-    chk('Nuovo ·' in ev("$('hlCard').innerHTML"), 'In evidenza: etichetta "Nuovo" per i segnali dell ultima giornata')
+    chk('In lista dal ' in ev("$('hlCard').innerHTML"), 'In evidenza: il giorno di ingresso per i segnali dell ultima giornata')
     ev("state.sig={since:'2026-12-01',total:3,log:[{t:'A',d:'2026-12-18',sc:80,r:{}}],summary:{},byClass:{}};renderLive()")
     chk('<details class="card" open' not in ev("$('liveCard').innerHTML"), 'prova dal vivo chiusa di default')
     chk(ev("sgn(0.7218)")=='+0,72%' and ev("sgn(-0.1622)")=='−0,16%' and ev("sgn('x')")=='–' and ev("sgn(12.3)")=='+12,30%', 'variazioni sempre con due decimali')
