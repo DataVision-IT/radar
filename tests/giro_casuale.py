@@ -13,6 +13,20 @@ MALE = re.compile(r'simbolo non valido|simbolo non esiste|invalid symbol|symbol 
 GUARDA = """()=>{const T=document.body.innerText,W=innerWidth,o=[];const box=document.querySelector('#sheet.on>div')||document.querySelector('.tab.on')||document.body;
  for(const e of box.querySelectorAll('*')){const r=e.getBoundingClientRect();if(!r.width||!r.height||r.right<=W+1)continue;let p=e,sc=false;while((p=p.parentElement)&&p!==document.body){const s=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(s.overflowX)&&p!==box){sc=true;break}}if(!sc){o.push((e.className&&e.className.baseVal===undefined?e.tagName+'.'+e.className:e.tagName)+' '+(e.textContent||'').trim().slice(0,30));if(o.length>2)break}}
  return{t:T,larga:document.documentElement.scrollWidth>W+1,fuori:o,vuota:(box.innerText||'').trim().length<15}}"""
+def attesa(ora, leggi, dorme=time.sleep, giri=50):
+    """Dopo una modifica il sito nuovo arriva in circa dieci minuti: partire prima vuol dire provare quello vecchio e dare un falso allarme."""
+    for _ in range(giri):
+        try:
+            if str(leggi() or '')[:19] > ora: return True
+        except Exception as e: print('sito non letto:', type(e).__name__, flush=True)
+        dorme(30)
+    return False
+def sito_del():
+    import urllib.request
+    with urllib.request.urlopen(SITO + 'data/market.json?v=%d' % time.time(), timeout=30) as f: return json.load(f).get('updated')
+if __name__ == '__main__' and os.getenv('MODIFICA'):
+    from datetime import datetime, timezone; ora = datetime.fromisoformat(os.environ['MODIFICA'].replace('Z', '+00:00')).astimezone(timezone.utc).isoformat()[:19]      # in UTC, come la data dell'analisi
+    print('sito nuovo online' if attesa(ora, sito_del) else 'il sito nuovo non è ancora arrivato: provo quello che c\'è', flush=True)
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 780}, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); c.add_init_script("window.PROVA_HOST='controllo'"); pg = c.new_page(); qui = ['apertura']
     pg.on('pageerror', lambda e: guaio(qui[0], 'errore: ' + str(e)[:140])); pg.on('dialog', lambda d: d.dismiss())

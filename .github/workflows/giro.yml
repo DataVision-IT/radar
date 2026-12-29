@@ -20,7 +20,7 @@ concurrency:
 jobs:
   giro:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -40,6 +40,7 @@ jobs:
         env:
           TITOLI: "2000"        # tutti: nessuno deve aprirli a mano
           GRAFICI: "10"
+          MODIFICA: ${{ github.event_name == 'push' && github.event.head_commit.timestamp || '' }}
         run: python tests/giro_casuale.py
       - name: Avviso
         if: failure() && github.event_name == 'schedule'
