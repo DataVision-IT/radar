@@ -833,7 +833,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
       <div><label for="kTax">Tasse (%)</label><input id="kTax" type="number" inputmode="decimal" step="any" value="26"></div>
     </div>
     <div id="kOut" style="margin-top:10px"></div>
-    <details class="pdet"><summary>Come è fatto il calcolo</summary><p class="note" style="margin-top:8px">Stima semplificata. Cambio pagato all'ingresso e all'uscita. Sugli ETF la tassa si calcola su tutto il guadagno; sulle azioni prima si tolgono le commissioni. Chi compra azioni di società con sede in Italia che valgono oltre 500 milioni paga anche la tassa sugli acquisti (Tobin tax): 0,2% nel 2026, 0,4% previsto dal 2027. L'imposta di bollo (0,2% l'anno del valore) è scritta a parte, perché dipende da quanto tieni. Non include ritenute sui dividendi esteri né la differenza tra prezzo di acquisto e di vendita. Massimo 0 = nessun tetto. I rialzi sono ipotesi tue, non previsioni.</p></details>
+    <details class="pdet"><summary>Come è fatto il calcolo</summary><p class="note" style="margin-top:8px">Stima semplificata. Cambio pagato all'ingresso e all'uscita. Sugli ETF la tassa si calcola su tutto il guadagno; sulle azioni prima si tolgono le commissioni. Chi compra azioni di società con sede in Italia che valgono oltre 500 milioni paga anche la tassa sugli acquisti (Tobin tax): 0,2% nel 2026, 0,4% dal 2027. L'imposta di bollo (0,2% l'anno del valore) è scritta a parte, perché dipende da quanto tieni. Non include ritenute sui dividendi esteri né la differenza tra prezzo di acquisto e di vendita. Massimo 0 = nessun tetto. I rialzi sono ipotesi tue, non previsioni.</p></details>
   </div>
   <div class="card" id="btpCard" hidden>
     <div style="font-weight:700;font-size:16px">Calcolatore BTP</div>
@@ -2284,7 +2284,7 @@ function costi(){const p=profClean(state.plan.prof),o={ex:!p.bk};for(const k in 
 /* costo di un ordine da a euro. ven: mi = Milano, ue = altra borsa in euro, us = altra valuta */
 function ordCost(a,ven,c){c=c||costi();const q=Math.max(c.min,a*c.pct/100);return c.fix+(c.max>0?Math.min(c.max,q):q)+(ven==='mi'?0:c.est)+(ven==='us'?a*c.fx/100:0)}
 /* IMPOSTA SUGLI ACQUISTI (Tobin tax): azioni di societa' con sede in Italia e oltre 500 milioni di valore. Solo su chi compra, non su ETF e titoli di Stato, non deducibile.
-   0,1% fino al 2025, 0,2% nel 2026, 0,4% dal 2027 (legge di bilancio 2027: approvata dalla Camera il 22/12/2026, voto finale del Senato da confermare) */
+   0,1% fino al 2025, 0,2% nel 2026, 0,4% dal 2027 (legge di bilancio 2027, approvata in via definitiva dal Senato il 29/12/2026). Fuori borsa lo 0,8%: qui si contano solo gli acquisti in borsa */
 function tobP(d){d=d||new Date().toISOString().slice(0,10);return d<'2026-01-01'?.1:d<'2027-01-01'?.2:.4}
 const TOB_NO=/^(STLAM|RACE|STMMI|CPR|IVG|TEN)\.MI$/;   // quotate a Milano, sede all'estero: se manca l'ISIN
 function tob(x){if(!x||x.s==='ETF')return false;if(PUB&&x.ven)return x.ven==='mi';return/\.MI$/.test(x.t||'')&&(/^[A-Z]{2}/.test(x.isin||'')?/^IT/.test(x.isin):!TOB_NO.test(x.t))}

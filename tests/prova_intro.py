@@ -9,6 +9,8 @@ def chk(c, m):
 U = 'http://127.0.0.1:8931/index.html'
 def durata(pg):
     return pg.evaluate("()=>new Promise(r=>{const t=performance.now(),f=()=>document.getElementById('intro')?setTimeout(f,30):r(Math.round(performance.now()-t));f()})")
+def parte(pg):      # guarda ogni 30 ms dal documento: l'attesa di Playwright con l'animazione in corso a volte non si accorge che è partita
+    if not pg.evaluate("()=>new Promise(r=>{const t=performance.now(),f=()=>document.getElementById('intro')?r(true):performance.now()-t>3000?r(false):setTimeout(f,30);f()})"): raise SystemExit("FAIL l'animazione non parte dal pulsante Guarda")
 SANO = "[!$('intro'),state.items.length>5,[...document.body.children].every(n=>!n.style.transform&&!n.style.willChange),document.documentElement.scrollWidth<=innerWidth]"
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 360, 'height': 705}); pg = c.new_page(); er = []; pg.on('pageerror', lambda e: er.append(str(e)))
@@ -24,10 +26,10 @@ with sync_playwright() as p:
     p3.evaluate("localStorage.setItem('ar_introv','<img>')"); chk(p3.evaluate("introScelta()") == 'gocciaradar', 'scelta rovinata: torna quella principale')
     chk(p3.evaluate("localStorage.removeItem('ar_introf'),new Set(Array.from({length:13},()=>introVera('caso'))).size") == 13, 'sorpresa: le mostra tutte prima di ripetersi')
     for v in ('liquido', 'caveau', 'eclissi', 'goccia', 'battito', 'assembla', 'radoro', 'flusso', 'citta', 'eco', 'linea', 'polvere', 'gocciaradar', 'classica'):
-        p3.evaluate("openSettings('intro')"); p3.select_option('#introV', v); p3.click('[data-intro-try]'); p3.wait_for_selector('#intro', state='attached', timeout=3000); dv = durata(p3); chk(p3.evaluate(SANO) == [True] * 4 and p3.evaluate("localStorage.ar_introv") == v, 'prova dalle impostazioni: %s (%s ms)' % (v, dv))
+        p3.evaluate("openSettings('intro')"); p3.select_option('#introV', v); p3.click('[data-intro-try]'); parte(p3); dv = durata(p3); chk(p3.evaluate(SANO) == [True] * 4 and p3.evaluate("localStorage.ar_introv") == v, 'prova dalle impostazioni: %s (%s ms)' % (v, dv))
     # il modo di entrare nella home si sceglie a parte e resta salvato
     for x in ('porta', 'onda', 'giro', 'colonne', 'taglio', 'polvere', 'caso', 'candela'):
-        p3.evaluate("openSettings('intro')"); p3.select_option('#introV', 'rapida'); p3.select_option('#introX', x); p3.click('[data-intro-try]'); p3.wait_for_selector('#intro', state='attached', timeout=3000); dv = durata(p3)
+        p3.evaluate("openSettings('intro')"); p3.select_option('#introV', 'rapida'); p3.select_option('#introX', x); p3.click('[data-intro-try]'); parte(p3); dv = durata(p3)
         chk(p3.evaluate(SANO) == [True] * 4 and p3.evaluate("[localStorage.ar_introv,localStorage.ar_introx]") == ['rapida', x] and 400 < dv < 6000, 'ingresso %s (%s ms)' % (x, dv))
     p3.evaluate("localStorage.setItem('ar_introx','<img>')"); chk(p3.evaluate("introX()") == 'candela', 'ingresso rovinato: torna Dentro la candela')
     chk(p3.evaluate("localStorage.removeItem('ar_introxf'),localStorage.setItem('ar_introx','caso'),new Set(Array.from({length:7},()=>introXVera())).size") == 7, 'ingresso a sorpresa: li mostra tutti'); p3.evaluate("localStorage.removeItem('ar_introx')")

@@ -918,7 +918,7 @@ Nella scheda di un ETF: **Cosa c'è dentro** (azioni/obbligazioni, primi dieci t
 
 `tests/prova_conti.py` rifà ogni calcolatore con un secondo programma e altri metodi, su più di mille casi a sorte, a ogni prova prima di pubblicare. Corretto in quell'occasione:
 
-- **Tassa sugli acquisti di azioni italiane (Tobin tax):** mancava. `tobP(data)`: 0,1% fino al 2025, 0,2% nel 2026, 0,4% dal 2027. Il 2027 dipende dal voto finale del Senato sulla legge di bilancio (atteso 29-30/12/2026): se cambia, si corregge lì. Vale per società con sede in Italia oltre 500 milioni, solo su chi compra, non su ETF e titoli di Stato.
+- **Tassa sugli acquisti di azioni italiane (Tobin tax):** mancava. `tobP(data)`: 0,1% fino al 2025, 0,2% nel 2026, 0,4% dal 2027. Il 2027 è confermato: legge di bilancio approvata in via definitiva dal Senato il 29/12/2026 (0,4% in borsa, 0,8% fuori borsa, non usato). Vale per società con sede in Italia oltre 500 milioni, solo su chi compra, non su ETF e titoli di Stato.
 - **BTP sopra 100:** la perdita a scadenza riduceva la tassa sulle cedole. Non è ammesso: cedole e perdite sono redditi diversi per il fisco. Ora la tassa è piena e la perdita è scritta a parte.
 - **ETF:** le commissioni non riducono la tassa sul guadagno.
 - Giorni del rateo contati interi (il cambio dell'ora spostava qualche millesimo), numero di azioni quando la divisione è esatta, avviso di rischio uguale ovunque (2%).
