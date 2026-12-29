@@ -108,6 +108,15 @@ def main():
             elif q.get("g", 0) >= 20 and not 80 <= 100 * q["a"] / n <= 97: o.append("pagella a %s sedute: promesso 90 su 100, riuscito %.0f" % (h, 100 * q["a"] / n))
         return o
     prova("pagella", pg)
+    def me():
+        P = J("data/mercati.json"); C = P.get("chk") or {}; N = {r.get("id"): r.get("n") for r in P.get("l") or []}; o = ["mercati fermi"] if eta(P.get("updated"), now) > 80 else []
+        o += ["mercati: %s non torna con il suo confronto (%s)" % (N.get(s, s), c.get("d")) for s, c in C.items() if not c.get("ok")]
+        vecchi = [N.get(s, s) for s in N if (now.date() > date(2027, 1, 5) if not C.get(s) else (now.date() - date.fromisoformat(C[s]["d"])).days > 7)]
+        if vecchi: o.append("mercati senza confronto da una settimana: " + ", ".join(vecchi[:5]))
+        manca = [r["n"] for r in P.get("l") or [] if r.get("ch") is None]
+        if manca: o.append("mercati senza variazione del giorno: " + ", ".join(manca))
+        return o
+    prova("mercati", me)
     if nuvola:
         def b(): B = scan.cloud_get("backtest", "latest"); app["bt"] = B; return storico(B, now)
         prova("storico", b)

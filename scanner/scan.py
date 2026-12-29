@@ -1519,6 +1519,20 @@ def news_wanted(tickers):
         if n and n.upper() != t: out.append((t, n))
     return out
 
+MERV = {"at": 0.0, "k": None, "kat": 0.0}
+def mercati_vivi(ogni=170):
+    """Ogni tre minuti circa i prezzi di indici, materie prime e valute, per tutte le stanze. I contratti in uso li dice l'ultima scansione."""
+    if time.time() - MERV["at"] < ogni: return
+    MERV["at"] = time.time(); owner, _, repo = os.getenv("GITHUB_REPOSITORY", "DataVision-IT/radar").partition("/")
+    if MERV["k"] is None or time.time() - MERV["kat"] > 3000:
+        try:
+            with urllib.request.urlopen(f"https://{owner.lower()}.github.io/{repo}/data/mercati.json", timeout=30) as r: k = json.load(r).get("k")
+            MERV.update(k=k if isinstance(k, dict) else {}, kat=time.time())
+        except Exception as e: print(f"[mercati] contratti non letti: {type(e).__name__}", file=sys.stderr)
+    V = mercati.vivi(MERV["k"])
+    if len(V) >= 5: each_room(lambda: cloud_put("quotes", "mercati", {"updated": datetime.now(timezone.utc).isoformat(), "q": V}))
+    print(f"[mercati] in diretta {len(V)} su {len(mercati.LISTA)}", file=sys.stderr)
+
 def aperti(n=6):
     """Gli ultimi titoli aperti nell'app: anche loro hanno il grafico della giornata."""
     L = (cloud_get("settings", "plan") or {}).get("recent"); return [t for t in (str(r).upper() for r in (L if isinstance(L, list) else []) if isinstance(r, str)) if TICKER_RE.fullmatch(t)][:n]
@@ -1619,6 +1633,8 @@ def quick_loop(max_min=55, every=60, now_fn=None, sleep_fn=None, clock=None):
         n += 1
         try: quick_main()
         except Exception as e: print(f"[rapido] giro {n} non riuscito: {e}", file=sys.stderr)
+        try: mercati_vivi()
+        except Exception as e: print(f"[mercati] diretta non riuscita: {type(e).__name__}", file=sys.stderr)
         t = now_fn()
         if t.weekday() >= 5 or not 6 * 60 + 40 <= t.hour * 60 + t.minute < 21 * 60 + 5: break
         if clock() + every > end: break

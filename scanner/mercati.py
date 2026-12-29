@@ -1,6 +1,7 @@
 """Mercati: indici, materie prime e valute, solo da guardare (niente CFD, niente segnali). Finisce in data/mercati.json: dati pubblici, nessun titolo dell'utente."""
-import re, sys
-from datetime import datetime, timezone
+import re, sys, time, urllib.request
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 # sigla della fonte, gruppo, nome, unità, strumenti dell'app che lo seguono
 LISTA = (("^GSPC", "ind", "S&P 500", "USA, 500 grandi società", "VUAA.MI"), ("^NDX", "ind", "Nasdaq-100", "USA, soprattutto tecnologia", "CSNDX.MI"),
@@ -12,6 +13,54 @@ LISTA = (("^GSPC", "ind", "S&P 500", "USA, 500 grandi società", "VUAA.MI"), ("^
          ("EURCHF=X", "val", "Euro / Franco", "franchi per 1 €", ""), ("EURJPY=X", "val", "Euro / Yen", "yen per 1 €", ""))
 
 ORA = {"FTSEMIB.MI": "Europe/Rome", "^GDAXI": "Europe/Berlin", "^STOXX50E": "Europe/Berlin", "^N225": "Asia/Tokyo", "^GSPC": "America/New_York", "^NDX": "America/New_York"}
+
+# TESTIMONI: un fondo che segue lo stesso mercato e lo scarto massimo normale in una seduta, in punti (misurato su sei mesi, dicembre 2026). Le valute si confrontano con i cambi ufficiali della BCE
+TESTE = {"^GSPC": ("SPY", .6), "^NDX": ("QQQ", .6), "FTSEMIB.MI": ("CSMIB.MI", .8), "^STOXX50E": ("EXW1.DE", .6), "^GDAXI": ("EXS1.DE", .6), "^N225": ("1330.T", 2.5),
+         "GC=F": ("GLD", 2.5), "SI=F": ("SLV", 3.5), "BZ=F": ("BNO", 3.), "NG=F": ("UNG", 4.5), "HG=F": ("CPER", 1.6)}
+BCE = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+
+def vivo(sigla):
+    """Ultimo prezzo, chiusura ufficiale della seduta prima e ora dello scambio. None se qualcosa non torna."""
+    import yfinance as yf
+    try:
+        t = yf.Ticker(sigla); t.history(period="1d", interval="5m"); m = t.history_metadata or {}; p, pc, at = float(m["regularMarketPrice"]), float(m["previousClose"]), m["regularMarketTime"]
+        at = at.to_pydatetime() if hasattr(at, "to_pydatetime") else datetime.fromtimestamp(float(at), timezone.utc)
+        return {"p": cifre(p), "pc": cifre(pc), "at": at.astimezone(timezone.utc).isoformat(timespec="seconds")} if p > 0 and pc > 0 and .6 < p / pc < 1.67 else None
+    except Exception: return None
+
+def vivi(contratti=None, leggi_uno=None):
+    """Tutti i mercati adesso. Una materia prima senza il suo contratto resta fuori: la serie continua mescola scadenze diverse."""
+    out = {}
+    for x in LISTA:
+        s = x[0]; c = str((contratti or {}).get(s) or "") if s.endswith("=F") else s
+        if c and (c == s or CONTRATTO.fullmatch(c)):
+            v = (leggi_uno or vivo)(c)
+            if v: out[s] = v
+    return out
+
+def bce():
+    try:
+        t = urllib.request.urlopen(urllib.request.Request(BCE, headers={"User-Agent": "Mozilla/5.0"}), timeout=20).read().decode()
+        return re.search(r"time='(\d{4}-\d\d-\d\d)'", t).group(1), {k: float(v) for k, v in re.findall(r"currency='([A-Z]{3})' rate='([\d.]+)'", t)}
+    except Exception as e: print(f"[mercati] cambi BCE non letti: {type(e).__name__}", file=sys.stderr); return "", {}
+
+def verifica(V, prima=None, leggi_uno=None, cambi=None, oggi=None):
+    """Ogni mercato contro il suo testimone, nella stessa seduta. Se adesso non si può confrontare resta l'ultimo esito, con la sua data."""
+    out = {s: c for s, c in (prima or {}).items() if isinstance(c, dict)}; oggi = oggi or datetime.now(timezone.utc).date(); ny = ZoneInfo("America/New_York")
+    gb, B = (cambi or bce)()
+    for s, v in V.items():
+        at = datetime.fromisoformat(v["at"])
+        if s.endswith("=X"):
+            r = B.get(s[3:6]); eta = (at.date() - date.fromisoformat(gb)).days if gb else 99
+            if r and 0 <= eta <= 4: out[s] = {"ok": int(abs(v["p"] / r - 1) * 100 <= (1.2 if eta <= 1 else 2.5)), "d": at.date().isoformat()}
+            continue
+        w = (leggi_uno or vivo)(TESTE[s][0])
+        if not w: continue
+        aw = datetime.fromisoformat(w["at"]); a, b = at.astimezone(ny), aw.astimezone(ny)
+        # materie prime: dopo le 17 di New York è già la seduta di domani, il fondo no. Gli altri: stesso giorno di borsa e prezzi presi a non più di 90 minuti di distanza
+        if a.date() != b.date() or (a.hour >= 17 if s.endswith("=F") else abs((at - aw).total_seconds()) > 5400 and s != "^N225"): continue
+        out[s] = {"ok": int(abs(v["p"] / v["pc"] - w["p"] / w["pc"]) * 100 <= TESTE[s][1]), "d": a.date().isoformat()}
+    return out
 
 def cifre(v): return float(f"{v:.6g}")
 
@@ -62,11 +111,17 @@ def leggi(noti=None):
         except Exception as e: print(f"[mercati] barre orarie: {type(e).__name__}", file=sys.stderr)
     return K
 
-def aggiorna(prima, lettore=None, now=None):
+def aggiorna(prima, lettore=None, now=None, in_diretta=None, prova=None):
     now = now or datetime.now(timezone.utc)
     noti = {k: v for k, v in ((prima or {}).get("k") or {}).items()} if isinstance(prima, dict) and isinstance((prima or {}).get("k"), dict) else {}
     try: K = lettore() if lettore else leggi(noti)
     except Exception as e: print(f"[mercati] non letti: {type(e).__name__}", file=sys.stderr); return prima
     L = [r for x in LISTA if x[0] in K for r in [riga(*x, *K[x[0]][:3])] if r]
+    noti.update({s: v[3] for s, v in K.items() if len(v) > 3}); V = (in_diretta or vivi)(noti) if (in_diretta or not lettore) else {}; sig = {x[2]: x[0] for x in LISTA}
+    for r in L:       # il prezzo e la chiusura prima ufficiali battono le barre giornaliere, che ogni tanto saltano una seduta
+        r["id"] = sig[r["n"]]; v = V.get(r["id"])
+        if v and .85 < v["p"] / r["p"] < 1.18: r.update(p=v["p"], pc=v["pc"], at=v["at"], ch=round((v["p"] / v["pc"] - 1) * 100, 2), lo=min(r["lo"], v["p"]), hi=max(r["hi"], v["p"])); r.pop("rol", None)
+    chk = (prova or verifica)(V, (prima or {}).get("chk") if isinstance(prima, dict) else {}) if V else ((prima or {}).get("chk") or {} if isinstance(prima, dict) else {})
+    male = [s for s, c in chk.items() if not c.get("ok")]; print(f"[mercati] controllati {len(chk)}, non tornano {len(male)}: {', '.join(male) or '-'}", file=sys.stderr)
     print(f"[mercati] {len(L)} su {len(LISTA)}, senza variazione {sum(r['ch'] is None for r in L)}", file=sys.stderr)
-    return {"updated": now.isoformat(), "l": L, "k": {**noti, **{s: v[3] for s, v in K.items() if len(v) > 3}}} if len(L) >= 8 else prima
+    return {"updated": now.isoformat(), "l": L, "k": noti, "chk": chk} if len(L) >= 8 else prima
