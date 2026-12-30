@@ -1,14 +1,14 @@
 name: TradingRadar giro a caso
 
 # Ogni notte rifà i conti e li confronta con quelli dell'app (scanner/coerenza.py), poi apre schermate, titoli e grafici scelti a sorte sull'app online. Se qualcosa non va scrive su Telegram.
-# Riparte anche quando cambia il programma del giro.
+# Riparte anche quando cambia l'app o il programma del giro.
 on:
   schedule:
     - cron: "23 3 * * *"
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["tests/giro_casuale.py", "scanner/coerenza.py", ".github/workflows/giro.yml"]
+    paths: ["index.html", "tests/giro_casuale.py", "scanner/coerenza.py", ".github/workflows/giro.yml"]
 
 permissions:
   contents: read
