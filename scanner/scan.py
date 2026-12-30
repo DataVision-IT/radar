@@ -1546,7 +1546,7 @@ def mercati_vivi(ogni=170):
 
 def aperti(n=6):
     """Gli ultimi titoli aperti nell'app: anche loro hanno il grafico della giornata."""
-    try: sc = [p["t"] for p in (cloud_get("extras", "scelti") or {}).get("aperte") or []][:3]      # e le scelte in prova
+    try: D = cloud_get("extras", "scelti") or {}; sc = [p["t"] for z in (D, D.get("sett") or {}) for p in z.get("aperte") or []][:6]      # e le scelte in prova
     except (TypeError, KeyError): sc = []
     L = (cloud_get("settings", "plan") or {}).get("recent"); return sc + [t for t in (str(r).upper() for r in (L if isinstance(L, list) else []) if isinstance(r, str)) if TICKER_RE.fullmatch(t)][:n]
 
@@ -1711,12 +1711,15 @@ def scelte_giro(rows, regime, info):
                 p = notizie.due_fonti(nm, t); time.sleep(.6)
                 letti[t] = None if p is None else [{**a, "voce": temi.voce(a["h"])} for a in p]
             return letti[t]
-        d = scelti.aggiorna(SC_DOC["d"], R, bar_complete, regime=regime, leggi_info=lambda t: info[t] if t in info else analisti.leggi(t), leggi_news=news, prendi_bilancio=get_fund, trade=(lambda t: t in TRADE or t in TRADE_ALIAS) if TRADE else None)
-        d["info"] = {t: v for t, v in info.items() if t in (d.get("pross") or [])}; d["nomi"] = {t: str(R[t].get("n") or t)[:60] for t in d.get("pross") or [] if t in R}
-        PINNED.update(p["t"] for p in d["aperte"]); PINNED.update(p["t"] for p in d["chiuse"][:6])
+        K = dict(regime=regime, leggi_info=lambda t: info[t] if t in info else analisti.leggi(t), leggi_news=news, prendi_bilancio=get_fund, trade=(lambda t: t in TRADE or t in TRADE_ALIAS) if TRADE else None)
+        W = (SC_DOC["d"] or {}).get("sett") if isinstance(SC_DOC["d"], dict) else None; d = scelti.aggiorna(SC_DOC["d"], R, bar_complete, **K)
+        S5 = scelti.SETT; W = scelti.aggiorna(W, R, bar_complete, regola=scelti.candidati_sett, durata=S5["durata"], pausa=S5["pausa"], guarda=S5["guarda"], studio=False, insieme=True, esclusi={p["t"] for p in d["aperte"]}, **K)
+        for z in (d, W): z["info"] = {t: v for t, v in info.items() if t in (z.get("pross") or [])}; z["nomi"] = {t: str(R[t].get("n") or t)[:60] for t in z.get("pross") or [] if t in R}
+        d["sett"] = W
+        PINNED.update(p["t"] for p in d["aperte"]); PINNED.update(p["t"] for p in d["chiuse"][:6]); PINNED.update(p["t"] for p in W["aperte"] + W["chiuse"][:3])
         n = sum(1 for x in each_room(lambda: cloud_put("extras", "scelti", d)) if x)
         g = (d.get("gara") or {}).get("regolari") or {}
-        print(f"[scelte] aperte {len(d['aperte'])}, finite {d['tot']['n']}, scartate {d.get('perche') or 0}, candidati {d.get('cand', 0)}, rinvii {d.get('rinvii', 0)}{' per ' + str(d['att']) if d.get('att') else ''}, gara giorni {(g.get('1') or {}).get('n', 0)}, salvate {n}", file=sys.stderr)
+        print(f"[scelte] aperte {len(d['aperte'])}, finite {d['tot']['n']}, scartate {d.get('perche') or 0}, candidati {d.get('cand', 0)}, rinvii {d.get('rinvii', 0)}{' per ' + str(d['att']) if d.get('att') else ''}, gara giorni {(g.get('1') or {}).get('n', 0)}, salvate {n}; settimana: aperte {len(W['aperte'])}, finite {W['tot']['n']}, scartate {W.get('perche') or 0}, candidati {W.get('cand', 0)}, rinvii {W.get('rinvii', 0)}", file=sys.stderr)
     except Exception as ex: print(f"[scelte] non aggiornate: {type(ex).__name__}: {str(ex)[:80]}", file=sys.stderr)
 
 def main():
@@ -1741,8 +1744,10 @@ def main():
     scelte_i = {}
     try:   # le scelte in prova: analisti, conti e bilanci dei candidati del giro prima
         SC_DOC["d"] = next((d for d in each_room(lambda: cloud_get("extras", "scelti")) if d), None) if cloud_ready() else None
-        scelte_i = scelti.prepara(SC_DOC["d"], analisti.leggi, get_fund); D = SC_DOC["d"] or {}; SC_DOC["news"] = {}
-        for t, n in list((D.get("nomi") or {}).items())[:scelti.GUARDA] if len(D.get("aperte") or []) < scelti.QUANTE else []:      # le notizie dei candidati, prima che la fonte si fermi
+        scelte_i = scelti.prepara(SC_DOC["d"], analisti.leggi, get_fund); D = SC_DOC["d"] or {}; SC_DOC["news"] = {}; W = D.get("sett") or {}
+        scelte_i = {**scelti.prepara(W, analisti.leggi, get_fund, quanti=scelti.SETT["guarda"]), **scelte_i}
+        for t, n in [x for z in (D, W) if len(z.get("aperte") or []) < scelti.QUANTE for x in list((z.get("nomi") or {}).items())[:scelti.GUARDA]]:
+            if t in SC_DOC["news"]: continue      # le notizie dei candidati, prima che la fonte si fermi
             nm = notizie.NOMI.get(t) or notizie.clean_name(n)
             p = notizie.due_fonti(nm, t)
             if p is None: break

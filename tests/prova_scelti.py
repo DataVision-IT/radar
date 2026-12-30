@@ -60,6 +60,18 @@ for _ in range(200):
 chk(sum(v is not None for v in K.values()) <= 14, 'un metodo che va a caso quasi mai sembra bravo (%d su 200)' % sum(v is not None for v in K.values()))
 I = S.prepara({'pross': ['A', 'B'], 'aperte': [], 'info': {'A': {'r': now.isoformat(), 'm': 5}}}, lambda t: {'m': 9}, lambda t: {'rev': 1}, now); chk(I['A']['m'] == 5 and I['B']['m'] == 9 and I['B']['fund'] == {'rev': 1}, 'dati dei candidati letti a inizio giro, una volta al giorno')
 import json; chk(len(json.dumps(z)) < 60000, 'documento leggero (%d caratteri)' % len(json.dumps(z)))
+# il trio della settimana
+Z = copy.deepcopy(W)
+for t, k in (('SUB', .95), ('SUD', .97)): cc = Z[t]['ser']['c']; Z[t]['ser']['c'] = cc[:-5] + [cc[-6] * (1 - (1 - k) * (i + 1) / 5) for i in range(5)]
+cs = [x['t'] for x in S.candidati_sett(Z, tutto, (), oggi)]; chk(cs[:2] == ['SUB', 'SUD'] and not any(t.startswith('M') for t in cs[:2]), 'settimana: i forti che sono scesi di più (%s)' % cs[:4])
+K = dict(regola=S.candidati_sett, durata=5, pausa=0, guarda=15, studio=False, insieme=True)
+w = S.aggiorna(None, copy.deepcopy(Z), tutto, now, 'rialzista', info, news, esclusi={'SUD'}, **K); chk('SUB' == w['aperte'][0]['t'] and 'SUD' not in [p['t'] for p in w['aperte']] and w['aperte'][0]['r5'] < -4 and 'gara' not in w, 'non ripete le scelte del mese')
+def dopo(n):
+    O = copy.deepcopy(Z)
+    for t, r in O.items(): c = list(r['ser']['c']); c += [c[-1] * 1.01 ** (i + 1) if t == 'SUB' else c[-1] * 1.001 ** (i + 1) for i in range(n)]; r['ser'] = {'d': GG[:300 + n], 'c': c}
+    return O
+def quando(i): f = date.fromisoformat(GG[i]); return datetime(f.year, f.month, f.day, 22, 0, tzinfo=timezone.utc)
+w3 = S.aggiorna(copy.deepcopy(w), dopo(3), tutto, quando(302), 'rialzista', info, news, **K); chk([p['t'] for p in w3['aperte']] == [p['t'] for p in w['aperte']] and w3['aperte'][0]['g'] == 3, 'a metà settimana non cambia'); w5 = S.aggiorna(copy.deepcopy(w), dopo(5), tutto, quando(304), 'rialzista', info, news, **K); p = next(x for x in w5['chiuse'] if x['t'] == 'SUB'); chk(w5['tot']['n'] == len(w['aperte']) and abs(p['r'] - (1.01 ** 5 - 1) * 100) < .01 and abs(p['m'] - (1.001 ** 5 - 1) * 100) < .01, 'dopo 5 sedute si chiude col conto giusto (%s contro %s)' % (p['r'], p['m']))
 # --- app
 import functools, http.server, threading
 from playwright.sync_api import sync_playwright
@@ -77,5 +89,10 @@ with sync_playwright() as p:
     if F: ev("scrollTo(0,$('sceCard').getBoundingClientRect().top+scrollY+300)"); pg.wait_for_timeout(200); pg.screenshot(path=F + '/s2.png')
     ev("renderScelte()"); chk(ev("[...document.querySelectorAll('#sceCard details')].every(d=>d.open)"), 'un aggiornamento non richiude quello che stai leggendo'); chk(ev("document.documentElement.scrollWidth") <= 360 and 'undefined' not in t and 'NaN' not in t, 'sta nello schermo')
     n = ev("state.sce.aperte[0].t"); ev("scrollTo(0,0)"); pg.click('#sceCard [data-sce]'); pg.wait_for_timeout(300); chk(ev("state.openT") == n, 'un tocco apre la scheda del titolo'); ev("closeSheet()")
+    ev("state.items.slice(0,40).forEach(i=>{if(!i.isin)i.isin='US67066G1040'});state.sce.aperte.forEach((p,i)=>p.k=[1,3,2][i]);state.sce.sett={v:1,updated:'1',reg:'rialzista',aperte:[{t:state.items.filter(i=>i.s!=='ETF')[4].t,n:'Prova',d:'2026-12-29',y1:80,r5:-6.2,vol:2,g:0,p0:0,r:0,k:3,si:{}}],chiuse:[],tot:{n:0},scarti:[]};renderScelte()"); t = ev("$('sceCard').innerText"); L = ev("[...document.querySelectorAll('#sceCard [data-sce]')].map(b=>b.dataset.sce)"); K0 = ev("state.sce.aperte.map(p=>p.t)"); chk(L == [K0[1], K0[2], K0[0]] and all(z in t for z in ('1ª', '2ª', '3ª')), 'in ordine di forza: prima, seconda, terza')
+    chk(ev("(()=>{const b=document.querySelector('#sceCard [data-copy]');return b.dataset.copy==='US67066G1040'&&b.offsetHeight>=44})()") and t.count('Copia ISIN') == 3, 'ISIN da copiare sotto ogni titolo'); pg.click('#sceCard [data-copy]'); pg.wait_for_timeout(150); chk(ev("$('sheet').className") == 'sheet', "copiare l'ISIN non apre la scheda")
+    if F: ev("document.querySelectorAll('#sceCard details').forEach(d=>d.open=false);scrollTo(0,330)"); pg.wait_for_timeout(1700); pg.screenshot(path=F + '/s3.png')
+    pg.click('[data-scv=sett]'); t = ev("$('sceCard').innerText"); chk('−6,20% nei 5 giorni' in t and 'È un test' in t and len(ev("[...document.querySelectorAll('#sceCard [data-sce]')]")) == 1 and '5 giorni di borsa' in ev("$('sceCard').textContent") and '53 volte su 100' in ev("$('sceCard').textContent"), 'il trio della settimana'); chk(ev("document.documentElement.scrollWidth") <= 360, 'sta nello schermo anche così')
+    if F: pg.screenshot(path=F + '/s4.png')
     ev("state.sce={v:1,updated:'2',reg:'ribassista',aperte:[],chiuse:'x',tot:null,scarti:{},gara:null};renderScelte()"); t = ev("$('sceCard').innerText"); chk('il mercato è in discesa' in t, 'mercato in discesa: lo dice'); ev("state.sce={aperte:'x'};renderScelte()"); chk(ev("$('sceCard').innerHTML") == '' and not er, 'dati rovinati: nessun errore %s' % er[:2]); b.close()
 print('TUTTO OK' if not bad else '%d ERRORI' % bad); sys.exit(bool(bad))
