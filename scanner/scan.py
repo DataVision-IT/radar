@@ -1704,7 +1704,7 @@ def scelte_giro(rows, regime, info):
         R = {t: r for t, r in rows.items() if t not in EXTRA}
         for t, v in info.items():
             if v.get("fund") and t in R and not R[t].get("fund"): R[t]["fund"] = v["fund"]
-        letti = {}
+        letti = dict(SC_DOC.get("news") or {})
         def news(t, n):
             if t not in letti:
                 nm = notizie.NOMI.get(t) or notizie.clean_name(n); letti[t] = None
@@ -1712,11 +1712,11 @@ def scelte_giro(rows, regime, info):
                 letti[t] = None if p is None else [{**a, "voce": temi.voce(a["h"])} for a in p["n"]]
             return letti[t]
         d = scelti.aggiorna(SC_DOC["d"], R, bar_complete, regime=regime, leggi_info=lambda t: info[t] if t in info else analisti.leggi(t), leggi_news=news, prendi_bilancio=get_fund, trade=(lambda t: t in TRADE or t in TRADE_ALIAS) if TRADE else None)
-        d["info"] = {t: v for t, v in info.items() if t in (d.get("pross") or [])}
+        d["info"] = {t: v for t, v in info.items() if t in (d.get("pross") or [])}; d["nomi"] = {t: str(R[t].get("n") or t)[:60] for t in d.get("pross") or [] if t in R}
         PINNED.update(p["t"] for p in d["aperte"]); PINNED.update(p["t"] for p in d["chiuse"][:6])
         n = sum(1 for x in each_room(lambda: cloud_put("extras", "scelti", d)) if x)
         g = (d.get("gara") or {}).get("regolari") or {}
-        print(f"[scelte] aperte {len(d['aperte'])}, finite {d['tot']['n']}, scartate {len(d.get('scarti') or [])}, candidati {d.get('cand', 0)}, rinvii {d.get('rinvii', 0)}, gara giorni {(g.get('1') or {}).get('n', 0)}, salvate {n}", file=sys.stderr)
+        print(f"[scelte] aperte {len(d['aperte'])}, finite {d['tot']['n']}, scartate {len(d.get('scarti') or [])}, candidati {d.get('cand', 0)}, rinvii {d.get('rinvii', 0)}{' per ' + str(d['att']) if d.get('att') else ''}, gara giorni {(g.get('1') or {}).get('n', 0)}, salvate {n}", file=sys.stderr)
     except Exception as ex: print(f"[scelte] non aggiornate: {type(ex).__name__}: {str(ex)[:80]}", file=sys.stderr)
 
 def main():
@@ -1741,7 +1741,14 @@ def main():
     scelte_i = {}
     try:   # le scelte in prova: analisti, conti e bilanci dei candidati del giro prima
         SC_DOC["d"] = next((d for d in each_room(lambda: cloud_get("extras", "scelti")) if d), None) if cloud_ready() else None
-        scelte_i = scelti.prepara(SC_DOC["d"], analisti.leggi, get_fund)
+        scelte_i = scelti.prepara(SC_DOC["d"], analisti.leggi, get_fund); D = SC_DOC["d"] or {}; SC_DOC["news"] = {}
+        for t, n in list((D.get("nomi") or {}).items())[:scelti.GUARDA] if len(D.get("aperte") or []) < scelti.QUANTE else []:      # le notizie dei candidati, prima che la fonte si fermi
+            nm = notizie.NOMI.get(t) or notizie.clean_name(n)
+            try: p = notizie.parse(notizie.fetch(nm), nm, ticker=t)
+            except Exception as ex: print(f"[scelte] notizie ferme: {type(ex).__name__} {getattr(ex, 'code', '')}", file=sys.stderr); break
+            if p is not None: SC_DOC["news"][t] = [{**a, "voce": temi.voce(a["h"])} for a in p["n"]]
+            time.sleep(1.2)
+        if D.get("pross"): print(f"[scelte] letti prima: {len(scelte_i)} candidati, notizie {len(SC_DOC['news'])}", file=sys.stderr)
     except Exception as ex: print(f"[scelte] preparazione saltata: {type(ex).__name__}", file=sys.stderr)
     try:   # prima dei prezzi: dopo, Yahoo non risponde più su bilanci e date dei conti
         priv_t = {str(w["t"]).upper() for w in watch_x} | {str(t).upper() for lst in each_room(paper_tickers) for t in lst}

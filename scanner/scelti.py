@@ -200,7 +200,7 @@ def prepara(doc, leggi, bilancio=None, now=None, ogni=20):
         for t in (D.get("pross") or [])[:GUARDA]:
             if t in I and (now - datetime.fromisoformat(I[t]["r"])).total_seconds() < ogni * 3600: continue
             try: v = leggi(t)
-            except Exception: break
+            except Exception as e: print("[scelte] candidati: lettura ferma:", type(e).__name__, file=sys.stderr); break
             I[t] = {**v, "r": now.isoformat()}
             if bilancio:
                 try: I[t]["fund"] = bilancio(t) or None
@@ -245,7 +245,7 @@ def aggiorna(doc, rows, completa, now=None, regime=None, leggi_info=None, leggi_
         except Exception: info = None
         try: news = leggi_news(t, x["n"]) if leggi_news else []
         except Exception: news = None
-        if (info is None or news is None) and doc.get("rinvii", 0) < 6: doc["rinvii"] = doc.get("rinvii", 0) + 1; doc["att"] = 1; return doc      # manca un controllo: non si sceglie al buio, si riprova al giro dopo (al massimo per mezza giornata)
+        if (info is None or news is None) and doc.get("rinvii", 0) < 6: doc["rinvii"] = doc.get("rinvii", 0) + 1; doc["att"] = "analisti" if info is None else "notizie"; return doc      # manca un controllo: non si sceglie al buio, si riprova al giro dopo (al massimo per mezza giornata)
         no, si = controlla(x, row, info, news, serie(t)[-1], oggi, trade(t) if trade else True)
         b = {"t": t, "n": x["n"][:60], "d": x["d"], "mom": round(x["m"] * 100, 1), "vol": round(x["v"] * 100, 2), "hi": round(x["hi"] * 100, 1), "y1": round((serie(t)[-1] / serie(t)[-253] - 1) * 100, 1)}
         if no:
