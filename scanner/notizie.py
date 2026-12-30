@@ -88,6 +88,18 @@ def fetch(name):
     req = urllib.request.Request(URL.format(urllib.parse.quote(query(name))), headers={"User-Agent": "Mozilla/5.0 (TradingRadar, uso personale)", "Accept-Language": "it"})
     with urllib.request.urlopen(req, timeout=20) as r: return r.read(1_500_000)
 
+YURL = "https://feeds.finance.yahoo.com/rss/2.0/headline?s={}&region=US&lang=en-US"
+def due_fonti(name, ticker, now=None, google=None, yahoo=None):
+    """Le notizie di un titolo da Google (italiano) e da Yahoo (inglese). None solo se non ha risposto nessuna delle due."""
+    def y(t):
+        with urllib.request.urlopen(urllib.request.Request(YURL.format(urllib.parse.quote(t)), headers={"User-Agent": "Mozilla/5.0 (TradingRadar, uso personale)"}), timeout=20) as r: return r.read(1_500_000)
+    L, lette = [], 0
+    for f, a in ((google or fetch, name), (yahoo or y, ticker)):
+        try: p = parse(f(a), name, now, ticker=ticker)
+        except Exception as e: print(f"[notizie] una fonte non risponde: {type(e).__name__} {getattr(e, 'code', '')}", file=sys.stderr); continue
+        if p is not None: lette += 1; L += [x for x in p["n"] if x["h"] not in {k["h"] for k in L}]
+    return sorted(L, key=lambda a: a["at"], reverse=True) if lette else None
+
 CRIPTO = re.compile(r"bitcoin|\bbtc\b|crypto|cripto|ethereum|blockchain|stablecoin|altcoin", re.I)   # non c'entrano con le notizie di borsa (@USA, @FED...)
 
 def parse(raw, name, now=None, keep=6, ticker=""):

@@ -1708,8 +1708,8 @@ def scelte_giro(rows, regime, info):
         def news(t, n):
             if t not in letti:
                 nm = notizie.NOMI.get(t) or notizie.clean_name(n); letti[t] = None
-                p = notizie.parse(notizie.fetch(nm), nm, ticker=t); time.sleep(.6)
-                letti[t] = None if p is None else [{**a, "voce": temi.voce(a["h"])} for a in p["n"]]
+                p = notizie.due_fonti(nm, t); time.sleep(.6)
+                letti[t] = None if p is None else [{**a, "voce": temi.voce(a["h"])} for a in p]
             return letti[t]
         d = scelti.aggiorna(SC_DOC["d"], R, bar_complete, regime=regime, leggi_info=lambda t: info[t] if t in info else analisti.leggi(t), leggi_news=news, prendi_bilancio=get_fund, trade=(lambda t: t in TRADE or t in TRADE_ALIAS) if TRADE else None)
         d["info"] = {t: v for t, v in info.items() if t in (d.get("pross") or [])}; d["nomi"] = {t: str(R[t].get("n") or t)[:60] for t in d.get("pross") or [] if t in R}
@@ -1744,10 +1744,9 @@ def main():
         scelte_i = scelti.prepara(SC_DOC["d"], analisti.leggi, get_fund); D = SC_DOC["d"] or {}; SC_DOC["news"] = {}
         for t, n in list((D.get("nomi") or {}).items())[:scelti.GUARDA] if len(D.get("aperte") or []) < scelti.QUANTE else []:      # le notizie dei candidati, prima che la fonte si fermi
             nm = notizie.NOMI.get(t) or notizie.clean_name(n)
-            try: p = notizie.parse(notizie.fetch(nm), nm, ticker=t)
-            except Exception as ex: print(f"[scelte] notizie ferme: {type(ex).__name__} {getattr(ex, 'code', '')}", file=sys.stderr); break
-            if p is not None: SC_DOC["news"][t] = [{**a, "voce": temi.voce(a["h"])} for a in p["n"]]
-            time.sleep(1.2)
+            p = notizie.due_fonti(nm, t)
+            if p is None: break
+            SC_DOC["news"][t] = [{**a, "voce": temi.voce(a["h"])} for a in p]; time.sleep(1.2)
         if D.get("pross"): print(f"[scelte] letti prima: {len(scelte_i)} candidati, notizie {len(SC_DOC['news'])}", file=sys.stderr)
     except Exception as ex: print(f"[scelte] preparazione saltata: {type(ex).__name__}", file=sys.stderr)
     try:   # prima dei prezzi: dopo, Yahoo non risponde più su bilanci e date dei conti
