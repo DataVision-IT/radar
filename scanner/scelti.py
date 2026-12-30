@@ -1,0 +1,255 @@
+"""Le scelte del Radar: al massimo tre titoli alla volta, in prova. Ogni scelta resta 21 sedute, poi si chiude e si dice com'è andata, anche quando è andata male.
+Regola (studio del 30/12/2026, 822 azioni americane ed europee dal 2010, 416 mila casi): fra i titoli che si muovono in media fra l'1% e il 3% al giorno, quelli saliti di più nell'ultimo anno
+in rapporto a quanto ballano; si salta l'ultimo mese e non si sceglie niente se il mercato è in discesa. I primi tre in 21 sedute hanno reso +2,0/+2,0/+2,2% contro +0,8/+1,1/+0,8% della media
+(2010-15, 2016-20, 2021-26), battendo il titolo di mezzo 53-56 volte su 100. Una macchina addestrata sugli stessi dati non ha fatto meglio. Limiti: titoli ancora quotati oggi, costi esclusi.
+I controlli (conti, bilanci, analisti, notizie, voci) NON sono provati sul passato: per questo anche gli scartati si seguono, così si vede se scartarli è servito.
+Dati privati: extras/scelti. Nei registri solo numeri."""
+import math, re, statistics, sys
+from datetime import date, datetime, timedelta, timezone
+
+VERSIONE = 1; QUANTE = 3; DURATA = 21; PAUSA = 63; GUARDA = 14        # titoli insieme, sedute, giorni prima di riscegliere lo stesso, candidati esaminati al massimo
+V_MIN, V_MAX, V21_MIN = .01, .03, .006
+BORSE = re.compile(r"^[A-Z]{1,5}(-[A-Z])?$|\.(MI|DE|PA|AS|BR|MC|HE|SW|ST|CO|L|OL|VI|LS|IR)$")      # le stesse dello studio
+NEG = re.compile(r"""indagin|inchiest|\bfrod|class action|causa (legale|contro|collettiva)|denunci|\bmult[ae]\b|sanzion|profit warning|tagli[ao] (le |la |il )?(stim|guidance|prevision|target|dividend)|abbass|al ribasso|downgrade|declass|bocci|sotto le attese
+|\bdelud|\bcroll|scandal|dimission|si dimett|hacker|attacco informatic|richiam[oai]|falliment|\bdefault\b|in perdita|perdita (netta|record)|licenzia|short seller|vendite allo scoperto|\baccus|\blawsuit|\bsued\b|\bprobe\b|investigat|\bfraud|cuts? (its |the )?(guidance|outlook|forecast|dividend)|\bmisses\b|plunge|tumbles|\brecalls?\b|bankrupt|resigns?\b|steps down""".replace("\n", ""), re.I)
+NEG_NO = re.compile(r"archiviat|assolt|immunit|evita (una |la )?(sanzion|multa)|prosciolt|cade l.accusa|dismissed|cleared", re.I)
+POS = re.compile(r"sopra le attese|super(a|ano) le (attese|stime)|batte le (attese|stime)|(alza|alzano|aumenta|migliora) (la |le |il |i )?(guidance|stim|prevision|target|dividend|obiettiv)|promuov|upgrade|contratt[oi]\b|commess[ae]\b|via libera|approvazion|\bapprova\b|\baccordo\b|partnership|buyback|riacquisto|utile (in crescita|record)|\bbeats\b|raises (guidance|outlook|forecast|target)|wins", re.I)
+
+def _n(v):
+    try: v = float(v)
+    except (TypeError, ValueError): return None
+    return v if math.isfinite(v) else None
+
+def tono(h):
+    """-1 notizia cattiva, 1 buona, 0 non si capisce. Vale la parola nel titolo: può sbagliare."""
+    if NEG.search(h) and not NEG_NO.search(h): return -1
+    return 1 if POS.search(h) else 0
+
+def misura(c):
+    """Dalle chiusure definitive: salita dell'ultimo anno senza l'ultimo mese, quanto balla in un giorno, rapporto fra i due. None se la storia non basta."""
+    if len(c) < 253 or min(c[-253:]) <= 0: return None
+    r = [b / a - 1 for a, b in zip(c[-64:], c[-63:])]
+    if any(abs(b / a - 1) > .6 for a, b in zip(c[-253:], c[-252:])): return None      # salti così sono quasi sempre dati sbagliati o frazionamenti
+    v, v21 = statistics.stdev(r), statistics.stdev(r[-21:]); m = c[-22] / c[-253] - 1
+    return {"m": m, "v": v, "v21": v21, "k": m / v if v > 0 else 0, "hi": c[-1] / max(c[-252:]) - 1}
+
+def chiuse(t, s, completa):
+    n = len(s["d"]) - (0 if completa(t, s["d"][-1]) else 1); return [x[:10] for x in s["d"][:n]], s["c"][:n]
+
+def candidati(rows, completa, esclusi=(), oggi=None):
+    """In ordine, i titoli che passano la regola provata."""
+    out = []
+    for t, r in rows.items():
+        if r.get("s") == "ETF" or t in esclusi or t.endswith("-USD") or not BORSE.search(t) or r.get("short"): continue
+        d, c = chiuse(t, r["ser"], completa)
+        if not d or oggi and (oggi - date.fromisoformat(d[-1])).days > 6: continue
+        q = misura(c)
+        if q and q["m"] > 0 and V_MIN <= q["v"] <= V_MAX and q["v21"] >= V21_MIN: out.append({"t": t, "n": r.get("n") or t, "s": r.get("s"), "d": d[-1], **q})
+    return sorted(out, key=lambda x: -x["k"])
+
+def _rend(c, n): return [b / a - 1 for a, b in zip(c[-n - 1:], c[-n:])]
+def somiglia(a, b, n=120):
+    """Si muovono insieme? Correlazione dei movimenti giornalieri: sopra 0,75 è come comprare due volte la stessa cosa."""
+    x, y = _rend(a, n), _rend(b, n)
+    if len(x) != len(y) or len(x) < 60: return 0.
+    try: return statistics.correlation(x, y)
+    except statistics.StatisticsError: return 0.
+
+def controlla(x, row, info, news, prezzo, oggi, su_trade=True):
+    """(motivi per scartarlo, cose da dire). info = analisti e conti, news = [{h, s, u, at, voce}] o None se non lette."""
+    no, si = [], {}; f = row.get("fund") or {}
+    if info is None: si["ni"] = 1
+    info = info or {}
+    if not su_trade: no.append("trade")
+    if (row["ser"].get("dq") or []): no.append("dati")
+    er = info.get("er") or (row.get("x") or {}).get("er")
+    if er:
+        g = (date.fromisoformat(er[:10]) - oggi).days
+        if 0 <= g <= 7: no.append("conti")
+        if g >= 0: si["er"] = er[:10]
+    if not f: no.append("nobil")
+    else:
+        if f.get("cash") is False or f.get("cash") == 0: no.append("cassa")
+        if (_n(f.get("rev")) or 0) < -5: no.append("ricavi")
+        si["rev"] = _n(f.get("rev"))
+    m, b, h, s = _n(info.get("m")), info.get("b"), info.get("h"), info.get("s")
+    if m and prezzo and m < prezzo * .97: no.append("analisti")
+    if m and prezzo: si["ob"] = round((m / prezzo - 1) * 100, 1)
+    if b is not None and s is not None and (h or 0) + b + s >= 3:
+        si["gi"] = [b, h or 0, s]
+        if s > b and "analisti" not in no: no.append("analisti")
+    if news is None: si["nn"] = 1
+    else:
+        cat = [a for a in news if tono(a["h"]) < 0]; buo = [a for a in news if tono(a["h"]) > 0]
+        if any(not a.get("voce") for a in cat): no.append("notizia")
+        elif cat: no.append("voce")
+        z = lambda a: {k: a[k] for k in ("h", "s", "u", "at") if a.get(k)} | ({"voce": 1} if a.get("voce") else {})
+        si["pos"] = [z(a) for a in buo[:2]]; si["neg"] = [z(a) for a in cat[:2]]; si["nq"] = len(news)
+    return no, si
+
+def mediano(rows, completa, da, sedute=None):
+    """Il titolo di mezzo fra tutte le azioni analizzate, dalla chiusura del giorno da: per tot sedute o fino a oggi."""
+    A = []
+    for t, r in rows.items():
+        if r.get("s") == "ETF" or t.endswith("-USD"): continue
+        d, c = chiuse(t, r["ser"], completa)
+        if da not in d: continue
+        i = d.index(da); j = min(len(c) - 1, i + sedute) if sedute else len(c) - 1
+        if c[i] > 0: A.append(c[j] / c[i] - 1)
+    return statistics.median(A) if len(A) >= 30 else None
+
+def causa(r, m, d, c, er=""):
+    """Perché è andata male, coi soli fatti misurabili: tutto il mercato, un giorno solo (con o senza conti), oppure una discesa lenta."""
+    g = [(b / a - 1, k) for a, b, k in zip(c, c[1:], d[1:])]; peggio, quando = min(g) if g else (0, "")
+    o = {"pg": round(peggio * 100, 2), "pd": quando}
+    if m is not None and m < 0 and m <= r * .5: o["c"] = "mercato"
+    elif r < 0 and peggio <= r * .6: o["c"] = "conti" if er and quando and abs((date.fromisoformat(quando) - date.fromisoformat(er)).days) <= 1 else "giorno"
+    else: o["c"] = "lento"
+    return o
+
+def segui(p, rows, completa, durata=DURATA):
+    """Aggiorna una scelta. True se le sedute sono finite. Il prezzo di partenza si rilegge ogni volta dalla storia: così frazionamenti e dividendi non falsano il conto."""
+    r = rows.get(p["t"])
+    if not r: return False
+    d, c = chiuse(p["t"], r["ser"], completa)
+    if p["d"] not in d: return False
+    i = d.index(p["d"]); j = min(len(c) - 1, i + durata); m = mediano(rows, completa, p["d"], durata)
+    p.update(p0=round(c[i], 4), p1=round(c[j], 4), r=round((c[j] / c[i] - 1) * 100, 2), m=None if m is None else round(m * 100, 2), g=j - i, min=round((min(c[i:j + 1]) / c[i] - 1) * 100, 2), max=round((max(c[i:j + 1]) / c[i] - 1) * 100, 2), al=d[j])
+    p["cau"] = causa(p["r"] / 100, m, d[i:j + 1], c[i:j + 1], (p.get("si") or {}).get("er", ""))
+    return j - i >= durata
+
+# ---------- dietro le quinte: la gara fra metodi ----------
+# Ogni sera ogni metodo indica i suoi primi venti; dopo 1, 5 e 21 sedute si guarda se hanno fatto meglio del titolo di mezzo. Circa 160 casi al giorno invece di tre.
+# Un giorno solo è quasi tutto caso: nessun metodo prende il posto della regola in uso prima di 60 giorni misurati, un vantaggio netto e l'esame sul passato. Il cambio lo decide una persona.
+GARA = {"regolari": "Sale da un anno, con regolarità", "forti": "Chi è salito di più in un anno", "pausa": "Regolari che si riposano", "punteggio": "Il punteggio del Radar", "massimi": "Vicini al massimo dell'anno", "calmi": "I più tranquilli fra chi sale", "caduti": "In salita da un anno, caduti questa settimana", "caso": "Titoli a caso"}
+GARA_H = (1, 5, 21); GARA_MIN = 60; GARA_N = 20
+
+def gara_scelte(rows, completa, oggi, giorno):
+    import random
+    C = candidati(rows, completa, (), oggi); T = [t for t, r in rows.items() if r.get("s") != "ETF" and BORSE.search(t) and not r.get("short") and not t.endswith("-USD")]
+    M = []
+    for t in T:
+        q = misura(chiuse(t, rows[t]["ser"], completa)[1])
+        if q and q["v"] < .06: c = chiuse(t, rows[t]["ser"], completa)[1]; M.append((q["m"], t, q, c[-1] / c[-6] - 1))
+    P = [x for x in C if x["hi"] > -.2 and (rows[x["t"]].get("m") or {}).get("rsi", 50) < 50]
+    pt = sorted((r for t, r in rows.items() if t in set(T) and (r.get("sc") or {}).get("signal") == "ENTRA"), key=lambda r: -r["sc"]["total"])
+    S = [z for z in M if z[0] > .1 and V21_MIN <= z[2]["v21"]]; pr = lambda L, k: [z[1] for z in sorted(L, key=k)[:GARA_N]]
+    return {"regolari": [x["t"] for x in C[:GARA_N]], "forti": pr(M, lambda z: -z[0]), "pausa": [x["t"] for x in P[:GARA_N]], "punteggio": [r["t"] for r in pt[:GARA_N]], "massimi": pr(S, lambda z: (-z[2]["hi"], -z[0])),
+            "calmi": pr(S, lambda z: z[2]["v"]), "caduti": pr(S, lambda z: z[3]), "caso": random.Random(giorno).sample(sorted(T), min(GARA_N, len(T)))}
+
+def gara(doc, rows, completa, oggi, ref):
+    G = doc.setdefault("gara", {}); att = doc.setdefault("gatt", []); resta = []
+    for a in att:
+        for h in GARA_H:
+            if h in a["f"]: continue
+            spy = rows.get("SPY"); d = chiuse("SPY", spy["ser"], completa)[0]
+            if a["d"] not in d or d.index(a["d"]) + h >= len(d): continue
+            m = mediano(rows, completa, a["d"], h)
+            if m is None: continue
+            for k, L in a["l"].items():
+                R = []
+                for t in L:
+                    if t not in rows: continue
+                    e, c = chiuse(t, rows[t]["ser"], completa)
+                    if a["d"] in e and e.index(a["d"]) + 1 < len(e): i = e.index(a["d"]); R.append(c[min(len(c) - 1, i + h)] / c[i] - 1)
+                if len(R) < 5: continue
+                x = (sum(R) / len(R) - m) * 100; z = G.setdefault(k, {}).setdefault(str(h), {"n": 0, "s": 0., "q": 0., "b": 0}); z["n"] += 1; z["s"] = round(z["s"] + x, 4); z["q"] = round(z["q"] + x * x, 4); z["b"] += x > 0
+            a["f"].append(h)
+        if len(a["f"]) < len(GARA_H) and (oggi - date.fromisoformat(a["d"])).days < 45: resta.append(a)
+    if not any(a["d"] == ref for a in resta) and doc.get("gd", "") < ref: resta.append({"d": ref, "l": gara_scelte(rows, completa, oggi, ref), "f": []}); doc["gd"] = ref
+    doc["gatt"] = resta
+
+def sfidante(G):
+    """Il metodo che merita l'esame per prendere il posto di quello in uso: 60 giorni misurati e un vantaggio che il caso darebbe a uno di sette metodi meno di una volta su 20. Se no None."""
+    best = None
+    for k, z in (G or {}).items():
+        z = z.get("1") or {}; n = z.get("n", 0)
+        if k in ("caso", "regolari") or n < GARA_MIN: continue
+        mu = z["s"] / n; sd = math.sqrt(max(1e-9, z["q"] / n - mu * mu)); t = mu / (sd / math.sqrt(n)); r = (G.get("regolari") or {}).get("1") or {}
+        if t > 2.5 and mu > (r.get("s", 0) / r["n"] if r.get("n") else 0) and (best is None or t > best[1]): best = (k, t)
+    return best and best[0]
+
+def giornata(doc, rows, completa, ref, leggi_news=None):
+    """Il diario della sera: com'è andata oggi ogni scelta, contro il titolo di mezzo, e perché."""
+    if doc.get("dd", "") >= ref or not doc["aperte"]: return
+    A = []
+    for t, r in rows.items():
+        if r.get("s") == "ETF" or t.endswith("-USD"): continue
+        c = chiuse(t, r["ser"], completa)[1]
+        if len(c) > 1 and c[-2] > 0: A.append(c[-1] / c[-2] - 1)
+    if len(A) < 30: return
+    m = statistics.median(A); L = []
+    for p in doc["aperte"]:
+        if p["t"] not in rows or p["d"] >= ref: continue
+        d, c = chiuse(p["t"], rows[p["t"]]["ser"], completa)
+        if len(c) < 2 or d[-1] <= p["d"]: continue
+        x = c[-1] / c[-2] - 1; k = "ok" if x >= m else "mercato" if m < 0 and m <= x * .5 else "suo"; o = {"t": p["t"], "x": round(x * 100, 2), "k": k}
+        if x < -2 * p["vol"] / 100 and leggi_news:      # caduta fuori dal normale: si cerca il motivo
+            try: cat = [a for a in leggi_news(p["t"], p["n"]) or [] if tono(a["h"]) < 0]
+            except Exception: cat = []
+            o["k"] = "forte"
+            if cat: o["h"] = cat[0]["h"][:140]
+        L.append(o)
+    if L: doc["diario"] = ([{"d": ref, "m": round(m * 100, 2), "l": L}] + (doc.get("diario") or []))[:60]
+    doc["dd"] = ref
+
+def prepara(doc, leggi, bilancio=None, now=None, ogni=20):
+    """A inizio giro, prima che la fonte si stanchi: analisti, conti e bilanci dei prossimi candidati. {ticker: dati} da passare ad aggiorna."""
+    now = now or datetime.now(timezone.utc); D = doc if isinstance(doc, dict) else {}; I = {t: v for t, v in (D.get("info") or {}).items() if (now - datetime.fromisoformat(v["r"])).total_seconds() < 5 * 86400}
+    if len(D.get("aperte") or []) < QUANTE:
+        for t in (D.get("pross") or [])[:GUARDA]:
+            if t in I and (now - datetime.fromisoformat(I[t]["r"])).total_seconds() < ogni * 3600: continue
+            try: v = leggi(t)
+            except Exception: break
+            I[t] = {**v, "r": now.isoformat()}
+            if bilancio:
+                try: I[t]["fund"] = bilancio(t) or None
+                except Exception: pass
+    return I
+
+def aggiorna(doc, rows, completa, now=None, regime=None, leggi_info=None, leggi_news=None, prendi_bilancio=None, trade=None):
+    """Un giro. leggi_info(t) -> analisti e conti, leggi_news(t, nome) -> lista o None, prendi_bilancio(t) -> bilanci mancanti, trade(t) -> si compra su Trade Republic?"""
+    now = now or datetime.now(timezone.utc); oggi = now.date()
+    if not isinstance(doc, dict) or doc.get("v") != VERSIONE: doc = {"v": VERSIONE, "dal": oggi.isoformat(), "giorno": "", "aperte": [], "chiuse": [], "ombra": [], "tot": {"n": 0, "su": 0, "bat": 0, "r": 0., "m": 0., "cau": {}}, "omb": {}, "scarti": []}
+    A = []
+    for p in doc["aperte"]:
+        if segui(p, rows, completa) or p["t"] not in rows and (oggi - date.fromisoformat(p["d"])).days > 45:
+            T = doc["tot"]; T["n"] += 1; T["su"] += (p.get("r") or 0) > 0; T["bat"] += p.get("m") is not None and p["r"] > p["m"]; T["r"] = round(T["r"] + (p.get("r") or 0), 2); T["m"] = round(T["m"] + (p.get("m") or 0), 2)
+            if (p.get("r") or 0) < 0: k = p["cau"]["c"]; T["cau"][k] = T["cau"].get(k, 0) + 1
+            doc["chiuse"] = ([p] + doc["chiuse"])[:60]
+        else: A.append(p)
+    doc["aperte"] = A; O = []
+    for p in doc["ombra"]:      # gli scartati: scartarli è servito?
+        if segui(p, rows, completa):
+            if p.get("m") is not None: z = doc["omb"].setdefault(p["no"], {"n": 0, "e": 0.}); z["n"] += 1; z["e"] = round(z["e"] + p["r"] - p["m"], 2)
+        elif (oggi - date.fromisoformat(p["d"])).days <= 45: O.append(p)
+    doc["ombra"] = O; doc["reg"] = regime; doc["updated"] = now.isoformat()
+    spy = rows.get("SPY"); ref = chiuse("SPY", spy["ser"], completa)[0][-1] if spy else ""
+    if ref:
+        for f in (lambda: giornata(doc, rows, completa, ref, leggi_news), lambda: gara(doc, rows, completa, oggi, ref)):
+            try: f()
+            except Exception as e: print("[scelte] studio non riuscito:", type(e).__name__, str(e)[:80], file=sys.stderr)
+        doc["sf"] = sfidante(doc.get("gara"))
+    if not ref or doc["giorno"] >= ref: return doc
+    if regime == "ribassista" or len(A) >= QUANTE: doc.update(giorno=ref, scarti=[]); return doc
+    recenti = {p["t"] for p in doc["chiuse"] if (oggi - date.fromisoformat(p["d"])).days < PAUSA} | {p["t"] for p in A}
+    serie = lambda t: chiuse(t, rows[t]["ser"], completa)[1]; C = candidati(rows, completa, recenti, oggi); doc["cand"] = len(C); doc["pross"] = [x["t"] for x in C[:GUARDA]]; sc = []
+    for x in C[:GUARDA]:
+        if len(doc["aperte"]) >= QUANTE: break
+        t = x["t"]; row = rows[t]
+        if any(p["t"] in rows and (somiglia(serie(t), serie(p["t"])) > .75 or p["n"].split()[0].lower() == x["n"].split()[0].lower()) for p in doc["aperte"]): sc.append({"t": t, "n": x["n"], "no": "doppio"}); continue
+        if not row.get("fund") and prendi_bilancio:
+            try: row["fund"] = prendi_bilancio(t) or None
+            except Exception: pass
+        try: info = leggi_info(t) if leggi_info else {}
+        except Exception: info = None
+        try: news = leggi_news(t, x["n"]) if leggi_news else []
+        except Exception: news = None
+        if (info is None or news is None) and doc.get("rinvii", 0) < 6: doc["rinvii"] = doc.get("rinvii", 0) + 1; doc["att"] = 1; return doc      # manca un controllo: non si sceglie al buio, si riprova al giro dopo (al massimo per mezza giornata)
+        no, si = controlla(x, row, info, news, serie(t)[-1], oggi, trade(t) if trade else True)
+        b = {"t": t, "n": x["n"][:60], "d": x["d"], "mom": round(x["m"] * 100, 1), "vol": round(x["v"] * 100, 2), "hi": round(x["hi"] * 100, 1), "y1": round((serie(t)[-1] / serie(t)[-253] - 1) * 100, 1)}
+        if no:
+            sc.append({"t": t, "n": x["n"][:60], "no": no[0], **({"h": si["neg"][0]["h"][:140]} if no[0] in ("notizia", "voce") and si.get("neg") else {})})
+            if no[0] not in ("trade", "dati", "nobil") and not any(p["t"] == t for p in doc["ombra"]): doc["ombra"] = (doc["ombra"] + [{**b, "no": no[0]}])[-80:]
+        else: p = {**b, "si": si, "q": now.isoformat(timespec="minutes")}; segui(p, rows, completa); doc["aperte"].append(p)
+    doc.update(giorno=ref, scarti=sc[:12], rinvii=0, att=0); return doc

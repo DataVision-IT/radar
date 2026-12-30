@@ -129,6 +129,14 @@ def main():
         prova("storico", b)
         def l(): T = (scan.cloud_get("extras", "lungo-_idx") or {}).get("t") or {}; return [] if T and min(eta(v, now) for v in T.values()) < 24 * 8 else ["gli anni passati dei grafici non si stanno salvando"]
         prova("anni passati", l)
+        def sc():
+            D = scan.cloud_get("extras", "scelti")
+            if not D: return ["le scelte del Radar non si stanno salvando"] if now.date() > date(2026, 12, 31) else []
+            T = D.get("tot") or {}; o = ["le scelte del Radar sono ferme"] if eta(D.get("updated"), now) > 80 else []
+            if len(D.get("aperte") or []) > 3 or not 0 <= T.get("su", 0) <= T.get("n", 0) or not 0 <= T.get("bat", 0) <= T.get("n", 0): o.append("scelte del Radar: conti che non tornano")
+            o += ["scelte del Radar: una scelta è oltre le 21 sedute" for p in D.get("aperte") or [] if p.get("g", 0) > 21 or (now.date() - date.fromisoformat(p["d"])).days > 45]
+            return o
+        prova("scelte", sc)
         if nuovo: scan.cloud_put("extras", "coerenza", {**nuovo, "updated": now.isoformat(), "guai": len(guai)})
     json.dump(app, open("/tmp/coerenza.json", "w"))
     for g in guai: print("GUAIO", g)

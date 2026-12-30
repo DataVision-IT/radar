@@ -1,0 +1,79 @@
+"""Le scelte del Radar: la regola è quella provata, i controlli scartano, i conti finali sono giusti, la gara non si fa ingannare dal caso."""
+import copy, os, random, sys
+from datetime import date, datetime, timedelta, timezone
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'scanner')); import scelti as S
+bad = 0
+def chk(c, m):
+    global bad; bad += not c; print(('ok   ' if c else 'FAIL ') + m)
+R = random.Random(4); GG = []; g = date(2025, 11, 3)
+while len(GG) < 330:
+    if g.weekday() < 5: GG.append(g.isoformat())
+    g += timedelta(days=1)
+tutto = lambda t, d: True
+def serie(der, vol, n=300, seme=None, salti={}):
+    r = random.Random(seme); c = [100.]
+    for i in range(1, n): c.append(c[-1] * (1 + salti.get(i, der + r.gauss(0, vol))))
+    return c
+def riga(t, c, **k): return dict({'t': t, 'n': k.pop('n', t + ' Spa'), 's': 'Tech', 'fund': {'rev': 12, 'gm': 50, 'cash': True}, 'm': {'rsi': 45, 'price': c[-1]}, 'ser': {'d': GG[:len(c)], 'c': c}, 'x': {}, 'sc': {'signal': 'WATCH', 'total': 60}}, **k)
+def mondo(n=300):
+    W = {'SPY': riga('SPY', serie(.0005, .008, n, 1), s='ETF')}
+    for i in range(45): W['M%s%s' % (chr(65 + i // 26), chr(65 + i % 26))] = riga('M%s%s' % (chr(65 + i // 26), chr(65 + i % 26)), serie(.0001, .015, n, 100 + i))
+    for j, t in enumerate(('SUA', 'SUB', 'SUC', 'SUD', 'SUE')): W[t] = riga(t, serie(.004 - j * .0002, .015, n, 50 + j), n='Salita%s Inc' % t)
+    W['PAZ'] = riga('PAZ', serie(.008, .05, n, 7)); W['FER'] = riga('FER', serie(.003, .002, n, 8)); W['TOK.T'] = riga('TOK.T', serie(.006, .015, n, 9)); W['CRY-USD'] = riga('CRY-USD', serie(.006, .02, n, 10)); W['FON.MI'] = riga('FON.MI', serie(.005, .015, n, 11), s='ETF'); return W
+W = mondo(); oggi = date.fromisoformat(GG[299]); now = datetime(oggi.year, oggi.month, oggi.day, 22, 0, tzinfo=timezone.utc)
+C = [x['t'] for x in S.candidati(W, tutto, (), oggi)]; chk(set(C[:5]) == {'SUA', 'SUB', 'SUC', 'SUD', 'SUE'} and not {'PAZ', 'FER', 'TOK.T', 'CRY-USD', 'FON.MI', 'SPY'} & set(C), 'prima chi sale da un anno con regolarità; fuori chi balla troppo, i bloccati, Tokyo, cripto ed ETF (%s)' % C[:6])
+q = S.misura(W['SUA']['ser']['c']); c = W['SUA']['ser']['c']; chk(abs(q['m'] - (c[-22] / c[-253] - 1)) < 1e-12, "l'ultimo mese non conta"); chk(S.misura(c[:200]) is None and S.misura(c[:-1] + [c[-2] * 3]) is None, 'poca storia o un salto da dato sbagliato: niente')
+info = lambda t: {'m': W[t]['m']['price'] * 1.1, 'b': 10, 'h': 3, 's': 1, 'er': (oggi + timedelta(days=40)).isoformat()}; news = lambda t, n: []
+d = S.aggiorna(None, copy.deepcopy(W), tutto, now, 'rialzista', info, news); chk(len(d['aperte']) == 3 and [p['t'] for p in d['aperte']] == C[:3] and d['giorno'] == GG[299] and all(p['g'] == 0 and p['r'] == 0 for p in d['aperte']), 'tre scelte, le prime tre')
+d2 = S.aggiorna(copy.deepcopy(d), copy.deepcopy(W), tutto, now, 'rialzista', info, news); chk([p['t'] for p in d2['aperte']] == [p['t'] for p in d['aperte']] and len(d2['gatt']) == 1, 'stesso giorno: non cambia niente')
+chk(S.aggiorna(None, copy.deepcopy(W), tutto, now, 'ribassista', info, news)['aperte'] == [], 'mercato in discesa: nessuna scelta')
+a, b, e = C[0], C[1], C[2]
+def info2(t): return {**info(t), **({'er': (oggi + timedelta(days=3)).isoformat()} if t == a else {}), **({'m': W[t]['m']['price'] * .7} if t == b else {})}
+def news2(t, n): return [{'h': n + ', indagine per frode', 's': 'Ansa', 'u': 'https://x', 'at': '', 'voce': False}] if t == e else [{'h': n + ' supera le attese', 's': 'Sole', 'u': 'https://y', 'at': '', 'voce': True}]
+d3 = S.aggiorna(None, copy.deepcopy(W), tutto, now, 'rialzista', info2, news2); no = {x['t']: x['no'] for x in d3['scarti']}; chk(no.get(a) == 'conti' and no.get(b) == 'analisti' and no.get(e) == 'notizia' and not {a, b, e} & {p['t'] for p in d3['aperte']}, 'scarta: conti vicini, analisti contrari, indagine (%s)' % no); chk({p['t'] for p in d3['ombra']} == {a, b, e}, 'gli scartati si seguono lo stesso'); chk(d3['aperte'][0]['si']['pos'][0]['voce'] == 1, 'la voce buona resta segnata come voce')
+def rotto(t, n): raise RuntimeError('429')
+d4 = S.aggiorna(None, copy.deepcopy(W), tutto, now, 'rialzista', info, rotto); chk(d4['aperte'] == [] and d4['rinvii'] == 1 and d4['giorno'] == '', 'notizie non lette: si aspetta, non si sceglie al buio')
+for _ in range(6): d4 = S.aggiorna(d4, copy.deepcopy(W), tutto, now, 'rialzista', info, rotto)
+chk(len(d4['aperte']) == 3 and d4['aperte'][0]['si'].get('nn') == 1, 'dopo sei giri si sceglie, dicendo che le notizie mancano')
+chk([S.tono(x) for x in ('Eni, indagine per frode', 'Prysmian evita una sanzione', 'Saipem, contratto da 3 miliardi', 'Nvidia supera le attese', 'Enel cambia sede', 'Micron misses estimates', 'Apple beats estimates')] == [-1, 0, 1, 1, 0, -1, 1], 'notizie buone e cattive')
+W2 = copy.deepcopy(W); x = W2[a]['ser']; W2['DOP'] = riga('DOP', [v * 1.001 for v in x['c']], n='Doppione Spa'); d5 = S.aggiorna(None, W2, tutto, now, 'rialzista', info, news) if False else None
+W2 = copy.deepcopy(W); W2['ZDP'] = riga('ZDP', list(W2[a]['ser']['c']), n='Altra Spa'); info_ = lambda t: {}; d5 = S.aggiorna(None, W2, tutto, now, 'rialzista', info_, news); chk(len({a, 'ZDP'} & {p['t'] for p in d5['aperte']}) == 1 and any(s['no'] == 'doppio' for s in d5['scarti']), 'due titoli che si muovono insieme: uno solo')
+# avanti di 21 sedute, con una caduta in un giorno
+def avanti(n, caduta=None):
+    Z = mondo(330); O = copy.deepcopy(W)
+    for t, r in O.items():
+        k = random.Random(sum(map(ord, t))); c = list(r['ser']['c'])
+        for i in range(n): c.append(c[-1] * (1 + (caduta if caduta and t == a and i == 4 else (.0 if t == a else .001) + k.gauss(0, .003))))
+        r['ser'] = {'d': GG[:300 + n], 'c': c}
+    return O
+f = date.fromisoformat(GG[320]); fine = datetime(f.year, f.month, f.day, 22, 0, tzinfo=timezone.utc); V = avanti(21, -.15); z = S.aggiorna(copy.deepcopy(d), V, tutto, fine, 'rialzista', lambda t: {}, news); p = next(x for x in z['chiuse'] if x['t'] == a); c = V[a]['ser']['c']
+chk(z['tot']['n'] == 3 and len(z['chiuse']) == 3 and abs(p['r'] - (c[320] / c[299] - 1) * 100) < .01 and p['g'] == 21, 'dopo 21 sedute si chiudono col conto giusto (%s)' % p['r']); chk(p['cau']['c'] == 'giorno' and p['cau']['pd'] == GG[304] and z['tot']['cau'] == {'giorno': 1}, 'trova il giorno che ha fatto il danno'); chk(not {x['t'] for x in z['chiuse']} & {x['t'] for x in z['aperte']}, 'lo stesso titolo non torna subito')
+m = sorted((r['ser']['c'][320] / r['ser']['c'][299] - 1) * 100 for t, r in V.items() if r['s'] != 'ETF' and not t.endswith('-USD')); n = len(m); med = (m[n // 2] + m[(n - 1) // 2]) / 2; chk(abs(p['m'] - med) < .01, 'confronto col titolo di mezzo, rifatto a parte'); chk(z['tot']['bat'] == sum(x['r'] > x['m'] for x in z['chiuse']) and z['tot']['su'] == sum(x['r'] > 0 for x in z['chiuse']), 'la pagella conta anche le perdite')
+chk(S.causa(-.06, -.05, ['a', 'b'], [100, 94])['c'] == 'mercato' and S.causa(-.06, .01, ['2026-01-01', '2026-01-02'], [100, 94], '2026-01-02')['c'] == 'conti' and S.causa(-.06, .01, list('abcdef'), [100, 99, 98, 97, 95.5, 94])['c'] == 'lento', 'cause: mercato, conti, discesa lenta')
+V1 = avanti(5, -.15); f = date.fromisoformat(GG[304]); y = S.aggiorna(copy.deepcopy(d), V1, tutto, datetime(f.year, f.month, f.day, 22, 0, tzinfo=timezone.utc), 'rialzista', lambda t: {}, lambda t, n: [{'h': n + ', profit warning', 's': '', 'u': '', 'at': '', 'voce': False}]); L = y['diario'][0]; o = next(q for q in L['l'] if q['t'] == a); chk(L['d'] == GG[304] and o['k'] == 'forte' and abs(o['x'] + 15) < .01 and 'profit warning' in o['h'], 'diario della sera: caduta forte e la notizia che la spiega')
+g = y['gara']; chk(set(g) >= {'regolari', 'forti', 'caso', 'calmi', 'massimi', 'caduti'} and all(k['1']['n'] == 1 for k in g.values()) and all(k['5']['n'] == 1 for k in g.values()) and all('21' not in k for k in g.values()) and len(y['gatt']) == 2, 'la gara misura una e cinque sedute; la terza aspetta')
+chk(S.sfidante({'forti': {'1': {'n': 20, 's': 20, 'q': 21, 'b': 20}}}) is None and S.sfidante({'forti': {'1': {'n': 80, 's': 40, 'q': 60, 'b': 60}}, 'caso': {'1': {'n': 80, 's': 80, 'q': 90, 'b': 80}}}) == 'forti' and S.sfidante({'forti': {'1': {'n': 80, 's': 2, 'q': 80, 'b': 41}}}) is None, 'pochi giorni o vantaggio piccolo: nessuno sfida la regola')
+K = {}
+for _ in range(200):
+    xs = [random.Random(_ * 1000 + i).gauss(0, 1) for i in range(60)]; K[_] = S.sfidante({'forti': {'1': {'n': 60, 's': sum(xs), 'q': sum(v * v for v in xs), 'b': 0}}})
+chk(sum(v is not None for v in K.values()) <= 14, 'un metodo che va a caso quasi mai sembra bravo (%d su 200)' % sum(v is not None for v in K.values()))
+I = S.prepara({'pross': ['A', 'B'], 'aperte': [], 'info': {'A': {'r': now.isoformat(), 'm': 5}}}, lambda t: {'m': 9}, lambda t: {'rev': 1}, now); chk(I['A']['m'] == 5 and I['B']['m'] == 9 and I['B']['fund'] == {'rev': 1}, 'dati dei candidati letti a inizio giro, una volta al giorno')
+import json; chk(len(json.dumps(z)) < 60000, 'documento leggero (%d caratteri)' % len(json.dumps(z)))
+# --- app
+import functools, http.server, threading
+from playwright.sync_api import sync_playwright
+F = sys.argv[1] if len(sys.argv) > 1 else ''; h = functools.partial(type('Q', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h); threading.Thread(target=srv.serve_forever, daemon=True).start()
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 360, 'height': 780}, device_scale_factor=2, timezone_id='Europe/Rome'); er = []; pg.on('pageerror', lambda e: er.append(str(e))); pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html?nointro'); pg.wait_for_timeout(1500); ev = pg.evaluate
+    ev("document.querySelector('[data-ack]')&&document.querySelector('[data-ack]').click()"); chk(ev("$('sceCard').innerHTML") == '', 'senza dati il riquadro non c\'è')
+    ev("""()=>{const A=state.items.filter(i=>i.s!=='ETF').slice(0,3),f=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);state.sce={v:1,updated:'1',reg:'rialzista',giorno:f(-1),aperte:A.map((x,i)=>({t:x.t,n:x.n,d:f(-5),mom:62-i*8,vol:1.8,g:3,p0:pxNow(x).p/(1+[.04,-.03,0][i]),r:1,m:.8,si:{ob:8.5,er:f(30),gi:[10,2,0],pos:i?[]:[{h:'Contratto da 3 miliardi <img src=x onerror=window.__p=1>',s:'Sole',voce:1}]}})),
+      diario:[{d:f(-1),m:-.4,l:[{t:A[0].t,x:1.2,k:'ok'},{t:A[1].t,x:-5.1,k:'forte',h:'Profit warning'},{t:A[2].t,x:-.5,k:'mercato'}]}],chiuse:[{t:'AAA',n:'Alfa',r:-4.2,m:1,cau:{c:'conti'}},{t:'BBB',n:'Beta',r:6,m:1,cau:{c:'lento'}}],tot:{n:2,su:1,bat:1,r:1.8,m:2,cau:{conti:1}},scarti:[{t:'CCC',n:'Gamma',no:'notizia',h:'Indagine per frode'},{t:'DDD',n:'Delta',no:'conti'}],omb:{conti:{n:12,e:-18}},gara:{regolari:{'1':{n:12,s:1.2,q:3,b:7}},caso:{'1':{n:12,s:-.6,q:4,b:5}}},cand:80};renderScelte()}""")
+    t = ev("$('sceCard').innerText"); chk('Le scelte del Radar' in t and 'IN PROVA' in t and '+4,00%' in t and '−3,00%' in t and 'giorno 3 di 21' in t and 'possono anche perdere' in t.lower(), 'tre scelte col risultato vero, anche in perdita')
+    if F: pg.screenshot(path=F + '/s1.png')
+    ev("document.querySelectorAll('#sceCard details').forEach(d=>d.open=true)"); t = ev("$('sceCard').innerText"); chk('i conti non sono piaciuti' in t and '1 in guadagno' in t and 'ancora poche' in t and 'Indagine per frode' in t and 'scartarle è servito' in t and 'decide quasi solo il caso' in t and 'Profit warning' in t and '55 volte su 100' in t, 'dietro le quinte: giornata, pagella, scartate, gara'); chk('consigl' not in t.lower() and not ev('window.__p') and ev("document.querySelectorAll('#sceCard img[src=x]').length") == 0, 'nessun «consiglio», testo ostile innocuo')
+    if F: ev("scrollTo(0,$('sceCard').getBoundingClientRect().top+scrollY+300)"); pg.wait_for_timeout(200); pg.screenshot(path=F + '/s2.png')
+    ev("renderScelte()"); chk(ev("[...document.querySelectorAll('#sceCard details')].every(d=>d.open)"), 'un aggiornamento non richiude quello che stai leggendo'); chk(ev("document.documentElement.scrollWidth") <= 360 and 'undefined' not in t and 'NaN' not in t, 'sta nello schermo')
+    n = ev("state.sce.aperte[0].t"); ev("scrollTo(0,0)"); pg.click('#sceCard [data-sce]'); pg.wait_for_timeout(300); chk(ev("state.openT") == n, 'un tocco apre la scheda del titolo'); ev("closeSheet()")
+    ev("state.sce={v:1,updated:'2',reg:'ribassista',aperte:[],chiuse:'x',tot:null,scarti:{},gara:null};renderScelte()"); t = ev("$('sceCard').innerText"); chk('il mercato è in discesa' in t, 'mercato in discesa: lo dice'); ev("state.sce={aperte:'x'};renderScelte()"); chk(ev("$('sceCard').innerHTML") == '' and not er, 'dati rovinati: nessun errore %s' % er[:2]); b.close()
+print('TUTTO OK' if not bad else '%d ERRORI' % bad); sys.exit(bool(bad))

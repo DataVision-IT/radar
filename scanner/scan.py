@@ -31,6 +31,7 @@ import dentro
 import fascia
 import mercati
 import temi
+import scelti
 import lungo
 import notifiche
 
@@ -1545,7 +1546,9 @@ def mercati_vivi(ogni=170):
 
 def aperti(n=6):
     """Gli ultimi titoli aperti nell'app: anche loro hanno il grafico della giornata."""
-    L = (cloud_get("settings", "plan") or {}).get("recent"); return [t for t in (str(r).upper() for r in (L if isinstance(L, list) else []) if isinstance(r, str)) if TICKER_RE.fullmatch(t)][:n]
+    try: sc = [p["t"] for p in (cloud_get("extras", "scelti") or {}).get("aperte") or []][:3]      # e le scelte in prova
+    except (TypeError, KeyError): sc = []
+    L = (cloud_get("settings", "plan") or {}).get("recent"); return sc + [t for t in (str(r).upper() for r in (L if isinstance(L, list) else []) if isinstance(r, str)) if TICKER_RE.fullmatch(t)][:n]
 
 def quick_main():
     if not cloud_ready() or not rooms():
@@ -1694,6 +1697,28 @@ def cross_check(rows, watch_t, prev_items):
         print(f"[verifica] non eseguita: {type(ex).__name__}", file=sys.stderr)
         return {}, pubsel
 
+SC_DOC = {"d": None}
+def scelte_giro(rows, regime, info):
+    """Le scelte del Radar (scelti.py): dati privati, nei registri solo numeri. I titoli presenti solo perché li segui tu restano fuori: una scelta finisce fra i titoli pubblicati."""
+    try:
+        R = {t: r for t, r in rows.items() if t not in EXTRA}
+        for t, v in info.items():
+            if v.get("fund") and t in R and not R[t].get("fund"): R[t]["fund"] = v["fund"]
+        letti = {}
+        def news(t, n):
+            if t not in letti:
+                nm = notizie.NOMI.get(t) or notizie.clean_name(n); letti[t] = None
+                p = notizie.parse(notizie.fetch(nm), nm, ticker=t); time.sleep(.6)
+                letti[t] = None if p is None else [{**a, "voce": temi.voce(a["h"])} for a in p["n"]]
+            return letti[t]
+        d = scelti.aggiorna(SC_DOC["d"], R, bar_complete, regime=regime, leggi_info=lambda t: info[t] if t in info else analisti.leggi(t), leggi_news=news, prendi_bilancio=get_fund, trade=(lambda t: t in TRADE or t in TRADE_ALIAS) if TRADE else None)
+        d["info"] = {t: v for t, v in info.items() if t in (d.get("pross") or [])}
+        PINNED.update(p["t"] for p in d["aperte"]); PINNED.update(p["t"] for p in d["chiuse"][:6])
+        n = sum(1 for x in each_room(lambda: cloud_put("extras", "scelti", d)) if x)
+        g = (d.get("gara") or {}).get("regolari") or {}
+        print(f"[scelte] aperte {len(d['aperte'])}, finite {d['tot']['n']}, scartate {len(d.get('scarti') or [])}, candidati {d.get('cand', 0)}, rinvii {d.get('rinvii', 0)}, gara giorni {(g.get('1') or {}).get('n', 0)}, salvate {n}", file=sys.stderr)
+    except Exception as ex: print(f"[scelte] non aggiornate: {type(ex).__name__}: {str(ex)[:80]}", file=sys.stderr)
+
 def main():
     prev_doc = load_json(OUT) or {}
     prev = {i["t"]: i for i in prev_doc.get("items", [])}; mem_az = load_json(MEM_AZ) or {}
@@ -1713,6 +1738,11 @@ def main():
     except Exception as ex: print(f"[mercati] non scritti: {type(ex).__name__}", file=sys.stderr)
     try: TEM.write_text(json.dumps(temi.aggiorna(load_json(TEM), mercati.vivo("^VIX")), separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     except Exception as ex: print(f"[temi] non scritti: {type(ex).__name__}", file=sys.stderr)
+    scelte_i = {}
+    try:   # le scelte in prova: analisti, conti e bilanci dei candidati del giro prima
+        SC_DOC["d"] = next((d for d in each_room(lambda: cloud_get("extras", "scelti")) if d), None) if cloud_ready() else None
+        scelte_i = scelti.prepara(SC_DOC["d"], analisti.leggi, get_fund)
+    except Exception as ex: print(f"[scelte] preparazione saltata: {type(ex).__name__}", file=sys.stderr)
     try:   # prima dei prezzi: dopo, Yahoo non risponde più su bilanci e date dei conti
         priv_t = {str(w["t"]).upper() for w in watch_x} | {str(t).upper() for lst in each_room(paper_tickers) for t in lst}
         AZ.update(aziendemod.prepara(prev, sorted(t for t in priv_t if TICKER_RE.fullmatch(t) and not CAL_SKIP.search(t) and t not in ETF_META and t not in ETF_T), prossimi=[t for t in mem_az.get("next") or [] if isinstance(t, str) and not ((mem_az.get("t") or {}).get(t) or {}).get("fund")]))
@@ -1740,6 +1770,7 @@ def main():
         SIG.write_text(json.dumps(signals_update(load_json(SIG) or {}, rows, market.get("regime")), separators=(",", ":")))
     except Exception as ex:
         print(f"[segnali] registro non aggiornato: {ex}", file=sys.stderr)
+    if cloud_ready() and market: scelte_giro(rows, market.get("regime"), scelte_i)
     watch_t = {str(w["t"]).upper() for w in watch_x}
     items_all = pack(rows, watch_t)
     items = [i for i in pack(rows, set()) if i["t"] not in EXTRA]          # pubblico: nulla che riveli la tua watchlist
