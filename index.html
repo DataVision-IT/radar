@@ -97,7 +97,7 @@ h1{font:600 22px/1.1 var(--serif);letter-spacing:-.01em}h2{font:600 17px var(--s
 .hlc .big{display:block;width:100%;height:64px;margin-top:8px}
 .lg p{margin:0 0 9px}.lg p:last-child{margin:0}
 .pdet summary{cursor:pointer;color:var(--mu);font-size:13px;padding:10px 0 2px}
-#exitBox{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px}#exitBox[hidden]{display:none}#exitBox .box{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:18px;width:100%;max-width:320px;text-align:center}
+#exitBox,#delBox{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px}#exitBox[hidden],#delBox[hidden]{display:none}#exitBox .box,#delBox .box{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:18px;width:100%;max-width:320px;text-align:center}
 label{display:block;font-size:12px;color:var(--mu);margin-bottom:4px;font-weight:600}
 input,select,textarea{width:100%;background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px 11px;font:16px system-ui;min-width:0}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
@@ -605,6 +605,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
 <p id="pinMsg" class="note" style="margin-top:10px;min-height:20px" role="status"></p><button class="btn ghost sm" id="pinForgot" style="margin-top:6px">PIN dimenticato</button></div></div>
 
 <div id="ichFull" hidden></div>
+<div id="delBox" hidden role="dialog" aria-modal="true" aria-labelledby="delT"><div class="box"><h2 id="delT" style="margin:0 0 6px;overflow-wrap:anywhere"></h2><p class="note" id="delN" style="margin-bottom:14px"></p><div class="row" style="gap:8px"><button class="btn ghost" type="button" id="delNo" style="flex:1;min-height:46px">Tieni</button><button class="btn red" type="button" id="delSi" style="flex:1;min-height:46px">Togli</button></div></div></div>
 <div id="exitBox" hidden role="dialog" aria-modal="true" aria-label="Uscire dall'app"><div class="box"><h2 style="margin-bottom:6px">Uscire da TradingRadar?</h2><p class="note" style="margin-bottom:14px">Premi Resta per continuare, oppure Esci per chiudere l'app.</p><div class="row" style="gap:8px"><button class="btn ghost" id="exitStay" style="flex:1">Resta</button><button class="btn" id="exitGo" style="flex:1">Esci</button></div></div></div>
 
 <div class="top">
@@ -873,7 +874,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
     <p class="note" id="wMilanMsg" style="margin:6px 0 0">Quotati in euro, quindi senza costo del cambio: DIA, Ferrari, Leonardo, Intesa, UniCredit, Enel, Eni. Senza livello di prezzo: guardi il segnale nel Radar. Quelli già presenti restano com'erano.</p></div>
   </details>
   <div class="ordb" id="ordW" hidden></div>
-  <div id="watchList"></div>
+  <div id="watchList"></div><div data-cest="w"></div>
   <details class="card fold" id="calBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></span><b>Conti e dividendi in arrivo</b><span class="note" id="pvCal"></span></summary><div id="calCard"></div></details>
   </div>
   <div id="dv-paper" hidden>
@@ -882,7 +883,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
   <div id="pRis"></div>
   <div id="pMsg" class="note" role="status" style="margin:0 2px 8px"></div>
   <div class="ordb" id="ordP" hidden></div>
-  <div id="paperList"></div>
+  <div id="paperList"></div><div data-cest="pa"></div>
   <button class="btn ghost sm" type="button" id="pSet" style="margin-top:4px">Aggiungi cinque ETF da confrontare</button>
   <p class="note" id="pSetMsg" style="margin:6px 0 0">Monetario, Vanguard 40/60/80 e mondo: 1.000 € finti ciascuno, con avviso se scendono del 5%.</p>
   </div>
@@ -906,7 +907,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
   <div id="stats"></div>
   <div id="insights"></div>
   <div class="ordb" id="ordJ" hidden></div>
-  <div id="tradeList"></div>
+  <div id="tradeList"></div><div data-cest="j"></div>
   </div>
   <div id="dv-btp" hidden>
   <details class="card fold"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg></span><b>Aggiungi un BTP comprato</b><span class="note">Per le prove usa Calcola</span></summary>
@@ -924,7 +925,7 @@ function introProva(v){if(MK||document.getElementById('intro')||v==='no')return;
     <div id="tMsg" class="note" style="margin-top:8px"></div>
     <button class="btn" style="margin-top:6px" id="tAdd" type="button">Aggiungi BTP</button>
   </details>
-  <div id="btpList"></div>
+  <div id="btpList"></div><div data-cest="b"></div>
   </div>
   <div id="dv-goal" hidden>
   <details class="card fold" id="goalBox"><summary><span class="seti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l7-7"/></svg></span><b>Quanto mettere da parte</b><span class="note" id="goalSum">In quanto tempo ci arrivi</span></summary>
@@ -2289,7 +2290,7 @@ const closeSheet=()=>{state.openT=null;$('sheet').classList.remove('on')};
   const box=()=>$('exitBox');
   window.addEventListener('popstate',()=>{if(leaving)return;try{history.pushState({ar:1},'')}catch(e){}
     if(!$('lock').hidden)return;
-    if(!box().hidden){box().hidden=true;return}
+    if(!$('delBox').hidden){delChiudi();return}if(!box().hidden){box().hidden=true;return}
     const fz=$('ichFull');if(fz&&!fz.hidden){ichCloseFull();return}
     if(setBack())return;if($('sheet').classList.contains('on')){closeSheet();return}
     const on=document.querySelector('.tab.on'),casa=TAB_ORDER[0],cur=on?on.id.slice(2):casa;
@@ -2510,7 +2511,7 @@ function syncSetButtons(){const has=t=>state.items.some(i=>i.t===t);
   const need1=COMPARE_SET.some(t=>has(t)&&(!paperList().some(p=>p.t===t)||!state.watch.some(w=>w.t===t))),
         need2=MILAN_SET.some(t=>has(t)&&!state.watch.some(w=>w.t===t));
   const a=$('pSet'),am=$('pSetMsg'),b=$('wMilan'),bm=$('wMilanMsg');
-  if(a){a.style.display=need1?'':'none';if(!need1&&!am.dataset.keep)am.style.display='none';else am.style.display=''}
+  if(a){const G=cmpGiorno(),M=G?COMPARE_SET.filter(t=>has(t)&&!paperList().some(p=>p.t===t)):[];a.textContent=M.length&&M.length<=3&&M.every(t=>chiusuraDel(paperItem(t),G.g))?'Rimetti '+M.map(t=>t.replace('.MI','')).join(', ')+' dal '+ggmm(G.g):'Aggiungi cinque ETF da confrontare';a.style.display=need1?'':'none';if(!need1&&!am.dataset.keep)am.style.display='none';else am.style.display=''}
   if(b){b.style.display=need2?'':'none';if(!need2&&!bm.dataset.keep)bm.style.display='none';else bm.style.display='';b.parentNode.style.display=need2||bm.dataset.keep?'':'none'}}
 /* Titoli di Milano da seguire per operazioni brevi: sono quelli con i costi più bassi (borsa italiana) */
 const MILAN_SET=['DIA.MI','RACE.MI','LDO.MI','ISP.MI','UCG.MI','ENEL.MI','ENI.MI'];
@@ -2519,16 +2520,46 @@ function addMilanSet(){const r={w:[],skip:[],miss:[]};
     if(state.watch.some(w=>w.t===t)){r.skip.push(t);continue}
     const w={t,note:'Milano: in euro, niente cambio',target:0,addedAt:new Date().toISOString()};state.watch.push(w);dbSet('watch/'+safeId(t),w);r.w.push(t)}
   if(r.w.length){persist();renderDiary()}return r}
+/* TOGLIERE QUALCOSA: prima si chiede sempre, poi resta 30 giorni in "Tolti di recente" e si rimette con un tocco */
+const DEL_A={paperDel:'p',praAnn:'a',wdel:'w',qaOff:'w',jdel:'j',btpDel:'b'},DEL_S='[data-paper-del],[data-pra-ann],[data-wdel],[data-qa-off],[data-jdel],[data-btp-del]';let DELFN=null,DELF=null;
+const ggmm=d=>String(d||'').slice(0,10).split('-').reverse().join('/');
+function cestList(k){const lim=Date.now()-30*864e5;return(Array.isArray(state.plan.cest)?state.plan.cest:[]).filter(c=>c&&typeof c==='object'&&c.id&&typeof c.k==='string'&&/^[pawjb]$/.test(c.k)&&c.x&&typeof c.x==='object'&&(c.k==='b'||c.x.t)&&Date.parse(c.d)>lim&&(!k||k.includes(c.k)))}
+function delPrendi(k,id){return(k==='p'?paperList():k==='a'?attList():k==='j'?state.journal:k==='b'?btpList():state.watch).find(a=>a&&(k==='w'?a.t:a.id)===id)}
+function delNome(k,x){return k==='b'?String(x.name||'BTP'):String(x.t)}
+function delDett(k,x){return k==='p'?nfmt(+x.amt,0)+' € dal '+ggmm(x.date)+', a '+nfmt(+x.price):k==='a'?nfmt(+x.amt,0)+' € in attesa del prezzo':k==='j'?nfmt(+x.shares,0)+' a '+f2(+x.entry)+(x.status==='closed'?', chiusa':', aperta'):k==='b'?nfmt(+x.nom,0)+' €, scade il '+ggmm(x.mat):+x.target>0?'con avviso a '+f2(+x.target):''}
+function delChiudi(){$('delBox').hidden=true;DELFN=null;const f=DELF;DELF=null;if(f&&f.isConnected)f.focus()}
+function delChiedi(k,id,da){const x=delPrendi(k,id);if(!x)return;const de=delDett(k,x),D={p:['dalla prova','Se invece vuoi chiuderlo e contare guadagno o perdita, usa Vendi.'],a:['dagli acquisti in attesa',''],w:['dalla watchlist',+x.target>0?'Non ti avviso più su questo titolo.':''],j:['dalle operazioni','Non conta più nelle tue statistiche.'],b:['dai tuoi BTP','']}[k];
+  $('delT').textContent='Togliere '+delNome(k,x)+' '+D[0]+'?';$('delN').textContent=[de?de[0].toUpperCase()+de.slice(1)+'.':'',D[1],'Per 30 giorni puoi rimetterlo da «Tolti di recente», in fondo alla pagina.'].filter(Boolean).join(' ');
+  DELF=da||null;DELFN=()=>delFai(k,id);$('delBox').hidden=false;$('delNo').focus()}
+function delSalva(k,x,via){const p='watch/'+(k==='w'?safeId(x.t):'');if(k==='w')via?dbDel(p):dbSet(p,x);if(k==='j')via?dbDel('journal/'+x.id):dbSet('journal/'+x.id,x);savePlan()}
+function delRidis(k){if(k==='p'||k==='a')renderPaper();else if(k==='b'){renderBtpDiary();renderPaper()}else renderDiary();renderCest()}
+function delFai(k,id){const x=delPrendi(k,id);if(!x)return;const P=state.plan;P.cest=[{id:uid(),k,x:JSON.parse(JSON.stringify(x)),d:new Date().toISOString()},...cestList()].slice(0,30);
+  if(k==='p')P.paper=paperList().filter(a=>a.id!==id);else if(k==='a')P.paperAtt=attList().filter(a=>a.id!==id);else if(k==='b')P.btp=btpList().filter(a=>a.id!==id);else if(k==='j')state.journal=state.journal.filter(a=>a.id!==id);else state.watch=state.watch.filter(a=>a.t!==id);
+  delSalva(k,x,1);delRidis(k);const m=$('qaMsg');if(k==='w'&&m)m.innerHTML=qaCurrent(x.t)}
+/* '' se e' tornato al suo posto, altrimenti il motivo */
+function cestRimetti(id){const c=cestList().find(a=>a.id===id);if(!c)return'';const{k,x}=c,P=state.plan,gia=delPrendi(k,k==='w'?x.t:x.id);
+  if(!gia){if(k==='p'||k==='a'){const l=pratica().lib;if(+x.amt>l+.005)return'Servono '+nfmt(+x.amt)+' € finti liberi: ne hai '+nfmt(Math.max(0,l))+'.'}
+    if(k==='p')P.paper=[...paperList(),x];else if(k==='a')P.paperAtt=[...attList(),x];else if(k==='b')P.btp=[...btpList(),x];else if(k==='j')state.journal.push(x);else state.watch.push(x)}
+  P.cest=cestList().filter(a=>a.id!==id);delSalva(k,gia||x,0);delRidis(k);return''}
+function renderCest(){document.querySelectorAll('[data-cest]').forEach(el=>{const L=cestList(el.dataset.cest),h=L.length?`<details class="card"><summary style="cursor:pointer;font-weight:700">Tolti di recente (${L.length})</summary>${L.map(c=>{const de=delDett(c.k,c.x);return`<div class="row between" style="gap:10px;margin-top:10px"><div class="grow" style="min-width:0"><b style="font-size:14px;overflow-wrap:anywhere">${esc(delNome(c.k,c.x))}</b><div class="note num">${de?esc(de)+' · ':''}tolto il ${esc(new Date(c.d).toLocaleDateString('it-IT',{day:'numeric',month:'long'}))}</div></div><button class="btn ghost sm" type="button" data-cest-ok="${esc(c.id)}" style="min-height:44px">Rimetti</button></div>`}).join('')}<p class="note" role="status" style="margin:8px 0 0">Restano qui 30 giorni.</p></details>`:'';if(el._h===h)return;const o=el.querySelector('details');el._h=h;el.innerHTML=h;if(o&&o.open&&h)el.querySelector('details').open=true})}
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const a=t.closest(DEL_S);
+  if(a){e.preventDefault();e.stopPropagation();const q=Object.keys(DEL_A).find(n=>a.dataset[n]!=null);return delChiedi(DEL_A[q],a.dataset[q],a)}
+  const b=t.closest('#delBox');if(b){e.stopPropagation();const f=t.closest('#delSi')?DELFN:null;if(f||t.closest('#delNo')||t===b){delChiudi();if(f)f()}return}
+  const c=t.closest('[data-cest-ok]');if(c){e.stopPropagation();const m=c.closest('details').querySelector('[role=status]'),x=cestRimetti(c.dataset.cestOk);if(x){m.className='note bad';m.textContent=x}}},true);
+/* Chiusura di quel giorno, o dell'ultimo giorno di borsa prima */
+function chiusuraDel(it,g){if(!it||!it.c||!/^\d{4}-\d{2}-\d{2}$/.test(String(g||'')))return null;const D=seriesDates(it);if(!D)return null;const t0=Date.parse(g+'T23:00:00Z');let k=-1;for(let i=0;i<D.length&&D[i]<=t0;i++)k=i;return k>=0&&t0-D[k]<8*864e5&&it.c[k]>0?+it.c[k]:null}
 /* Set di confronto: i candidati discussi, in watchlist (avviso se scende del 5%) e nel portafoglio di prova (1.000 € ciascuno) in un tocco */
 const COMPARE_SET=['XEON.MI','VNGA40.MI','VNGA60.MI','VNGA80.MI','VWCE.MI'];
-function addCompareSet(){const inP=new Set(paperList().map(p=>p.t)),r={p:[],w:[],skip:[],miss:[]};
+/* se gli altri sono partiti tutti lo stesso giorno, chi manca parte da li': altrimenti il confronto non e' alla pari */
+function cmpGiorno(){const L=paperList().filter(p=>COMPARE_SET.includes(p.t)),g=[...new Set(L.map(p=>String(p.date)))];return L.length>=2&&g.length===1&&g[0]<new Date().toISOString().slice(0,10)?{g:g[0],a:new Set(L.map(p=>+p.amt)).size===1?+L[0].amt:1000}:null}
+function addCompareSet(){const inP=new Set(paperList().map(p=>p.t)),r={p:[],w:[],skip:[],miss:[]},G=cmpGiorno();
   for(const t of COMPARE_SET){if(!state.items.some(i=>i.t===t)){r.miss.push(t);continue}
-    if(inP.has(t))r.skip.push(t);else if(!addPaper(t,1000,0))r.p.push(t);
+    if(inP.has(t))r.skip.push(t);else{const px=G&&chiusuraDel(paperItem(t),G.g);if(!(px?addPaper(t,G.a,px,G.g):addPaper(t,1000,0)))r.p.push(t+(px?' dal '+ggmm(G.g):''))}
     if(!state.watch.some(w=>w.t===t)&&setQuickAlert(t,'down',5))r.w.push(t)}
   return r}
-function addPaper(t,amt,px){const it=paperItem(t);if(!it)return 'Titolo non trovato nell\'app: controlla il ticker (es. VNGA60.MI).';const cur=it.m&&+it.m.price;const price=+px>0?+px:cur;
+function addPaper(t,amt,px,g){const oggi=new Date().toISOString().slice(0,10);if(g&&!(/^20\d{2}-\d{2}-\d{2}$/.test(g)&&Date.parse(g)&&g<=oggi))return 'Controlla il giorno: deve essere passato.';const it=paperItem(t);if(!it)return 'Titolo non trovato nell\'app: controlla il ticker (es. VNGA60.MI).';const cur=it.m&&+it.m.price;const price=+px>0?+px:cur;
   if(!(price>0))return 'Prezzo non disponibile.';if(!(+amt>0&&+amt<1e7))return 'Importo non valido.';const L=paperList();if(L.length>=40)return 'Massimo 40 posizioni di prova.';const PR=pratica();if(+amt>PR.lib+.005)return 'Soldi finti finiti: ne hai '+nfmt(Math.max(0,PR.lib))+' €. Vendi qualcosa o alza la cifra di partenza.';
-  L.push({id:uid(),t:it.t,...(it.fuori?{n:String(it.n).slice(0,60),e:it.s==='ETF'?1:0}:{}),price,amt:+amt,date:new Date().toISOString().slice(0,10)});state.plan.paper=L;savePlan();renderPaper();return ''}
+  L.push({id:uid(),t:it.t,...(it.fuori?{n:String(it.n).slice(0,60),e:it.s==='ETF'?1:0}:{}),price,amt:+amt,date:g||oggi});state.plan.paper=L;savePlan();renderPaper();return ''}
 /* Quota di azioni di uno strumento (0-100) e rendimento da una data: servono a confrontare ogni fondo con un riferimento adatto */
 function eqShare(it){if(!it)return null;if(it.s!=='ETF')return 100;const c=acOf(it);
   if(c==='Monetario'||c==='Obbligazioni'||c==='Materie prime')return 0;
@@ -2576,15 +2607,19 @@ function praCerca(){const el=$('pRis');if(!el||PUB)return;const q=$('pQ').value,
 function praScelto(){const r=PRA.sel,P=pratica(),lib=Math.max(0,P.lib),x=paperItem(r.t),o=x?pxNow(x):null,a=PRA.a||Math.min(1000,Math.floor(lib))||'';$('pRis').innerHTML=`<div class="card" style="border-color:var(--ac);margin-bottom:10px"><div class="row between"><div class="grow" style="min-width:0"><span class="tk">${av({t:r.t})}${esc(r.t)}</span><div class="note">${esc(r.n)}</div></div><button class="x" type="button" data-pra-no aria-label="Scegli un altro titolo">×</button></div>
   <p style="margin:10px 0 0;font-size:14.5px">${o?`Prezzo: <b class="num">${f2(o.p)}</b> ${esc(curOf(r.t))}${o.lab?` <span class="note">${esc(o.lab)}</span>`:''}`:'Questo titolo non l\'abbiamo ancora letto: l\'acquisto parte al primo prezzo che arriva, nelle ore di borsa di solito entro un\'ora.'}</p>
   <label for="pAmt" style="margin-top:12px">Quanto metti (€)</label><input id="pAmt" type="number" inputmode="decimal" min="1" value="${esc(a)}"><div class="chips" style="margin:8px 0 0;padding:0">${[100,500,1000,2500].filter(v=>v<=lib).map(v=>`<button type="button" data-pra-a="${v}">${nfmt(v,0)} €</button>`).join('')}${lib>=1?`<button type="button" data-pra-a="${Math.floor(lib)}">Tutto</button>`:''}</div>
-  <p class="note" style="margin:8px 0 0">Hai ${nfmt(lib)} € finti liberi.${curOf(r.t)!=='€'?' Il cambio con l\'euro non è contato.':''}${(k=>k?` La ${tobTxt(k)}, è contata nel risultato.`:'')(tob(x||{t:r.t,isin:r.isin,s:r.e?'ETF':''}))}</p><button class="btn" type="button" id="pAdd" style="width:100%;margin-top:10px">Compra con soldi finti</button></div>`}
+  <p class="note" style="margin:8px 0 0">Hai ${nfmt(lib)} € finti liberi.${curOf(r.t)!=='€'?' Il cambio con l\'euro non è contato.':''}${(k=>k?` La ${tobTxt(k)}, è contata nel risultato.`:'')(tob(x||{t:r.t,isin:r.isin,s:r.e?'ETF':''}))}</p>${x&&o&&+o.p>0?`<details class="pdet" id="pAltro"${PRA.g!=null?' open':''}><summary>Comprato un altro giorno?</summary><div class="grid2" style="margin-top:8px"><div class="gd"><label for="pGg">Giorno</label><input id="pGg" type="date" max="${new Date().toISOString().slice(0,10)}" value="${esc(PRA.g||'')}"></div><div><label for="pPx">Prezzo di quel giorno</label><input id="pPx" type="number" inputmode="decimal" step="any" value="${esc(PRA.px||'')}"></div></div><p class="note" id="pGgN" style="margin:8px 0 0">${PRA.n||'Scegli il giorno: il prezzo lo metto io, se ce l\'ho.'}</p></details>`:''}<button class="btn" type="button" id="pAdd" style="width:100%;margin-top:10px">Compra con soldi finti</button></div>`}
 function praCompra(){const r=PRA.sel,a=num($('pAmt').value),m=$('pMsg'),dico=(t,k)=>{m.className='note'+(k?' bad':'');m.textContent=t};if(!r)return;if(!(a>=1&&a<1e7))return dico('Scrivi quanto vuoi mettere.',1);
-  if(paperItem(r.t)){const e=addPaper(r.t,a,0);if(e)return dico(e,1);dico('Comprato: '+nfmt(a,0)+' € di '+r.n+'.')}
+  if(paperItem(r.t)){const g=PRA.g||'',px=g?num(PRA.px):0;if(g&&!(px>0))return dico('Scrivi il prezzo di quel giorno.',1);const e=addPaper(r.t,a,px,g);if(e)return dico(e,1);dico('Comprato: '+nfmt(a,0)+' € di '+r.n+(g?', dal '+ggmm(g):'')+'.')}
   else{const P=pratica();if(a>P.lib+.005)return dico('Soldi finti finiti: ne hai '+nfmt(Math.max(0,P.lib))+' €.',1);if(attList().length>=10)return dico('Massimo 10 acquisti in attesa.',1);state.plan.paperAtt=[...attList(),{id:uid(),t:r.t,n:String(r.n).slice(0,60),e:r.e?1:0,amt:a}];savePlan();renderPaper();dico('Fatto: parte appena arriva il prezzo di '+r.n+'.')}
-  PRA.sel=null;PRA.a=0;$('pQ').value='';praCerca()}
+  PRA.sel=null;PRA.a=0;praData0();$('pQ').value='';praCerca()}
+/* giorno scelto: il prezzo e' la chiusura; se manca la storia del titolo la scarico una volta */
+function praGiorno(g,bis){const r=PRA.sel;if(!r)return;const x=paperItem(r.t),p=chiusuraDel(x,g);PRA.g=g;PRA.px=p?+p.toFixed(4):'';PRA.n=!g?'Senza giorno, compri al prezzo di adesso.':p?'È la chiusura di quel giorno: cambiala se hai comprato a un altro prezzo.':'Quel giorno non ce l\'ho: scrivi tu il prezzo.';if($('pPx')){$('pPx').value=PRA.px;$('pGgN').textContent=PRA.n}
+  if(g&&!p&&!bis&&x&&!x.fuori&&!x.d0)storia(x).then(()=>{if(PRA.sel===r&&PRA.g===g&&!PRA.px)praGiorno(g,1)})}
+function praData0(){PRA.g=PRA.px=PRA.n=null}
 function attHTML(){const A=attList();return A.length?`<div class="card" id="attBox"><b>In attesa del prezzo</b>${A.map(a=>`<div class="row between" style="margin-top:8px"><div style="min-width:0"><b style="font-size:14px">${esc(a.t)}</b> <span class="note">${esc(cutName(a.n))} · ${nfmt(+a.amt,0)} €</span></div><button class="x" type="button" data-pra-ann="${esc(a.id)}" aria-label="Annulla l'acquisto finto">×</button></div>`).join('')}<p class="note" style="margin:8px 0 0">Si comprano da soli al primo prezzo letto, nelle ore di borsa.</p></div>`:''}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pra-q],[data-pra-sel],[data-pra-no],[data-pra-a],[data-pra-ann],#pAdd,#pQX');if(!t)return;const d=t.dataset;if(t.id==='pAdd')return praCompra();if(d.praA){$('pAmt').value=PRA.a=+d.praA;return}if(d.praAnn){state.plan.paperAtt=attList().filter(a=>a.id!==d.praAnn);savePlan();return renderPaper()}
-  $('pMsg').textContent='';if(d.praSel){PRA.sel=PRA.R[+d.praSel]||null;PRA.a=0;$('pQ').blur()}else{PRA.sel=null;if(d.praQ)$('pQ').value=d.praQ;else if(t.id==='pQX')$('pQ').value=''}praCerca()});
-document.addEventListener('input',e=>{const i=e.target&&e.target.id;if(i==='pQ'){PRA.sel=null;$('pMsg').textContent='';praCerca()}else if(i==='pAmt')PRA.a=num(e.target.value)||0});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pra-q],[data-pra-sel],[data-pra-no],[data-pra-a],#pAdd,#pQX');if(!t)return;const d=t.dataset;if(t.id==='pAdd')return praCompra();if(d.praA){$('pAmt').value=PRA.a=+d.praA;return}
+  $('pMsg').textContent='';if(d.praSel){PRA.sel=PRA.R[+d.praSel]||null;PRA.a=0;praData0();$('pQ').blur()}else{PRA.sel=null;if(d.praQ)$('pQ').value=d.praQ;else if(t.id==='pQX')$('pQ').value=''}praCerca()});
+document.addEventListener('input',e=>{const i=e.target&&e.target.id;if(i==='pQ'){PRA.sel=null;$('pMsg').textContent='';praCerca()}else if(i==='pAmt')PRA.a=num(e.target.value)||0;else if(i==='pPx')PRA.px=e.target.value;else if(i==='pGg')praGiorno(e.target.value)});
 function vendNet(v){const lor=+v.amt*(+v.p1/+v.p0-1),cs=Math.max(0,num(v.cs)||0),al=/-USD$/.test(v.t)?.33:.26,x=paperItem(v.t),base=x&&x.s==='ETF'&&!/-USD$/.test(v.t)?lor:lor-cs,tx=Math.max(0,base)*al;return{lor,cs,tx,net:lor-cs-tx}}
 function vendi(id){const p=paperList().find(a=>a.id===id),it=p&&paperItem(p.t),px=it&&it.m?+pxNow(it).p:0;if(!(px>0))return;const oggi=new Date().toISOString().slice(0,10),va=+p.amt*px/ +p.price,ven=venOf(p.t),tb=tob(it),cs=/-USD$/.test(p.t)?0:ordCost(+p.amt,ven)+ordCost(va,ven)+(tb?+p.amt*tobP(String(p.date),tb)/100:0);
   state.plan.paperCh=[{id:p.id,t:p.t,amt:+p.amt,p0:+p.price,p1:px,d0:String(p.date),d1:oggi,cs:Math.round(cs*100)/100},...vendList()].slice(0,60);state.plan.paper=paperList().filter(a=>a.id!==id);savePlan();renderPaper()}
@@ -2597,7 +2632,7 @@ function paperHead(val,inv,bp,split){const tr=inv>0?(val/inv-1)*100:0;
   return`<details class="card" id="paperHd"><summary style="cursor:pointer;font-weight:700">Quello che hai comprato<span class="num ${tr>=0?'good':'bad'}" style="font-weight:700"> ${npc(tr)}</span></summary><div class="row between" style="margin-top:10px"><div><div class="note">Valore del portafoglio di prova</div><div class="num" style="font-weight:700;font-size:20px">${nfmt(val)} €</div></div><div class="num" style="text-align:right"><div class="note">su ${nfmt(inv,0)} € investiti</div><b class="${tr>=0?'good':'bad'}" style="font-size:18px">${npc(tr)}</b></div></div>${bp.n?`<p class="note num" style="margin:8px 0 0">${split}</p>`:''}`}
 /* ISIN nei riquadri: un tocco lo copia, senza aprire la scheda */
 function isinTag(t,it){const p=state.plan.recentIsin,v=(it&&it.isin)||(p&&typeof p==='object'?p[t]:'')||'';return ISIN_RE.test(v)?`<button type="button" class="isn num" data-copy="${v}" aria-label="Copia ISIN ${v}">ISIN ${v} · copia</button>`:''}
-function renderPaper(){renderGoal();syncSetButtons();praCerca();if(state.index===undefined&&!PUB&&paperList().some(p=>!paperItem(p.t)))loadIndex();const el=$('paperList');if(!el)return;const L=ordina('p',paperList()),bp=btpPaper();if(ordBar('p'))return;if(!L.length&&!bp.n){el.innerHTML=praHead(0)+attHTML()+vendHTML();return}
+function renderPaper(){renderCest();renderGoal();syncSetButtons();praCerca();if(state.index===undefined&&!PUB&&paperList().some(p=>!paperItem(p.t)))loadIndex();const el=$('paperList');if(!el)return;const L=ordina('p',paperList()),bp=btpPaper();if(ordBar('p'))return;if(!L.length&&!bp.n){el.innerHTML=praHead(0)+attHTML()+vendHTML();return}
   if(!L.length){el.innerHTML=praHead(0)+attHTML()+vendHTML()+paperHead(bp.val,bp.inv,bp,'Solo BTP, presi dalla sezione "BTP e titoli di Stato".')+'<p class="note" style="margin:8px 0 0">Valore al prezzo di mercato, senza le cedole incassate e senza tasse. Aggiungi qui sopra azioni o ETF per vederli nello stesso totale.</p></details>';return}
   const spy=paperItem('SPY'),sd=spy&&spy.c?seriesDates(spy):null;let inv=0,val=0;
   const cards=L.map(p=>{const it=paperItem(p.t),pn=it&&it.m?pxNow(it):null,cur=pn?+pn.p:null,ret=cur>0?(cur/+p.price-1)*100:null,v=ret==null?+p.amt:+p.amt*(1+ret/100);inv+=+p.amt;val+=v;
@@ -2622,7 +2657,7 @@ function btpMkt(b){const isin=ISIN_BTP.test(String(b.isin||'').toUpperCase())?St
   <div class="row between"><span class="note">Rispetto a quanto hai pagato</span><b class="num ${d>=0?'good':'bad'}">${d>=0?'+':'−'}${nfmt(Math.abs(d))} € (${npc(pc)})</b></div>
   ${v.y!=null?`<div class="row between"><span class="note">Rendimento lordo a scadenza oggi</span><b class="num">${nfmt(+v.y)}%</b></div>`:''}
   <div class="note" style="margin-top:4px">Il prezzo del BTP sale e scende con i tassi; a scadenza rimborsa comunque 100. ${btpStale(v)?'<span class="bad">Dato non recente.</span> ':''}Dati Borsa Italiana, anche in ritardo.</div>${lk}</div>`}
-function renderBtpDiary(){let ns=0;const el=$('btpList');if(!el)return;const L=btpList().sort((a,b)=>(a.sim===true)-(b.sim===true)||String(a.mat).localeCompare(String(b.mat)));
+function renderBtpDiary(){renderCest();let ns=0;const el=$('btpList');if(!el)return;const L=btpList().sort((a,b)=>(a.sim===true)-(b.sim===true)||String(a.mat).localeCompare(String(b.mat)));
   if(!L.length){el.innerHTML='';return}
   let tot=0;
   el.innerHTML=L.map(b=>{const r=btpMath(+b.price,+b.cpn,b.mat,+b.nom,+b.fee||0,b.date?new Date(b.date+'T12:00:00'):null),dd=Math.ceil((new Date(b.mat+'T12:00:00')-Date.now())/864e5),scaduto=dd<=0,sim=b.sim===true;if(r&&!sim)tot+=r.cost;if(sim)ns++;
@@ -2805,7 +2840,7 @@ document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.c
   const giro=()=>{if(!ORDD)return;const y=ORDD.y,v=y<110?-7:y>innerHeight-170?7:0;if(v){scrollBy(0,v);ordTira(y)}requestAnimationFrame(giro)};requestAnimationFrame(giro)});
 document.addEventListener('pointermove',e=>{if(!ORDD||e.pointerId!==ORDD.id)return;ORDD.y=e.clientY;ordTira(e.clientY)});
 for(const v of ['pointerup','pointercancel'])document.addEventListener(v,e=>{if(!ORDD||e.pointerId!==ORDD.id)return;ORDD.r.classList.remove('su');ORDD=null;ordFissa(ORDS)});
-function renderDiary(){{const n=state.watch.length,a=state.watch.filter(w=>w&&+w.target>0).length;pv('pvWatch',n?`<b>${n}</b> ${n===1?'seguito':'seguiti'}${a?` · ${a} con avviso`:''}`:'Con un prezzo di avviso, se vuoi')}syncSetButtons();try{renderToday()}catch(e){}try{renderCal()}catch(e){}
+function renderDiary(){renderCest();{const n=state.watch.length,a=state.watch.filter(w=>w&&+w.target>0).length;pv('pvWatch',n?`<b>${n}</b> ${n===1?'seguito':'seguiti'}${a?` · ${a} con avviso`:''}`:'Con un prezzo di avviso, se vuoi')}syncSetButtons();try{renderToday()}catch(e){}try{renderCal()}catch(e){}
   const W=ordina('w',ordLista('w'));
   if(!ordBar('w'))$('watchList').innerHTML=W.length?W.map(w=>{const p=priceOf(w.t),dn=w.dir==='down',hit=p!=null&&w.target>0&&(dn?p<=w.target:p>=w.target);
     const it=state.items.find(x=>x.t===w.t),o=it?pxNow(it):null,use=o&&o.p>0&&Math.abs(o.p/(p||o.p)-1)<1e-9?o:null,lab=use?use.lab:p!=null?quoteAge(w.t):'',info=[w.target?(dn?'Avviso se scende a ':'Avviso se sale a ')+f2(w.target):'',w.note||'',w.addedAt?'seguito dal '+new Date(w.addedAt).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'}):''].filter(Boolean).join(' · ');
@@ -3328,15 +3363,13 @@ document.addEventListener('click',e=>{
   if(el=g('[data-copy]')){const b=el,txt=b.dataset.copy,old=b.dataset.old||b.textContent;b.dataset.old=old;const done=()=>{b.textContent='Copiato';setTimeout(()=>b.textContent=old,1500)},no=()=>{b.textContent='Non riuscito';setTimeout(()=>b.textContent=old,2000)};
     try{navigator.clipboard.writeText(txt).then(done,no)}catch(e){no()};return}
   if(el=g('[data-watch]')){const t=el.dataset.watch;if(!state.watch.some(w=>w.t===t)){const w={t,note:'',target:0,addedAt:new Date().toISOString()};state.watch.push(w);persist();dbSet('watch/'+safeId(t),w);renderDiary()}return openSheet(t)}
-  if(el=g('[data-wdel]')){const t=el.dataset.wdel;state.watch=state.watch.filter(w=>w.t!==t);persist();dbDel('watch/'+safeId(t));return renderDiary()}
-  if(el=g('[data-jdel]')){const id=el.dataset.jdel;state.journal=state.journal.filter(j=>j.id!==id);persist();dbDel('journal/'+id);return renderDiary()}
   if(el=g('[data-close-trade]')){const id=el.dataset.closeTrade,inp=document.querySelector(`[data-exit="${CSS.escape(id)}"]`),v=+inp.value;if(!(v>0)){inp.focus();return}
     const j=state.journal.find(j=>j.id===id);j.status='closed';j.exit=v;j.closedAt=new Date().toISOString();persist();dbSet('journal/'+id,j);return renderDiary()}
   if(el=g('[data-tr]')){state.plan[el.dataset.tr]=el.checked;savePlan();return renderEntry()}
   if(el=g('[data-ck]')){state.plan.checks[+el.dataset.ck]=el.checked;savePlan();return renderPlan()}
 });
 $('goalBox').addEventListener('input',()=>goalRead(false));$('goalBox').addEventListener('change',()=>goalRead(true));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();const lv=(e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-live][role=button]');if(lv){e.preventDefault();openLive(e.target.dataset.live)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('delBox').hidden)return delChiudi();closeSheet()}const lv=(e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-live][role=button]');if(lv){e.preventDefault();openLive(e.target.dataset.live)}});
 ['pCap','pCore','pRes','pSat'].forEach((id,i)=>$(id).addEventListener('input',()=>{const k=['capital','core','res','sat'][i];state.plan[k]=PUB&&$(id).value===''?'':+$(id).value||0;savePlan();renderPlan();renderSim();applyProfile()}));
 ['simSrc','simN','simRisk','simCost','simWin','simRW','simRL'].forEach(id=>$(id).addEventListener('input',renderSim));
 function cerca(){const on=!!$('q').value.trim();state.q=$('q').value;state.shown=12;$('qX').hidden=!$('q').value;$('t-radar').classList.toggle('cercando',on);renderRadar();renderIdx()}
@@ -3372,14 +3405,11 @@ document.addEventListener('click',e=>{const sv=e.target.closest('#btpSave');if(s
     if(D.mvx)mvSet(t,null);else if(D.mvd){state.mvD=v;if(o)mvSet(t,{p:o.p,d:v})}else okk=mvSet(t,{p:+v,d:o?o.d:(state.mvD||'both')});
     const b=$('mvBox');if(b&&$('sheet').classList.contains('on')){b.innerHTML=mvHtml(t);if(okk===false)b.insertAdjacentHTML('beforeend','<p class="note bad" style="margin:6px 0 0">Hai già 30 titoli con questo avviso: togline uno.</p>')}Push.paint();return}
   const pc=e.target.closest('[data-pcat]');if(pc){Push.cat(pc.dataset.pcat);return}
-  const qo=e.target.closest('[data-qa-off]');if(qo){const t=qo.dataset.qaOff;state.watch=state.watch.filter(w=>w.t!==t);persist();dbDel('watch/'+safeId(t));renderDiary();const m=$('qaMsg');if(m)m.innerHTML=qaCurrent(t);return}
-  const pd=e.target.closest('[data-paper-del]');if(pd){state.plan.paper=paperList().filter(p=>p.id!==pd.dataset.paperDel);savePlan();renderPaper();return}
   const of=e.target.closest('[data-open-full]');if(of){openSheet(of.dataset.openFull);return}
   const ta=e.target.closest('[data-tv-alt]');if(ta){const[k,t]=ta.dataset.tvAlt.split('|');openLive(t,+k);return}
   const lv=e.target.closest('[data-live]');if(lv&&!e.target.closest('[data-copy]')){openLive(lv.dataset.live);return}
   const pb=e.target.closest('[data-paper]');if(pb){const m=addPaper(pb.dataset.paper,1000,0);pb.textContent=m?m:'Aggiunto al portafoglio di prova ✓';pb.disabled=!m;return}
-  const by=e.target.closest('[data-btp-buy]');if(by){state.plan.btp=btpList().map(b=>{if(b.id!==by.dataset.btpBuy)return b;const c=Object.assign({},b,{date:new Date().toISOString().slice(0,10)});delete c.sim;return c});savePlan();renderBtpDiary();renderPaper();return}
-  const dl=e.target.closest('[data-btp-del]');if(dl){state.plan.btp=btpList().filter(b=>b.id!==dl.dataset.btpDel);savePlan();renderBtpDiary()}});
+  const by=e.target.closest('[data-btp-buy]');if(by){state.plan.btp=btpList().map(b=>{if(b.id!==by.dataset.btpBuy)return b;const c=Object.assign({},b,{date:new Date().toISOString().slice(0,10)});delete c.sim;return c});savePlan();renderBtpDiary();renderPaper();return}});
 $('btpPre').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const [p,c,m]=b.dataset.p.split('|');$('bPrice').value=p;delete $('bPrice').dataset.manual;$('bCpn').value=c;$('bMat').value=m;[...$('btpPre').children].forEach(x=>x.classList.toggle('on',x===b));renderBtp();applyLiveBtp()});
 $('bPrice').addEventListener('input',()=>{$('bPrice').dataset.manual='1';$('bLive').textContent=''});
 $('cEntry').addEventListener('input',()=>{state.calcT='';state.calcIsin=''});   // cambi prezzo a mano: la scheda ordine non riporta più il ticker di prima

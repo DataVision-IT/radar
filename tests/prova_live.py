@@ -40,7 +40,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.locator('#paperList [data-live="ZZ.XX"]').click(); pg.wait_for_timeout(200)
     chk(pg.evaluate("!document.querySelector('#sheetBody iframe')&&document.querySelector('#sheetBody').textContent.includes('non conosco il simbolo')"), 'borsa ignota: nessun riquadro, messaggio chiaro')
     pg.keyboard.press('Escape')
-    pg.locator('#paperList [data-paper-del="a2"]').click(); pg.wait_for_timeout(200)
+    pg.locator('#paperList [data-paper-del="a2"]').click(); pg.click('#delSi'); pg.wait_for_timeout(200)
     chk(pg.locator('#paperList [data-live]').count() == 1 and not pg.evaluate("$('sheet').classList.contains('on')"), '× elimina la posizione senza aprire il grafico')
     pg.locator('#paperList [data-live]').focus(); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     chk(pg.evaluate("!!document.querySelector('#sheetBody iframe')"), 'anche da tastiera (Invio)')

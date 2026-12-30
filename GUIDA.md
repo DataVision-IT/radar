@@ -978,3 +978,7 @@ Nella scheda di un ETF: **Cosa c'è dentro** (azioni/obbligazioni, primi dieci t
 - **Ordine:** 1ª, 2ª, 3ª per forza del calcolo al momento della scelta. ISIN da copiare sotto ogni titolo.
 - **Studio di ogni sera:** diario delle scelte contro il titolo di mezzo, con la causa; gara fra nove metodi (venti titoli a testa, dopo 1, 5 e 21 sedute: circa 180 casi al giorno). Un metodo diventa sfidante solo con 60 giorni misurati e un vantaggio netto, poi serve l'esame sul passato: la regola non cambia da sola.
 - **Se un giorno si vende:** scegliere titoli per il pubblico è una raccomandazione di investimento, con obblighi di trasparenza (MAR art. 20). Prima serve un legale.
+
+**Conferma prima di togliere (30/12/2026).** Ogni × e ogni «Togli/Elimina» (prova, acquisti in attesa, watchlist, avvisi, operazioni, BTP) apre una domanda che dice cosa stai togliendo; «Tieni», il tasto indietro o un tocco fuori lasciano tutto com'era. Quello che togli resta 30 giorni in «Tolti di recente», in fondo alla stessa pagina: «Rimetti» lo riporta uguale (`plan.cest`, al massimo 30 voci, `delChiedi`, `cestRimetti`). Un pulsante nuovo che toglie qualcosa va messo in `DEL_S`: se lo si dimentica `tests/prova_cestino.py` fallisce.
+- **Acquisto di prova con un'altra data:** dopo aver scelto il titolo, «Comprato un altro giorno?». Il prezzo è la chiusura di quel giorno e si può cambiare.
+- **Cinque ETF da confrontare:** se gli altri sono partiti tutti lo stesso giorno, quello che manca torna con quella data («Rimetti VNGA60 dal …»), così il confronto è alla pari.
