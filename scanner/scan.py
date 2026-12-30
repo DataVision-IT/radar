@@ -1716,7 +1716,7 @@ def scelte_giro(rows, regime, info):
         PINNED.update(p["t"] for p in d["aperte"]); PINNED.update(p["t"] for p in d["chiuse"][:6])
         n = sum(1 for x in each_room(lambda: cloud_put("extras", "scelti", d)) if x)
         g = (d.get("gara") or {}).get("regolari") or {}
-        print(f"[scelte] aperte {len(d['aperte'])}, finite {d['tot']['n']}, scartate {len(d.get('scarti') or [])}, candidati {d.get('cand', 0)}, rinvii {d.get('rinvii', 0)}{' per ' + str(d['att']) if d.get('att') else ''}, gara giorni {(g.get('1') or {}).get('n', 0)}, salvate {n}", file=sys.stderr)
+        print(f"[scelte] aperte {len(d['aperte'])}, finite {d['tot']['n']}, scartate {d.get('perche') or 0}, candidati {d.get('cand', 0)}, rinvii {d.get('rinvii', 0)}{' per ' + str(d['att']) if d.get('att') else ''}, gara giorni {(g.get('1') or {}).get('n', 0)}, salvate {n}", file=sys.stderr)
     except Exception as ex: print(f"[scelte] non aggiornate: {type(ex).__name__}: {str(ex)[:80]}", file=sys.stderr)
 
 def main():

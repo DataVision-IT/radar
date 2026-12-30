@@ -7,7 +7,7 @@ Dati privati: extras/scelti. Nei registri solo numeri."""
 import math, re, statistics, sys
 from datetime import date, datetime, timedelta, timezone
 
-VERSIONE = 1; QUANTE = 3; DURATA = 21; PAUSA = 63; GUARDA = 14        # titoli insieme, sedute, giorni prima di riscegliere lo stesso, candidati esaminati al massimo
+VERSIONE = 2; QUANTE = 3; DURATA = 21; PAUSA = 63; GUARDA = 30        # titoli insieme, sedute, giorni prima di riscegliere lo stesso, candidati esaminati al massimo
 V_MIN, V_MAX, V21_MIN = .01, .03, .006
 BORSE = re.compile(r"^[A-Z]{1,5}(-[A-Z])?$|\.(MI|DE|PA|AS|BR|MC|HE|SW|ST|CO|L|OL|VI|LS|IR)$")      # le stesse dello studio
 NEG = re.compile(r"""indagin|inchiest|\bfrod|class action|causa (legale|contro|collettiva)|denunci|\bmult[ae]\b|sanzion|profit warning|tagli[ao] (le |la |il )?(stim|guidance|prevision|target|dividend)|abbass|al ribasso|downgrade|declass|bocci|sotto le attese
@@ -67,9 +67,9 @@ def controlla(x, row, info, news, prezzo, oggi, su_trade=True):
         g = (date.fromisoformat(er[:10]) - oggi).days
         if 0 <= g <= 7: no.append("conti")
         if g >= 0: si["er"] = er[:10]
-    if not f: no.append("nobil")
-    else:
-        if f.get("cash") is False or f.get("cash") == 0: no.append("cassa")
+    if not f: si["nf"] = 1      # banche e assicurazioni hanno bilanci fatti in modo diverso: non è un motivo per scartarle, ma si dice
+    else:      # "cash" qui vuol dire più contanti che debiti: averne meno è normale, quindi non conta
+        if (_n(f.get("gm")) or 0) < 0: no.append("perdita")
         if (_n(f.get("rev")) or 0) < -5: no.append("ricavi")
         si["rev"] = _n(f.get("rev"))
     m, b, h, s = _n(info.get("m")), info.get("b"), info.get("h"), info.get("s")
@@ -250,6 +250,8 @@ def aggiorna(doc, rows, completa, now=None, regime=None, leggi_info=None, leggi_
         b = {"t": t, "n": x["n"][:60], "d": x["d"], "mom": round(x["m"] * 100, 1), "vol": round(x["v"] * 100, 2), "hi": round(x["hi"] * 100, 1), "y1": round((serie(t)[-1] / serie(t)[-253] - 1) * 100, 1)}
         if no:
             sc.append({"t": t, "n": x["n"][:60], "no": no[0], **({"h": si["neg"][0]["h"][:140]} if no[0] in ("notizia", "voce") and si.get("neg") else {})})
-            if no[0] not in ("trade", "dati", "nobil") and not any(p["t"] == t for p in doc["ombra"]): doc["ombra"] = (doc["ombra"] + [{**b, "no": no[0]}])[-80:]
+            if no[0] not in ("trade", "dati") and not any(p["t"] == t for p in doc["ombra"]): doc["ombra"] = (doc["ombra"] + [{**b, "no": no[0]}])[-80:]
         else: p = {**b, "si": si, "q": now.isoformat(timespec="minutes")}; segui(p, rows, completa); doc["aperte"].append(p)
-    doc.update(giorno=ref, scarti=sc[:12], rinvii=0, att=0); return doc
+    n = {}
+    for z in sc: n[z["no"]] = n.get(z["no"], 0) + 1
+    doc.update(giorno=ref, scarti=sc[:12], perche=n, rinvii=0, att=0); return doc
