@@ -80,7 +80,7 @@ def main():
     def foto(t, g, mx=220):
         k = bisect.bisect_right(K[t], g) - 1
         return TL[t][k][1] if k >= 0 and (date.fromisoformat(g) - date.fromisoformat(K[t][k])).days <= mx else None
-    F = {h: X.shift(-1 - h) / X.shift(-1) - 1 for h in (21, 63)}; lo = X.shift(-1).rolling(21).min().shift(-21) / X.shift(-1) - 1
+    F = {h: X.shift(-1 - h) / X.shift(-1) - 1 for h in (21, 63, 252)}; v21, v252 = r.rolling(21).std(), r.rolling(252).std(); lo = X.shift(-1).rolling(21).min().shift(-21) / X.shift(-1) - 1
     for i in range(380, len(G) - 23, STEP):
         g = G[i]; ga = (date.fromisoformat(g) - timedelta(days=365)).isoformat(); R = {}
         for t in TL:
@@ -95,8 +95,8 @@ def main():
         if len(R) < 100: continue
         q = lambda k, p: (lambda a: a[int(len(a) * p)] if len(a) >= 60 else None)(sorted(o[k] for o, _ in R.values() if o[k] is not None)); med = {"mv": q("mv", 2 / 3), "fy": q("fy", .5), "cfo": q("cfo", .5)}
         for t, (o, y) in R.items():
-            c = conferme(o, y, med); righe.append((i, t, *[None if c[k] is None else int(c[k]) for k in CONF], bool(seg[t].values[i]), bool(X[t].values[i] > s200[t].values[i]), float(v[t].values[i]), float(F[21][t].values[i]), float(F[63][t].values[i]), float(lo[t].values[i])))
-    D = pd.DataFrame(righe, columns=["i", "t", *CONF, "seg", "su", "v", "f21", "f63", "lo"]); D["g"] = [G[i] for i in D.i]; D["n"] = D[list(CONF)].notna().sum(axis=1); D["s"] = D[list(CONF)].sum(axis=1)
+            c = conferme(o, y, med); righe.append((i, t, *[None if c[k] is None else int(c[k]) for k in CONF], bool(seg[t].values[i]), bool(X[t].values[i] > s200[t].values[i]), float(v[t].values[i]), float(F[21][t].values[i]), float(F[63][t].values[i]), float(lo[t].values[i]), float(v21[t].values[i]), float(v252[t].values[i]), None if o["ni"] is None else float(o["ni"] > 0), float(F[252][t].values[i])))
+    D = pd.DataFrame(righe, columns=["i", "t", *CONF, "seg", "su", "v", "f21", "f63", "lo", "v21", "v252", "utile", "f252"]); D["g"] = [G[i] for i in D.i]; D["n"] = D[list(CONF)].notna().sum(axis=1); D["s"] = D[list(CONF)].sum(axis=1)
     for h in ("f21", "f63"): D["x" + h] = D[h] - D.groupby("i")[h].transform("median"); D["m" + h] = D[h] - D.groupby("i")[h].transform("mean")
     print(f"[conferme] casi {len(D)}, dal {D.g.min()}, con tutte e sei le voci {int((D.n == 6).mean() * 100)}%, con almeno cinque {int((D.n >= 5).mean() * 100)}%")
     def riga(nome, Z):
@@ -117,6 +117,37 @@ def main():
     riga("Da valutare (solo grafico)", D[D.seg]); riga("Da valutare + 80%", T[T.seg & (T.q >= .8)]); riga("Da valutare + 60-79%", T[T.seg & (T.q >= .6) & (T.q < .8)]); riga("Da valutare + meno di 40%", T[T.seg & (T.q < .4)])
     riga("80% e sopra media 200", T[T.su & (T.q >= .8)]); riga("20% e sotto media 200", T[~T.su & (T.q <= .2)]); riga("20% e balla >3%", T[(T.v > .03) & (T.q <= .2)]); riga("80% e balla <2%", T[(T.v < .02) & (T.q >= .8)])
     top = T.sort_values(["i", "q", "v"], ascending=[True, False, True]).groupby("i")
-    riga("i 10 con più conferme, i più calmi prima", top.head(10)); print(f"OK conferme: {len(TL)} società")
+    riga("i 10 con più conferme, i più calmi prima", top.head(10))
+    # quanto aiutano a capire il RISCHIO, a parità di quanto balla il titolo?
+    U = D.dropna(subset=["lo", "v21", "v252"]); U = U[(U.v21 > 0) & (U.v252 > 0)].copy(); U["c"] = (U.lo <= -.1).astype(float); U["qv"] = np.ceil(U.groupby("i").v.rank(pct=True) * 5).clip(1, 5)
+    U["q"] = np.where(U.n >= 5, U.s / U.n, np.nan); U["gr"] = pd.cut(U.q, [-.01, .34, .67, 1.01], labels=["poche", "medie", "molte"])
+    for k in range(1, 6):
+        for gr in ("poche", "medie", "molte"):
+            z = U[(U.qv == k) & (U.gr == gr)]; o = []
+            for p, a, b in PERIODI:
+                y = z[(z.g >= a) & (z.g < b)]; w = y.dropna(subset=["f252"]); o.append(f"{p} n{len(y)} -10:{y.c.mean() * 100:.0f}% mediana63 {y.f63.median() * 100:+.1f} | 12 mesi mediana {w.f252.median() * 100:+.0f} in perdita {(w.f252 < 0).mean() * 100:.0f}% oltre -30: {(w.f252 < -.3).mean() * 100:.0f}%")
+            print(f"[rischio] balla quinto {k}, conferme {gr} | " + " | ".join(o))
+    for k in (*CONF, "utile", "su"):
+        o = []
+        for p, a, b in PERIODI:
+            y = U[(U.g >= a) & (U.g < b)]; y = y[y[k].notna()]; m = y.groupby(["qv", y[k].astype(float)]).c.mean().unstack(); y2 = y.dropna(subset=["f252"]).assign(p=lambda x: (x.f252 < -.3).astype(float)); m2 = y2.groupby(["qv", y2[k].astype(float)]).p.mean().unstack(); o.append(f"{p} no {m[0.].mean() * 100:.1f} sì {m[1.].mean() * 100:.1f} (12 mesi oltre -30: no {m2[0.].mean() * 100:.1f} sì {m2[1.].mean() * 100:.1f})")
+        print(f"[rischio] {k}, a parità di oscillazione | " + " | ".join(o))
+    def fit(Z, y):
+        mu, sd = Z.mean(0), Z.std(0) + 1e-9; Q = np.c_[np.ones(len(Z)), (Z - mu) / sd]; w = np.zeros(Q.shape[1])
+        for _ in range(25):
+            p = 1 / (1 + np.exp(-Q @ w)); H = (Q * (p * (1 - p))[:, None]).T @ Q + np.eye(len(w)); e = np.linalg.solve(H, Q.T @ (p - y)); w -= e
+            if abs(e).max() < 1e-6: break
+        return lambda K: 1 / (1 + np.exp(-(np.c_[np.ones(len(K)), (K - mu) / sd] @ w)))
+    def auc(p, y): k = pd.Series(p).rank().values; n1 = y.sum(); return (k[y > 0].sum() - n1 * (n1 + 1) / 2) / max(1, n1 * (len(y) - n1))
+    for k in ("v", "v21", "v252"): U["l" + k] = np.log(U[k])
+    for k in (*CONF, "utile"): U["z" + k] = U[k].astype(float).fillna(.5)
+    U["zsu"] = U.su.astype(float); U["anno"] = U.g.str[:4].astype(int); B3 = ["lv", "lv21", "lv252"]
+    for nm, L in (("solo prezzi", B3), ("prezzi + utile sì/no", B3 + ["zutile"]), ("prezzi + sei conferme + utile", B3 + ["zutile"] + ["z" + k for k in CONF])):
+        P2 = []
+        for a in range(2014, 2027):
+            tr, te = U[U.g < f"{a - 1}-11-25"], U[U.anno == a]
+            if len(te): P2.append(pd.DataFrame({"p": fit(tr[L].values.astype(float), tr.c.values)(te[L].values.astype(float)), "c": te.c.values, "i": te.i.values}))
+        q = pd.concat(P2); print(f"[rischio] {nm}: anni mai visti, dentro il giorno {np.mean([auc(z.p.values, z.c.values) for _, z in q.groupby('i') if 3 < z.c.sum() < len(z) - 3]):.4f}, errore {((q.p - q.c) ** 2).mean():.5f}, detto/successo " + str([(round(z.p.mean() * 100), round(z.c.mean() * 100), len(z)) for _, z in q.groupby(pd.cut(q.p, [0, .06, .1, .15, .2, .3, .4, .5, 1]), observed=True) if len(z) > 200]))
+    print(f"OK conferme: {len(TL)} società")
 
 if __name__ == "__main__": main()
