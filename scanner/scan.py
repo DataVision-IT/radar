@@ -846,9 +846,22 @@ def load_watch():
 def load_journal(): return [j for j in load_cloud("journal") if j.get("status") == "open"]   # per stanza: vedi quick_main
 
 # ---------- analisi ----------
+MARGINE = .02      # il mercato cambia stato solo quando passa la media lunga di almeno il 2%. Esame del 31/12/2026 dal 2009: 1,6 cambi l'anno invece di 5,5, con risultati simili
+def in_discesa(c, k=MARGINE):
+    """Sotto la media a 200 giorni, con un margine: vale l'ultima volta che il prezzo se n'è staccato di almeno k, da una parte o dall'altra."""
+    n = len(c)
+    if n < 200: return False
+    s = sum(c[n-200:])
+    for i in range(n, 199, -1):
+        a = s / 200
+        if c[i-1] > a * (1 + k): return False
+        if c[i-1] < a * (1 - k): return True
+        if i > 200: s += c[i-201] - c[i-1]
+    return c[199] < sum(c[:200]) / 200
+def regime_di(c): return "ribassista" if in_discesa(c) else "rialzista" if c[-1] > sma(c, 50) > sma(c, 200) else "cauto"
+
 def market_regime(spy, vix, breadth200, breadth50, highs, n):
-    m = metrics(spy)
-    regime = "rialzista" if m["price"] > m["sma50"] > m["sma200"] else ("cauto" if m["price"] > m["sma200"] else "ribassista")
+    m = metrics(spy); regime = regime_di(spy["c"])
     return {"regime": regime, "spy": {k: round(m[k], 2) for k in ("price", "chg1d", "sma50", "sma200", "rsi")},
             "vix": round(vix["c"][-1], 1) if vix else None, "breadth200": round(breadth200), "breadth50": round(breadth50),
             "highs": highs, "n": n}
@@ -1716,9 +1729,10 @@ def scelte_giro(rows, regime, info):
         S5 = scelti.SETT; W = scelti.aggiorna(W, R, bar_complete, regola=scelti.candidati_sett, durata=S5["durata"], pausa=S5["pausa"], guarda=S5["guarda"], studio=False, insieme=True, esclusi={p["t"] for p in d["aperte"]}, **K)
         for z in (d, W): z["info"] = {t: v for t, v in info.items() if t in (z.get("pross") or [])}; z["nomi"] = {t: str(R[t].get("n") or t)[:60] for t in z.get("pross") or [] if t in R}
         d["sett"] = W
-        PINNED.update(p["t"] for p in d["aperte"]); PINNED.update(p["t"] for p in d["chiuse"][:6]); PINNED.update(p["t"] for p in W["aperte"] + W["chiuse"][:3])
+        PINNED.update(p["t"] for p in d["aperte"]); PINNED.update(p["t"] for p in d["chiuse"][:6]); PINNED.update(p["t"] for p in W["aperte"] + W["chiuse"][:3]); PINNED.update(p["t"] for p in (d.get("lon") or {}).get("l") or [])
         n = sum(1 for x in each_room(lambda: cloud_put("extras", "scelti", d)) if x)
         g = (d.get("gara") or {}).get("regolari") or {}
+        z = d.get("lon") or {}; print(f"[rischio] mostrati {len(z.get('l') or [])}, giorni in verifica {len(z.get('att') or [])}, verificati {sum(x[0] for x in (z.get('tot') or {}).values())}", file=sys.stderr)
         print(f"[scelte] aperte {len(d['aperte'])}, finite {d['tot']['n']}, scartate {d.get('perche') or 0}, candidati {d.get('cand', 0)}, rinvii {d.get('rinvii', 0)}{' per ' + str(d['att']) if d.get('att') else ''}, gara giorni {(g.get('1') or {}).get('n', 0)}, salvate {n}; settimana: aperte {len(W['aperte'])}, finite {W['tot']['n']}, scartate {W.get('perche') or 0}, candidati {W.get('cand', 0)}, rinvii {W.get('rinvii', 0)}", file=sys.stderr)
     except Exception as ex: print(f"[scelte] non aggiornate: {type(ex).__name__}: {str(ex)[:80]}", file=sys.stderr)
 

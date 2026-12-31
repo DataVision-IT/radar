@@ -177,6 +177,46 @@ def gara(doc, rows, completa, oggi, ref):
     if not any(a["d"] == ref for a in resta) and doc.get("gd", "") < ref: resta.append({"d": ref, "l": gara_scelte(rows, completa, oggi, ref), "f": []}); doc["gd"] = ref
     doc["gatt"] = resta
 
+# ---------- da cui stare lontani: dove un calo forte è più probabile ----------
+# Esame del 31/12/2026 (831 azioni dal 2009). Fra i titoli più scambiati, il 2% che balla di più ha toccato -10% entro 21 sedute 41, 40 e 53 volte su 100 (2010-15, 2016-20, 2021-26),
+# il titolo qualunque 13, 13 e 16, i venti più tranquilli 3, 5 e 6. Il rendimento medio invece è simile: dice quanto si rischia, non che scenderanno.
+CAMBIO = {"L": .013, "ST": .1, "CO": .15, "OL": .1}; LON_N, LON_G, LON_SOGLIA = 500, 20, -.10
+def turbolenti(rows, completa, oggi=None):
+    """I titoli più scambiati, da quello che balla di più a quello più tranquillo (ultime 63 sedute)."""
+    L = []
+    for t, r in rows.items():
+        if r.get("s") == "ETF" or t.endswith("-USD") or not BORSE.search(t) or r.get("short"): continue
+        d, c = chiuse(t, r["ser"], completa); vo = (r["ser"].get("v") or [])[:len(c)]
+        if len(c) < 130 or len(vo) != len(c) or min(c[-64:]) <= 0 or oggi and (oggi - date.fromisoformat(d[-1])).days > 6: continue
+        g = _rend(c, 63)
+        if max(map(abs, g)) > .6: continue
+        L.append((statistics.median(a * b for a, b in zip(c[-60:], vo[-60:])) * CAMBIO.get(t.rsplit(".", 1)[1] if "." in t else "US", 1.1 if "." in t else 1), t, statistics.stdev(g)))
+    return [(t, v) for _, t, v in sorted(sorted(L, reverse=True)[:LON_N], key=lambda x: (-x[2], x[1])) if v > .003]
+
+def allerta(doc, rows, completa, oggi, ref, trade=None):
+    """Ogni sera: i cinque più turbolenti da mostrare, e la verifica di un mese dopo. Quanti sono davvero scesi del 10%, fra i venti turbolenti, venti a caso e i venti tranquilli?"""
+    import random
+    Z = doc.setdefault("lon", {"l": [], "att": [], "tot": {}, "d": ""}); d = chiuse("SPY", rows["SPY"]["ser"], completa)[0]; resta = []
+    for a in Z["att"]:
+        if a["d"] in d and d.index(a["d"]) + DURATA < len(d):
+            for k in ("r", "m", "c"):
+                z = Z["tot"].setdefault(k, [0, 0])
+                for t in a[k]:
+                    if t not in rows: continue
+                    e, c = chiuse(t, rows[t]["ser"], completa)
+                    if a["d"] in e and len(c) - e.index(a["d"]) >= 15: i = e.index(a["d"]); z[0] += 1; z[1] += min(c[i + 1:i + 1 + DURATA]) / c[i] - 1 <= LON_SOGLIA
+        elif (oggi - date.fromisoformat(a["d"])).days < 45: resta.append(a)
+    Z["att"] = resta
+    if Z["d"] >= ref: return
+    T = turbolenti(rows, completa, oggi)
+    if len(T) < 3 * LON_G: return
+    v = []
+    for t, q in T[:LON_G]:
+        if trade and not trade(t) or len(v) >= 5: continue
+        c = chiuse(t, rows[t]["ser"], completa)[1]; m = rows[t].get("m") or {}
+        v.append({"t": t, "n": str(rows[t].get("n") or t)[:60], "v": round(q * 100, 1), "a": round(m["atr"] / m["price"] * 100, 2) if m.get("atr") and m.get("price") else None, "p0": round(c[-1], 4), "y1": round((c[-1] / c[-253] - 1) * 100, 1) if len(c) > 252 else None, "giu": round((c[-1] / max(c[-252:]) - 1) * 100, 1)})
+    n = [t for t, _ in T]; Z.update(l=v, d=ref); Z["att"].append({"d": ref, "r": n[:LON_G], "c": n[-LON_G:], "m": random.Random(ref).sample(sorted(n), LON_G)})
+
 def sfidante(G):
     """Il metodo che merita l'esame per prendere il posto di quello in uso: 60 giorni misurati e un vantaggio che il caso darebbe a uno di sette metodi meno di una volta su 20. Se no None."""
     best = None
@@ -244,7 +284,7 @@ def aggiorna(doc, rows, completa, now=None, regime=None, leggi_info=None, leggi_
     doc["ombra"] = O; doc["reg"] = regime; doc["updated"] = now.isoformat()
     spy = rows.get("SPY"); ref = chiuse("SPY", spy["ser"], completa)[0][-1] if spy else ""
     if ref:
-        for f in (lambda: giornata(doc, rows, completa, ref, leggi_news), (lambda: gara(doc, rows, completa, oggi, ref)) if studio else (lambda: None)):
+        for f in (lambda: giornata(doc, rows, completa, ref, leggi_news), (lambda: gara(doc, rows, completa, oggi, ref)) if studio else (lambda: None), (lambda: allerta(doc, rows, completa, oggi, ref, trade)) if studio else (lambda: None)):
             try: f()
             except Exception as e: print("[scelte] studio non riuscito:", type(e).__name__, str(e)[:80], file=sys.stderr)
         if studio: doc["sf"] = sfidante(doc.get("gara"))

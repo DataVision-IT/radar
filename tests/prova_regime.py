@@ -19,8 +19,27 @@ with sync_playwright() as p:
     put('cauto', 740, 730, 735); chk('È sopra tutte e due' in pg.inner_text('#regWhat'), 'cauto per incrocio delle medie: motivo diverso')
     put('ribassista', 700, 720, 730); t = pg.inner_text('#regWhat'); chk(pg.evaluate("$('regWhat').open&&document.querySelector('.rgi.on b').textContent") == 'Ribassista' and 'cauto»' not in t, 'dati nuovi: resta aperta e cambia stato')
     chk(pg.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'ci sta tutto su 360 px')
-    # stessa regola dello scanner
-    s = open(os.path.join(ROOT, 'scanner/scan.py')).read(); chk('"rialzista" if m["price"] > m["sma50"] > m["sma200"] else ("cauto" if m["price"] > m["sma200"] else "ribassista")' in s, 'le parole descrivono la regola vera dello scanner')
+    # stessa regola dello scanner, col margine del 2%
+    sys.path.insert(0, os.path.join(ROOT, 'scanner')); import scan
+    base = [100.] * 260; S = lambda *a: base + list(a)
+    chk(not scan.in_discesa(S(98.6)) and scan.in_discesa(S(97.)) and scan.in_discesa(S(97., 98.9, 100.9)) and not scan.in_discesa(S(97., 102.6)) and not scan.in_discesa(S(97., 102.6, 99.)), 'cambia stato solo oltre il 2%, poi resta lì')
+    chk(scan.regime_di(S(98.6)) == 'cauto' and scan.regime_di(S(97.)) == 'ribassista' and scan.regime_di([100 + i * .1 for i in range(300)]) == 'rialzista' and not scan.in_discesa([5.] * 50), 'i tre stati')
+    def lento(c, k=.02):      # la stessa regola, contata in avanti
+        st = None
+        for i in range(200, len(c) + 1):
+            a = sum(c[i-200:i]) / 200; p = c[i-1]
+            if st is None: st = p < a
+            if p > a * (1 + k): st = False
+            elif p < a * (1 - k): st = True
+        return st
+    import random; R = random.Random(3); giusti = 0
+    for q in range(60):
+        c = [100.]
+        for _ in range(R.randint(205, 700)): c.append(c[-1] * (1 + R.gauss(.0002, .006)))
+        giusti += lento(c) == scan.in_discesa(c)
+    chk(giusti == 60, f'conto veloce uguale al conto lungo ({giusti}/60)')
+    put('ribassista', 733, 720, 730); chk('meno del 2%: aspettiamo' in pg.inner_text('#regWhat'), 'tornato appena sopra: spiega perché resta ribassista'); put('cauto', 729, 740, 735); chk('appena sotto la media lunga' in pg.inner_text('#regWhat'), 'appena sotto: spiega perché resta cauto')
+    chk('stare fermi' not in pg.content() and 'ridurre molto' not in pg.content(), 'niente ordini che i dati non reggono')
     pg.evaluate("state.market={regime:'<img src=x>',spy:null,vix:null,breadth200:'<b>',breadth50:1,highs:1};renderMarket()"); chk(pg.evaluate("!document.querySelector('#mktCard img')"), 'dati strani: niente codice iniettato')
     chk(not er, 'nessun errore %s' % er[:2]); b.close()
 print('TUTTO OK' if ok else 'ERRORI'); sys.exit(0 if ok else 1)

@@ -18,8 +18,7 @@ SETUPS = {"all": "Tutti i titoli (riferimento)", "breakout": "Breakout con volum
           "base": "Base stretta", "rs80": "Forza relativa ≥ 80", "rsbase": "Forza relativa ≥ 80 + base stretta"}
 
 def spy_regime(c):
-    p, s50, s200 = c[-1], scan.sma(c, 50), scan.sma(c, 200)
-    return "rialzista" if p > s50 > s200 else ("cauto" if p > s200 else "ribassista")
+    return scan.regime_di(c)
 
 def outcome(s, i, atr):
     """Entrata alla chiusura successiva; stop = 2 ATR, target = 2R. Restituisce (rendimento %, R, stop_colpito, seduta di uscita).
