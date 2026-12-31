@@ -139,10 +139,32 @@ def segui(p, rows, completa, durata=DURATA):
 # ---------- dietro le quinte: la gara fra metodi ----------
 # Ogni sera ogni metodo indica i suoi primi venti; dopo 1, 5 e 21 sedute si guarda se hanno fatto meglio del titolo di mezzo. Circa 160 casi al giorno invece di tre.
 # Un giorno solo è quasi tutto caso: nessun metodo prende il posto della regola in uso prima di 60 giorni misurati, un vantaggio netto e l'esame sul passato. Il cambio lo decide una persona.
-GARA = {"regolari": "Sale da un anno, con regolarità", "forti": "Chi è salito di più in un anno", "pausa": "Regolari che si riposano", "punteggio": "Il punteggio del Radar", "massimi": "Vicini al massimo dell'anno", "calmi": "I più tranquilli fra chi sale", "caduti": "In salita da un anno, caduti questa settimana", "sconto": "Il metodo della settimana", "caso": "Titoli a caso"}
+GARA = {"regolari": "Sale da un anno, con regolarità", "forti": "Chi è salito di più in un anno", "pausa": "Regolari che si riposano", "punteggio": "Il punteggio del Radar", "massimi": "Vicini al massimo dell'anno", "calmi": "I più tranquilli fra chi sale", "caduti": "In salita da un anno, caduti questa settimana", "sconto": "Il metodo della settimana", "caso": "Titoli a caso", "stime": "Stime degli analisti alzate", "stime_giu": "Stime degli analisti tagliate"}
 GARA_H = (1, 5, 21); GARA_MIN = 60; GARA_N = 20
 
-def gara_scelte(rows, completa, oggi, giorno):
+ST_N, ST_MIN = 400, 150
+def leggi_stime(doc, lettore, now, tempo=100):
+    """Una volta al giorno: quanto utile prevedono gli analisti per l'anno prossimo, oggi e 60 giorni fa, per i titoli più scambiati (lista del giro prima).
+    Il passato non si trova gratis: si raccoglie da qui in avanti. Primo indizio (un mese solo, 2.630 aziende): stime tagliate, 40 volte su 100 meglio della media; alzate, 55."""
+    import time
+    if not isinstance(doc, dict) or not doc.get("lst") or (doc.get("st") or {}).get("d") == now.date().isoformat(): return 0
+    V, t0, err = {}, time.time(), 0
+    for t in doc["lst"]:
+        if time.time() - t0 > tempo or err > 60: break
+        try:
+            x = lettore(t)
+            if x: V[t] = x
+        except Exception: err += 1
+    if len(V) >= ST_MIN: doc["st"] = {"d": now.date().isoformat(), "v": V}
+    return len(V)
+
+def leggi_eps(t):
+    import yfinance as yf
+    d = yf.Ticker(t).eps_trend; r = d.loc["+1y"] if d is not None and "+1y" in d.index else None
+    if r is None: return None
+    a, b = _n(r["current"]), _n(r["60daysAgo"]); return None if a is None or b is None or a == b == 0 else [round(a, 4), round(b, 4)]
+
+def gara_scelte(rows, completa, oggi, giorno, st=None):
     import random
     C = candidati(rows, completa, (), oggi); T = [t for t, r in rows.items() if r.get("s") != "ETF" and BORSE.search(t) and not r.get("short") and not t.endswith("-USD")]
     M = []
@@ -153,7 +175,18 @@ def gara_scelte(rows, completa, oggi, giorno):
     pt = sorted((r for t, r in rows.items() if t in set(T) and (r.get("sc") or {}).get("signal") == "ENTRA"), key=lambda r: -r["sc"]["total"])
     S = [z for z in M if z[0] > .1 and V21_MIN <= z[2]["v21"]]; pr = lambda L, k: [z[1] for z in sorted(L, key=k)[:GARA_N]]
     return {"regolari": [x["t"] for x in C[:GARA_N]], "forti": pr(M, lambda z: -z[0]), "pausa": [x["t"] for x in P[:GARA_N]], "punteggio": [r["t"] for r in pt[:GARA_N]], "massimi": pr(S, lambda z: (-z[2]["hi"], -z[0])),
-            "calmi": pr(S, lambda z: z[2]["v"]), "caduti": pr(S, lambda z: z[3]), "sconto": [x["t"] for x in candidati_sett(rows, completa, (), oggi)[:GARA_N]], "caso": random.Random(giorno).sample(sorted(T), min(GARA_N, len(T)))}
+            "calmi": pr(S, lambda z: z[2]["v"]), "caduti": pr(S, lambda z: z[3]), "sconto": [x["t"] for x in candidati_sett(rows, completa, (), oggi)[:GARA_N]], "caso": random.Random(giorno).sample(sorted(T), min(GARA_N, len(T))), **stime_scelte(rows, completa, oggi, st)}
+
+def stime_scelte(rows, completa, oggi, st):
+    """I venti con le stime più alzate e i venti con le più tagliate, in rapporto al prezzo (vale anche con utili negativi)."""
+    if not st or (oggi - date.fromisoformat(st["d"])).days > 3: return {}
+    L = []
+    for t, (a, b) in st["v"].items():
+        if t not in rows: continue
+        p = chiuse(t, rows[t]["ser"], completa)[1][-1] / (100 if t.endswith(".L") else 1); q = (a - b) / p if p > 0 else 0
+        if q and abs(q) < .2: L.append((q, t))
+    if len(L) < ST_MIN: return {}
+    L.sort(); return {"stime": [t for _, t in L[::-1][:GARA_N]], "stime_giu": [t for _, t in L[:GARA_N]]}
 
 def gara(doc, rows, completa, oggi, ref):
     G = doc.setdefault("gara", {}); att = doc.setdefault("gatt", []); resta = []
@@ -174,15 +207,26 @@ def gara(doc, rows, completa, oggi, ref):
                 x = (sum(R) / len(R) - m) * 100; z = G.setdefault(k, {}).setdefault(str(h), {"n": 0, "s": 0., "q": 0., "b": 0}); z["n"] += 1; z["s"] = round(z["s"] + x, 4); z["q"] = round(z["q"] + x * x, 4); z["b"] += x > 0
             a["f"].append(h)
         if len(a["f"]) < len(GARA_H) and (oggi - date.fromisoformat(a["d"])).days < 45: resta.append(a)
-    if not any(a["d"] == ref for a in resta) and doc.get("gd", "") < ref: resta.append({"d": ref, "l": gara_scelte(rows, completa, oggi, ref), "f": []}); doc["gd"] = ref
+    if not any(a["d"] == ref for a in resta) and doc.get("gd", "") < ref: resta.append({"d": ref, "l": gara_scelte(rows, completa, oggi, ref, doc.get("st")), "f": []}); doc["gd"] = ref
     doc["gatt"] = resta
 
 # ---------- da cui stare lontani: dove un calo forte è più probabile ----------
 # Esame del 31/12/2026 (831 azioni dal 2009). Fra i titoli più scambiati, il 2% che balla di più ha toccato -10% entro 21 sedute 41, 40 e 53 volte su 100 (2010-15, 2016-20, 2021-26),
 # il titolo qualunque 13, 13 e 16, i venti più tranquilli 3, 5 e 6. Il rendimento medio invece è simile: dice quanto si rischia, non che scenderanno.
 CAMBIO = {"L": .013, "ST": .1, "CO": .15, "OL": .1}; LON_N, LON_G, LON_SOGLIA = 500, 20, -.10
-def turbolenti(rows, completa, oggi=None):
-    """I titoli più scambiati, da quello che balla di più a quello più tranquillo (ultime 63 sedute)."""
+# Rischio di vedere almeno una chiusura a -10% nelle 21 sedute dopo, da quanto il titolo si è mosso nell'ultimo mese, in tre mesi e in un anno.
+# Studio del 31/12/2026: 423 mila casi, 831 azioni. Imparando fino a un anno e misurando sull'anno dopo (2013-2026): detto 5/8/12/17/24/34/44/59, successo 5/8/13/19/27/36/45/55 volte su 100.
+RIS_W = (4.9791, .4993, .5498, .6312)
+def rischio(c):
+    """Volte su 100, o None se la storia non basta. Solo azioni: gli ETF hanno la loro tabella."""
+    if len(c) < 253 or min(c[-253:]) <= 0: return None
+    g = _rend(c, 252); s = [statistics.stdev(g[-n:]) for n in (21, 63, 252)]
+    if min(s) < .001: return None
+    z = RIS_W[0] + RIS_W[1] * math.log(s[1]) + RIS_W[2] * math.log(s[0]) + RIS_W[3] * math.log(s[2])
+    return max(1, min(90, round(100 / (1 + math.exp(-z)))))
+
+def scambiati(rows, completa, oggi=None):
+    """[(controvalore di mezzo delle ultime 60 sedute in dollari circa, titolo, quanto balla in 63 sedute)]: solo le borse dello studio."""
     L = []
     for t, r in rows.items():
         if r.get("s") == "ETF" or t.endswith("-USD") or not BORSE.search(t) or r.get("short"): continue
@@ -191,38 +235,45 @@ def turbolenti(rows, completa, oggi=None):
         g = _rend(c, 63)
         if max(map(abs, g)) > .6: continue
         L.append((statistics.median(a * b for a, b in zip(c[-60:], vo[-60:])) * CAMBIO.get(t.rsplit(".", 1)[1] if "." in t else "US", 1.1 if "." in t else 1), t, statistics.stdev(g)))
-    return [(t, v) for _, t, v in sorted(sorted(L, reverse=True)[:LON_N], key=lambda x: (-x[2], x[1])) if v > .003]
+    return sorted(L, reverse=True)
+
+def turbolenti(rows, completa, oggi=None):
+    """I titoli più scambiati, da quello più rischioso a quello più tranquillo: [(titolo, quanto balla, rischio)]."""
+    L = [(t, v, rischio(chiuse(t, rows[t]["ser"], completa)[1])) for _, t, v in scambiati(rows, completa, oggi)[:LON_N] if v > .003]
+    return sorted([x for x in L if x[2] is not None], key=lambda x: (-x[2], -x[1], x[0]))
 
 def allerta(doc, rows, completa, oggi, ref, trade=None):
     """Ogni sera: i cinque più turbolenti da mostrare, e la verifica di un mese dopo. Quanti sono davvero scesi del 10%, fra i venti turbolenti, venti a caso e i venti tranquilli?"""
     import random
     Z = doc.setdefault("lon", {"l": [], "att": [], "tot": {}, "d": ""}); d = chiuse("SPY", rows["SPY"]["ser"], completa)[0]; resta = []
     for a in Z["att"]:
+        if not a.get("p"): continue
         if a["d"] in d and d.index(a["d"]) + DURATA < len(d):
             for k in ("r", "m", "c"):
-                z = Z["tot"].setdefault(k, [0, 0])
+                z = Z["tot"].setdefault(k, [0, 0, 0])
                 for t in a[k]:
                     if t not in rows: continue
                     e, c = chiuse(t, rows[t]["ser"], completa)
-                    if a["d"] in e and len(c) - e.index(a["d"]) >= 15: i = e.index(a["d"]); z[0] += 1; z[1] += min(c[i + 1:i + 1 + DURATA]) / c[i] - 1 <= LON_SOGLIA
+                    if a["d"] in e and len(c) - e.index(a["d"]) >= 15: i = e.index(a["d"]); z[0] += 1; z[1] += min(c[i + 1:i + 1 + DURATA]) / c[i] - 1 <= LON_SOGLIA; z[2] = round(z[2] + a["p"].get(t, 0), 1)
         elif (oggi - date.fromisoformat(a["d"])).days < 45: resta.append(a)
     Z["att"] = resta
-    if Z["d"] >= ref: return
+    if Z["d"] >= ref and Z["att"]: return
     T = turbolenti(rows, completa, oggi)
     if len(T) < 3 * LON_G: return
     v = []
-    for t, q in T[:LON_G]:
+    for t, q, rk in T[:LON_G]:
         if trade and not trade(t) or len(v) >= 5: continue
-        c = chiuse(t, rows[t]["ser"], completa)[1]; m = rows[t].get("m") or {}
-        v.append({"t": t, "n": str(rows[t].get("n") or t)[:60], "v": round(q * 100, 1), "a": round(m["atr"] / m["price"] * 100, 2) if m.get("atr") and m.get("price") else None, "p0": round(c[-1], 4), "y1": round((c[-1] / c[-253] - 1) * 100, 1) if len(c) > 252 else None, "giu": round((c[-1] / max(c[-252:]) - 1) * 100, 1)})
-    n = [t for t, _ in T]; Z.update(l=v, d=ref); Z["att"].append({"d": ref, "r": n[:LON_G], "c": n[-LON_G:], "m": random.Random(ref).sample(sorted(n), LON_G)})
+        c = chiuse(t, rows[t]["ser"], completa)[1]
+        v.append({"t": t, "n": str(rows[t].get("n") or t)[:60], "v": round(q * 100, 1), "rk": rk, "p0": round(c[-1], 4), "y1": round((c[-1] / c[-253] - 1) * 100, 1) if len(c) > 252 else None, "giu": round((c[-1] / max(c[-252:]) - 1) * 100, 1)})
+    n = [x[0] for x in T]; a = {"d": ref, "r": n[:LON_G], "c": n[-LON_G:], "m": random.Random(ref).sample(sorted(n), LON_G)}; k = {x[0]: x[2] for x in T}
+    Z.update(l=v, d=ref); Z["att"].append({**a, "p": {t: k[t] for t in dict.fromkeys(a["r"] + a["c"] + a["m"])}})
 
 def sfidante(G):
     """Il metodo che merita l'esame per prendere il posto di quello in uso: 60 giorni misurati e un vantaggio che il caso darebbe a uno di sette metodi meno di una volta su 20. Se no None."""
     best = None
     for k, z in (G or {}).items():
         z = z.get("1") or {}; n = z.get("n", 0)
-        if k in ("caso", "regolari") or n < GARA_MIN: continue
+        if k in ("caso", "regolari", "stime_giu") or n < GARA_MIN: continue
         mu = z["s"] / n; sd = math.sqrt(max(1e-9, z["q"] / n - mu * mu)); t = mu / (sd / math.sqrt(n)); r = (G.get("regolari") or {}).get("1") or {}
         if t > 2.5 and mu > (r.get("s", 0) / r["n"] if r.get("n") else 0) and (best is None or t > best[1]): best = (k, t)
     return best and best[0]
@@ -287,7 +338,7 @@ def aggiorna(doc, rows, completa, now=None, regime=None, leggi_info=None, leggi_
         for f in (lambda: giornata(doc, rows, completa, ref, leggi_news), (lambda: gara(doc, rows, completa, oggi, ref)) if studio else (lambda: None), (lambda: allerta(doc, rows, completa, oggi, ref, trade)) if studio else (lambda: None)):
             try: f()
             except Exception as e: print("[scelte] studio non riuscito:", type(e).__name__, str(e)[:80], file=sys.stderr)
-        if studio: doc["sf"] = sfidante(doc.get("gara"))
+        if studio: doc["sf"] = sfidante(doc.get("gara")); doc["lst"] = [t for _, t, _ in scambiati(rows, completa, oggi)[:ST_N]]
     if not ref or doc["giorno"] >= ref: return doc
     if regime == "ribassista" or len(A) >= QUANTE or insieme and A and not doc.get("rinvii"): doc.update(giorno=ref, scarti=[]); return doc
     recenti = {p["t"] for p in doc["chiuse"] if (oggi - date.fromisoformat(p["d"])).days < pausa} | {p["t"] for p in A} | set(esclusi)

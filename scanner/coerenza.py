@@ -136,6 +136,7 @@ def main():
             if len(D.get("aperte") or []) > 3 or not 0 <= T.get("su", 0) <= T.get("n", 0) or not 0 <= T.get("bat", 0) <= T.get("n", 0): o.append("scelte del Radar: conti che non tornano")
             o += ["scelte del Radar: una scelta è oltre le 21 sedute" for p in D.get("aperte") or [] if p.get("g", 0) > 21 or (now.date() - date.fromisoformat(p["d"])).days > 45]
             Z = D.get("lon") or {}; o += ["titoli rischiosi: conti che non tornano"] if len(Z.get("l") or []) > 5 or any(not 0 <= z[1] <= z[0] for z in (Z.get("tot") or {}).values()) or len(Z.get("att") or []) > 40 else []
+            o += [f"rischio: dicevo {z[2] / z[0]:.0f} su 100, è successo {z[1] / z[0] * 100:.0f}" for z in (Z.get("tot") or {}).values() if len(z) > 2 and z[0] >= 800 and abs(z[2] / z[0] - z[1] / z[0] * 100) > 20]
             W = D.get("sett") or {}; o += ["scelte della settimana: una è oltre le 5 sedute" for p in W.get("aperte") or [] if p.get("g", 0) > 5 or (now.date() - date.fromisoformat(p["d"])).days > 20]
             return o
         prova("scelte", sc)

@@ -75,17 +75,30 @@ w3 = S.aggiorna(copy.deepcopy(w), dopo(3), tutto, quando(302), 'rialzista', info
 # --- app
 import functools, http.server, threading
 from playwright.sync_api import sync_playwright
+# --- il numero del rischio ---
+v2 = [100.]
+for i in range(300): v2.append(v2[-1] * (1.02 if i % 2 else 1 / 1.02))
+import math; sd = __import__('statistics').stdev([1.02 if i % 2 else 1 / 1.02 for i in range(252)]); att = 100 / (1 + math.exp(-(4.9791 + (.4993 + .5498 + .6312) * math.log(sd))))
+chk(abs(S.rischio(v2) - att) <= 1 and 14 <= S.rischio(v2) <= 20, f'si muove del 2% al giorno: {S.rischio(v2)} su 100 (nello studio 17)'); chk(S.rischio(v2[:200]) is None and S.rischio([5.] * 300) is None and S.rischio([0.] + [5.] * 252) is None, 'poca storia o prezzo fermo: nessun numero')
+# --- stime degli analisti ---
+E = {'lst': ['L%s%s' % (chr(65 + i // 26), chr(65 + i % 26)) for i in range(200)]}; qui = datetime(2026, 12, 31, 22, tzinfo=timezone.utc); n = [0]
+def finto(t): n[0] += 1; return None if n[0] % 10 == 0 else [5 + n[0] * .01, 5.]
+chk(S.leggi_stime(E, finto, qui) == 180 and E['st']['d'] == '2026-12-31' and S.leggi_stime(E, finto, qui) == 0 and n[0] == 200, 'le legge una volta al giorno'); E2 = {'lst': E['lst'], 'st': {'d': '2026-12-30', 'v': {'A': [1, 1]}}}
+def rotto(t): raise RuntimeError
+chk(S.leggi_stime(E2, rotto, qui) == 0 and E2['st']['d'] == '2026-12-30' and S.leggi_stime(None, finto, qui) == 0, 'se la fonte non risponde tiene quelle di prima')
 # --- da cui stare lontani ---
 L = {'SPY': riga('SPY', serie(.0005, .008, 330, 1), s='ETF')}
 for i in range(90): t = 'L%s%s' % (chr(65 + i // 26), chr(65 + i % 26)); L[t] = riga(t, serie(0, .005 + i * .0005, 330, 500 + i))
 L['PIC'] = riga('PIC', serie(0, .09, 330, 9)); L['TKY.T'] = riga('TKY.T', serie(0, .09, 330, 9)); L['LON.L'] = riga('LON.L', serie(0, .08, 330, 9))
 for t, r in L.items(): r['ser']['v'] = [1000 if t == 'PIC' else 1000000] * 330; r['m']['atr'] = r['m']['price'] * .05
 fin = lambda n: {t: {**r, 'ser': {k: v[:n] for k, v in r['ser'].items()}} for t, r in L.items()}; og = lambda n: date.fromisoformat(GG[n - 1])
-T = S.turbolenti(fin(300), tutto, og(300)); chk([t for t, _ in T[:2]] == ['PIC', 'LON.L'] and 'TKY.T' not in dict(T) and 'SPY' not in dict(T) and [v for _, v in T] == sorted((v for _, v in T), reverse=True), 'in testa chi balla di più, solo fra le borse dello studio')
-S.LON_N = 91; chk('PIC' not in dict(S.turbolenti(fin(300), tutto, og(300))), 'fuori i titoli poco scambiati'); S.LON_N = 500
+T = S.turbolenti(fin(300), tutto, og(300)); TN = [x[0] for x in T]; chk(set(TN[:2]) == {'PIC', 'LON.L'} and 'TKY.T' not in TN and 'SPY' not in TN and [x[2] for x in T] == sorted((x[2] for x in T), reverse=True) and T[0][2] > 50 > 10 > T[-1][2], 'in testa chi balla di più, solo fra le borse dello studio')
+S.LON_N = 91; chk('PIC' not in [x[0] for x in S.turbolenti(fin(300), tutto, og(300))], 'fuori i titoli poco scambiati'); S.LON_N = 500
 D = {}; S.allerta(D, fin(300), tutto, og(300), GG[299], lambda t: t != 'LON.L'); Z = D['lon']; chk(len(Z['l']) == 5 and Z['l'][0]['t'] != 'LON.L' and len(Z['att']) == 1 and len(Z['att'][0]['r']) == 20 and not set(Z['att'][0]['r']) & set(Z['att'][0]['c']), 'cinque da mostrare (comprabili), venti per parte da verificare')
 S.allerta(D, fin(300), tutto, og(300), GG[299]); chk(len(D['lon']['att']) == 1, 'stesso giorno: non si ripete'); venti = Z['att'][0]; S.allerta(D, fin(320), tutto, og(320), GG[319]); chk(D['lon']['tot'] == {} and len(D['lon']['att']) == 2, 'prima di un mese non si giudica')
-S.allerta(D, fin(322), tutto, og(322), GG[321]); Q = D['lon']['tot']; giusto = lambda ks: sum(min(L[t]['ser']['c'][300:321]) / L[t]['ser']['c'][299] - 1 <= -.1 for t in ks); chk(Q['r'] == [20, giusto(venti['r'])] and Q['c'] == [20, giusto(venti['c'])] and Q['r'][1] > Q['c'][1], f'dopo un mese conta chi è sceso davvero {Q}')
+S.allerta(D, fin(322), tutto, og(322), GG[321]); Q = D['lon']['tot']; giusto = lambda ks: sum(min(L[t]['ser']['c'][300:321]) / L[t]['ser']['c'][299] - 1 <= -.1 for t in ks); chk(Q['r'][:2] == [20, giusto(venti['r'])] and Q['c'][:2] == [20, giusto(venti['c'])] and Q['r'][2] / 20 > 30 > 10 > Q['c'][2] / 20 and Q['r'][1] > Q['c'][1], f'dopo un mese conta chi è sceso davvero {Q}')
+St = {'d': GG[299], 'v': {t: [5 + (i - 45) * .02, 5.] for i, t in enumerate(sorted(x for x in L if len(x) == 3 and x != 'PIC'))}}; S.ST_MIN = 60; H = S.stime_scelte(fin(300), tutto, og(300), St); chk(len(H['stime']) == 20 and not set(H['stime']) & set(H['stime_giu']) and all(St['v'][t][0] > 5 for t in H['stime']) and all(St['v'][t][0] < 5 for t in H['stime_giu']) and S.stime_scelte(fin(300), tutto, og(320), St) == {}, 'venti alzate, venti tagliate; dati vecchi: non gareggiano')
+chk(S.sfidante({'stime_giu': {'1': {'n': 100, 's': 200., 'q': 500., 'b': 90}}}) is None, 'le stime tagliate non possono diventare la regola')
 chk(S.aggiorna(None, fin(300), tutto, datetime(og(300).year, og(300).month, og(300).day, 22, tzinfo=timezone.utc), 'ribassista', info, news)['lon']['l'] != [], 'si aggiorna anche col mercato in discesa')
 F = sys.argv[1] if len(sys.argv) > 1 else ''; h = functools.partial(type('Q', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None}), directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h); threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -107,10 +120,10 @@ with sync_playwright() as p:
     pg.click('[data-scv=sett]'); t = ev("$('sceCard').innerText"); chk('−6,20% nei 5 giorni' in t and 'È un test' in t and len(ev("[...document.querySelectorAll('#sceCard [data-sce]')]")) == 1 and '5 giorni di borsa' in ev("$('sceCard').textContent") and '53 volte su 100' in ev("$('sceCard').textContent"), 'il trio della settimana'); chk(ev("document.documentElement.scrollWidth") <= 360, 'sta nello schermo anche così')
     if F: pg.screenshot(path=F + '/s4.png')
     chk(ev("!document.querySelector('[data-scv=lon]')"), 'senza dati sul rischio niente terza voce')
-    ev("""state.sce.lon={d:'2026-12-30',l:state.items.filter(i=>i.s!=='ETF').slice(5,10).map((x,i)=>({t:x.t,n:x.n+' con un nome molto lungo',v:6.2-i*.3,a:7-i,p0:1,y1:i?-35:null,giu:-42})),att:[],tot:{}};renderScelte()"""); chk(ev("[...document.querySelectorAll('#sceCard [data-scv]')].every(b=>b.scrollWidth<=b.clientWidth+1&&b.offsetHeight>=44)"), 'le tre voci stanno in una riga')
+    ev("""state.sce.lon={d:'2026-12-30',l:state.items.filter(i=>i.s!=='ETF').slice(5,10).map((x,i)=>({t:x.t,n:x.n+' con un nome molto lungo',v:6.2-i*.3,rk:52-i*3,p0:1,y1:i?-35:null,giu:-42})),att:[],tot:{}};renderScelte()"""); chk(ev("[...document.querySelectorAll('#sceCard [data-scv]')].every(b=>b.scrollWidth<=b.clientWidth+1&&b.offsetHeight>=44)"), 'le tre voci stanno in una riga')
     pg.click('[data-scv=lon]'); t = ev("$('sceCard').innerText"); chk('Da tenere a distanza' in t and 'Le scelte del Radar' not in t and t.count('su 100') >= 5 and '52 su 100' in t and 'Non vuol dire che scenderanno' in t and '6,2% al giorno' in t and len(ev("[...document.querySelectorAll('#sceCard [data-sce]')]")) == 5, 'da cui stare lontani: quanto rischi, senza dire che scenderanno'); chk('fra circa un mese' in ev("$('sceCard').textContent"), 'finché non ci sono verifiche lo dice')
     if F: ev("scrollTo(0,0)"); pg.wait_for_timeout(200); pg.screenshot(path=F + '/s5.png')
-    ev("state.sce.lon.tot={r:[200,81],m:[200,30],c:[200,9]};renderScelte()"); t = ev("$('sceCard').textContent"); chk('41 su 100' in t and 'titoli a caso 15' in t and 'più tranquilli 5.' in t and ev("document.documentElement.scrollWidth") <= 360, 'poi mostra le verifiche vere')
+    ev("state.sce.lon.tot={r:[200,81,9000],m:[200,30,3600],c:[200,9,900]};renderScelte()"); t = ev("$('sceCard').textContent"); chk('41 su 100' in t and 'il calcolo diceva 45' in t and 'Quando diceva' in t and 'titoli a caso 15' in t and 'più tranquilli 5.' in t and ev("document.documentElement.scrollWidth") <= 360, 'poi mostra le verifiche vere')
     ev("state.sce.lon={l:[{t:'<img src=x onerror=window.__q=1>',n:null}],tot:'x'};renderScelte()"); chk(not ev("window.__q") and not er, 'dati strani: niente danni'); ev("state.sceV='mese'")
     ev("radView('tit')"); chk(ev("[...document.querySelectorAll('#radarList .item')].filter(e=>/Rischio (alto|medio|basso)/.test(e.innerText)).length") > 3 and ev("[...document.querySelectorAll('#hlCard .hlc')].every(e=>/rischio (alto|medio|basso)/.test(e.innerText))"), 'il rischio si vede già nella lista e in evidenza')
     if F: ev("scrollTo(0,$('radarList').getBoundingClientRect().top+scrollY-120)"); pg.wait_for_timeout(300); pg.screenshot(path=F + '/s6.png')

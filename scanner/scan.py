@@ -1001,6 +1001,9 @@ def pack(rows, watch_t):
         it["asof"] = s["d"][-1]
         an = andamento(r["t"], s)
         if an: it["an"] = an
+        if r["s"] != "ETF" and not r["t"].endswith("-USD"):
+            rk = scelti.rischio(s["c"] if bar_complete(r["t"], s["d"][-1]) else s["c"][:-1])
+            if rk: it["rk"] = rk
         if not r["t"].endswith("-USD"):
             vg = fascia.oscillazione(s["c"] if bar_complete(r["t"], s["d"][-1]) else s["c"][:-1])
             if vg: it["vg"] = round(vg, 5)
@@ -1405,10 +1408,11 @@ def trend_alerts(rows, tickers, state, now=None):
         o = old.get(t) if isinstance(old.get(t), dict) else None; k, a = an["k"], an["a"]; ner = a >= 3 or bool(o and o.get("n") and a >= 2.7)
         if o and k != 1 and o.get("k") in (0, 2) and o["k"] != k:
             msgs.append(f"{t} passa in salita: ha chiuso sopra la linea di protezione e sopra la media a 200 giorni." if k == 0 else f"{t} passa in discesa: ha chiuso sotto la linea di protezione e sotto la media a 200 giorni.")
-        p, q = risk_pct(t, r["s"], a), risk_pct(t, r["s"], (o or {}).get("a") or 0)
+        rk = scelti.rischio(scelti.chiuse(t, r["ser"], lambda x, d: bar_complete(x, d, now))[1]) if r["s"] != "ETF" and not t.endswith("-USD") else None
+        p, q = (rk, o["rk"]) if rk and o and o.get("rk") else (risk_pct(t, r["s"], a), risk_pct(t, r["s"], (o or {}).get("a") or 0))
         if o and ner and not o.get("n") and p and q and p > q:
             msgs.append(f"{t} si muove di più: oscilla del {n(a)}% a seduta. Con questa oscillazione i cali oltre il 10% in un mese sono capitati {p} volte su 100, prima eravamo a {q}.")
-        new[t] = {"k": k if k != 1 or not o else o.get("k", 1), "n": ner, "a": a}
+        new[t] = {"k": k if k != 1 or not o else o.get("k", 1), "n": ner, "a": a, **({"rk": rk} if rk else {})}
     state["and"] = new
     if msgs: msgs.append("Descrive quello che è successo, non prevede dove andrà il prezzo.")
     return msgs
@@ -1758,6 +1762,8 @@ def main():
     scelte_i = {}
     try:   # le scelte in prova: analisti, conti e bilanci dei candidati del giro prima
         SC_DOC["d"] = next((d for d in each_room(lambda: cloud_get("extras", "scelti")) if d), None) if cloud_ready() else None
+        try: print(f"[stime] lette {scelti.leggi_stime(SC_DOC['d'], scelti.leggi_eps, datetime.now(timezone.utc))}, del {((SC_DOC['d'] or {}).get('st') or {}).get('d', 'mai')}", file=sys.stderr)
+        except Exception as ex: print(f"[stime] non lette: {type(ex).__name__}", file=sys.stderr)
         scelte_i = scelti.prepara(SC_DOC["d"], analisti.leggi, get_fund); D = SC_DOC["d"] or {}; SC_DOC["news"] = {}; W = D.get("sett") or {}
         scelte_i = {**scelti.prepara(W, analisti.leggi, get_fund, quanti=scelti.SETT["guarda"]), **scelte_i}
         for t, n in [x for z in (D, W) if len(z.get("aperte") or []) < scelti.QUANTE for x in list((z.get("nomi") or {}).items())[:scelti.GUARDA]]:

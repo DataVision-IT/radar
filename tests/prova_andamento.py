@@ -38,6 +38,7 @@ with sync_playwright() as p:
     pg.goto('http://127.0.0.1:8949/index.html?nointro'); pg.wait_for_timeout(1400); ev = pg.evaluate
     T = ev("({US:RISK.US,MI:RISK.MI,ETF:RISK.ETF})"); chk(all((tuple(T[k]['B']), tuple(T[k]['p'])) == S.RISK[k] for k in T), 'stessa tabella del rischio in app e scanner')
     casi = [(t, s, x / 20) for t, s in (('NVDA', 'Tech'), ('ENI.MI', 'Energia'), ('SPY', 'ETF'), ('BTC-USD', 'CRYPTO')) for x in range(1, 160)]
+    chk(ev("[riskOf({t:'A',s:'Tech',rk:37,m:{price:100,atr:1}}),riskOf({t:'A',s:'Tech',rk:'<b>',m:{price:100,atr:1}}),riskOf({t:'A',s:'Tech',rk:8,m:{price:100,atr:9}})].map(r=>[r.p,r.l])") == [[37, 'Alto'], [5, 'Basso'], [8, 'Basso']], 'usa il numero nuovo quando c\'è, se no la tabella')
     chk(ev("L=>L.map(([t,s,a])=>{const r=riskOf({t,s,m:{price:100,atr:a}});return r?r.p:null})", casi) == [S.risk_pct(*z) for z in casi], 'stesso risultato su tutte le fasce')
     ev("""()=>{const d=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10),f=(t,k,n,p)=>{const x=state.items.find(i=>i.t===t)||state.items.find(i=>i.s!=='ETF'&&!i.an);x.t=t;x.an={k,d:n==null?null:d(n),a:2};x.m.atr=x.m.price*p;return t};
       const L=[f('NVDA',2,1,.034),f('MSFT',0,40,.013),f('AAPL',1,null,.022)];state.watch=L.map(t=>({t,target:0,note:'',addedAt:new Date().toISOString()}));state.journal=[];state.plan.paper=[];state.extras={};renderDiary()}""")
